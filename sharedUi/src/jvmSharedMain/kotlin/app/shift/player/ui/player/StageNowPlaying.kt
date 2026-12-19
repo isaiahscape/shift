@@ -86,13 +86,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -1171,9 +1174,41 @@ private fun StageSwipeableArtwork(
         dragX.snapTo(0f)
     }
 
+    val edgeMask = remember(fadeFromRight) {
+        if (fadeFromRight) {
+            Brush.horizontalGradient(
+                0.0f to Color.Black,
+                0.50f to Color.Black,
+                0.68f to Color.Black.copy(alpha = 0.76f),
+                0.82f to Color.Black.copy(alpha = 0.36f),
+                0.92f to Color.Black.copy(alpha = 0.10f),
+                0.97f to Color.Transparent,
+                1.0f to Color.Transparent,
+            )
+        } else {
+            Brush.verticalGradient(
+                0.0f to Color.Black,
+                0.44f to Color.Black,
+                0.62f to Color.Black.copy(alpha = 0.78f),
+                0.78f to Color.Black.copy(alpha = 0.40f),
+                0.90f to Color.Black.copy(alpha = 0.12f),
+                0.97f to Color.Transparent,
+                1.0f to Color.Transparent,
+            )
+        }
+    }
+
     Box(
         modifier = modifier
             .clipToBounds()
+            // Mask the artwork's own alpha to transparent instead of painting opaque
+            // baseColor on top so the cover melts seamlessly into the diffuse backdrop
+            // (and AMOLED black) without a hard boundary line at 60% / 45%.
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                drawRect(brush = edgeMask, blendMode = BlendMode.DstIn)
+            }
             .onSizeChanged { stageWidthPx = it.width.toFloat().coerceAtLeast(1f) }
             .pointerInput(song.videoId, reduceAnimation) {
                 detectHorizontalDragGestures(
@@ -1308,33 +1343,6 @@ private fun StageSwipeableArtwork(
                         0.80f to Color.Black.copy(alpha = 0.14f),
                         1f to Color.Transparent,
                     ),
-                ),
-        )
-        // Edge fade into the solid base color before the artwork box boundary so
-        // there is never a hard seam or ghosted artwork below/beside the cover.
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(
-                    if (fadeFromRight) {
-                        Brush.horizontalGradient(
-                            0.50f to Color.Transparent,
-                            0.68f to baseColor.copy(alpha = 0.24f),
-                            0.82f to baseColor.copy(alpha = 0.64f),
-                            0.92f to baseColor.copy(alpha = 0.90f),
-                            0.97f to baseColor,
-                            1.0f to baseColor,
-                        )
-                    } else {
-                        Brush.verticalGradient(
-                            0.44f to Color.Transparent,
-                            0.62f to baseColor.copy(alpha = 0.22f),
-                            0.78f to baseColor.copy(alpha = 0.60f),
-                            0.90f to baseColor.copy(alpha = 0.88f),
-                            0.97f to baseColor,
-                            1.0f to baseColor,
-                        )
-                    },
                 ),
         )
     }
