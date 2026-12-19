@@ -656,11 +656,14 @@ internal fun PosterPlainLyricsPreview(
             previewLines.forEachIndexed { idx, line ->
                 Text(
                     text = line.text,
-                    color = accent.copy(alpha = if (idx == 0) 0.90f else (0.58f - idx * 0.08f).coerceAtLeast(0.28f)),
+                    color = accent,
                     style = if (landscape) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
                     fontWeight = if (idx == 0) FontWeight.Bold else FontWeight.SemiBold,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.graphicsLayer {
+                        alpha = if (idx == 0) 0.90f else (0.58f - idx * 0.08f).coerceAtLeast(0.28f)
+                    },
                 )
             }
         }
@@ -714,11 +717,12 @@ internal fun PosterPlainLyricsPreview(
                     }
                     Text(
                         text = nonGap[i].text,
-                        color = accent.copy(alpha = alpha),
+                        color = accent,
                         style = lineStyle,
                         fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.SemiBold,
                         maxLines = if (isCurrent && !compact) 2 else 1,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.graphicsLayer { this.alpha = alpha },
                     )
                 }
             }
@@ -1099,11 +1103,15 @@ private fun SweptLyricLine(
         Text(
             text = text,
             style = style,
-            color = lyricInk.copy(alpha = dimAlpha),
+            color = lyricInk,
             maxLines = maxLines,
             overflow = overflow,
             onTextLayout = { layout = it },
-            modifier = riseAgainst(room),
+            // Flatten opaque glyphs and riseWith slices before dimming so shaped scripts
+            // (Arabic, Bengali, Devanagari) never double-blend at joins or clip seams.
+            modifier = Modifier
+                .graphicsLayer { alpha = dimAlpha }
+                .then(riseAgainst(room)),
         )
         if (glowAlpha > 0.01f) {
             val glowAlphaLayer = if (glowLayerOutset > 0.dp) {
@@ -1633,8 +1641,8 @@ private fun ContentDrawScope.sweepTo(
         // Guard: an empty or inverted clip is a no-op; skip it cleanly.
         if (clipLeft >= clipRight) continue
 
-        val top = layout.getLineTop(visualLine)
-        val bottom = layout.getLineBottom(visualLine)
+        val top = if (visualLine == 0) 0f else layout.getLineTop(visualLine)
+        val bottom = if (visualLine == layout.lineCount - 1) size.height else layout.getLineBottom(visualLine)
         clipRect(
             left = clipLeft,
             top = top,
@@ -3107,9 +3115,14 @@ private fun PanelVoice(
         Text(
             text = line.text,
             style = lyricStyle,
-            color = LocalPlayerAccent.current.copy(alpha = lit),
+            color = LocalPlayerAccent.current,
             onTextLayout = { layout = it },
-            modifier = modifier.lyricParticles(layout, translationProgress, room).padding(room),
+            // Keep alpha on the layer so shaped scripts flatten before dimming while
+            // translation particles drawn outside stay at full brightness.
+            modifier = modifier
+                .lyricParticles(layout, translationProgress, room)
+                .graphicsLayer { alpha = lit }
+                .padding(room),
         )
     }
 }

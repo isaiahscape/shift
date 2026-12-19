@@ -39,11 +39,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.TransformOrigin
@@ -1310,8 +1313,9 @@ private fun PosterAnimatedLine(
     val density = LocalDensity.current
     val blurIn = with(density) { 10.dp.toPx() }
     val blurOut = with(density) { 12.dp.toPx() }
-    val dim = color.copy(alpha = color.alpha * dimAlpha)
     val gpuBlur = renderEffectBlurSupported && !reduceBlur
+    val dimPaint = remember { Paint() }
+    val litPaint = remember { Paint() }
 
     fun enterOf(order: Int, t: Long): Float =
         if (reduceMotion) 1f else easeOutCubic((t - enterAt - order * POSTER_ENTER_STAGGER_MS) / POSTER_ENTER_MS)
@@ -1334,12 +1338,13 @@ private fun PosterAnimatedLine(
         y: Float,
         bleed: Float,
         mayGlow: Boolean,
+        alphaScale: Float = 1f,
     ) {
         val e = enterOf(order, t)
         val out = exitOf(order, t)
         translationX = x - bleed
         translationY = y + offsetY(t) - bleed + (1f - e) * liftPx * 0.55f - out * out * liftPx * 0.9f
-        alpha = (e * (1f - out)).coerceIn(0f, 1f)
+        alpha = (e * (1f - out)).coerceIn(0f, 1f) * alphaScale
         val zoom = if (reduceMotion) 1f else (0.94f + 0.06f * e) * (1f + 0.08f * out)
         scaleX = zoom
         scaleY = zoom
@@ -1351,8 +1356,10 @@ private fun PosterAnimatedLine(
         val safeW = size.width.coerceAtLeast(1f)
         val safeH = size.height.coerceAtLeast(1f)
         transformOrigin = TransformOrigin((pivotX - (x - bleed)) / safeW, (cells.totalHeight / 2f - (y - bleed)) / safeH)
-        val blurred = blurOf(order, t) > POSTER_BLUR_SHOWN_PX
-        compositingStrategy = if (blurred || (!mayGlow && alpha > 0.95f)) {
+        // Only bypass the offscreen layer when completely opaque; ModulateAlpha
+        // applies alpha per glyph primitive and double-blends overlapping joins
+        // in shaped scripts (Arabic, Bengali, Devanagari, etc.).
+        compositingStrategy = if (!mayGlow && alpha > 0.99f) {
             CompositingStrategy.ModulateAlpha
         } else {
             CompositingStrategy.Auto
@@ -1380,7 +1387,13 @@ private fun PosterAnimatedLine(
                             p.placeWithLayer(0, 0) {
                                 val t = clock.longValue
                                 cells.frameAt(t)
-                                motion(w, t, cell.sizePx, cells.x[w], cells.y[w], cell.bleed, mayGlow = stage.value == PosterWordStage.Live)
+                                val now = stage.value
+                                val alphaScale = if (now == PosterWordStage.Waiting) color.alpha * dimAlpha else 1f
+                                motion(
+                                    w, t, cell.sizePx, cells.x[w], cells.y[w], cell.bleed,
+                                    mayGlow = now == PosterWordStage.Live,
+                                    alphaScale = alphaScale,
+                                )
                             }
                         }
                     }
@@ -1389,13 +1402,20 @@ private fun PosterAnimatedLine(
                         val moving = blurring.value
                         val clockMs = if (now == PosterWordStage.Live || moving) clock.longValue else 0L
                         val t = cells.drawTimeOf(w, now, clockMs)
+                        val dimAppliedByLayer = now == PosterWordStage.Waiting
                         cells.frameAt(t)
                         if (moving && blurLayer != null) {
                             drawBlurred(blurLayer, blurOf(w, clockMs)) {
-                                drawPosterWord(cell, cells.scale[w], cells.headAt(t), t, color, dim, glowLayer, reduceMotion)
+                                drawPosterWord(
+                                    cell, cells.scale[w], cells.headAt(t), t, color, dimAlpha,
+                                    dimAppliedByLayer, dimPaint, litPaint, glowLayer, reduceMotion,
+                                )
                             }
                         } else {
-                            drawPosterWord(cell, cells.scale[w], cells.headAt(t), t, color, dim, glowLayer, reduceMotion)
+                            drawPosterWord(
+                                cell, cells.scale[w], cells.headAt(t), t, color, dimAlpha,
+                                dimAppliedByLayer, dimPaint, litPaint, glowLayer, reduceMotion,
+                            )
                         }
                     },
             )
@@ -1421,7 +1441,11 @@ private fun PosterAnimatedLine(
                         p.placeWithLayer(0, 0) {
                             val t = clock.longValue
                             cells.frameAt(t)
-                            motion(order, t, sub.layout.size.height * 1.6f, 0f, cells.subY[k], sub.bleed, mayGlow = false)
+                            motion(
+                                order, t, sub.layout.size.height * 1.6f, 0f, cells.subY[k], sub.bleed,
+                                mayGlow = false,
+                                alphaScale = color.alpha * sub.alpha,
+                            )
                         }
                     }
                 }
@@ -1429,7 +1453,7 @@ private fun PosterAnimatedLine(
                     val drawSub: DrawScope.() -> Unit = {
                         drawText(
                             sub.layout,
-                            color = color.copy(alpha = color.alpha * sub.alpha),
+                            color = color.copy(alpha = 1f),
                             topLeft = Offset(sub.bleed, sub.bleed),
                             shadow = Shadow.None,
                         )
@@ -1463,7 +1487,10 @@ private fun DrawScope.drawPosterWord(
     head: Float,
     t: Long,
     color: Color,
-    dim: Color,
+    dimAlpha: Float,
+    dimAppliedByLayer: Boolean,
+    dimPaint: Paint,
+    litPaint: Paint,
     glowLayer: GraphicsLayer?,
     reduceMotion: Boolean,
 ) {
@@ -1517,22 +1544,74 @@ private fun DrawScope.drawPosterWord(
         )
         glowLayer.record(half) {
             scale(POSTER_GLOW_RES, POSTER_GLOW_RES, pivot = Offset.Zero) {
-                drawPosterLetters(cell, scale, litFrom, front, color, dim, PosterLetterPass.Glow)
+                drawPosterLetters(cell, scale, litFrom, front, color, PosterLetterPass.Glow)
             }
         }
         scale(1f / POSTER_GLOW_RES, 1f / POSTER_GLOW_RES, pivot = Offset.Zero) {
             drawLayer(glowLayer)
         }
     }
-    drawPosterLetters(
-        cell,
-        scale,
-        litFrom,
-        front,
-        color,
-        dim,
-        if (glowLayer == null && !reduceMotion) PosterLetterPass.Shadowed else PosterLetterPass.Plain,
-    )
+    val pass = if (glowLayer == null && !reduceMotion) PosterLetterPass.Shadowed else PosterLetterPass.Plain
+    val opaqueColor = color.copy(alpha = 1f)
+    val bounds = Rect(Offset.Zero, size)
+    val canvas = drawContext.canvas
+    when {
+        // Waiting word: placeWithLayer applies (color.alpha * dimAlpha) over the whole word layer.
+        dimAppliedByLayer -> drawPosterLetters(cell, scale, litFrom, front, opaqueColor, PosterLetterPass.Plain)
+        // Fully lit word.
+        litFrom >= cell.width -> {
+            if (color.alpha < 0.999f) {
+                litPaint.alpha = color.alpha
+                canvas.saveLayer(bounds, litPaint)
+                try {
+                    drawPosterLetters(cell, scale, litFrom, front, opaqueColor, pass)
+                } finally {
+                    canvas.restore()
+                }
+            } else {
+                drawPosterLetters(cell, scale, litFrom, front, opaqueColor, pass)
+            }
+        }
+        // Fully unsung word inside Live stage: flatten opaque glyphs before dimming.
+        front <= 0f -> {
+            dimPaint.alpha = color.alpha * dimAlpha
+            canvas.saveLayer(bounds, dimPaint)
+            try {
+                drawPosterLetters(cell, scale, litFrom, front, opaqueColor, PosterLetterPass.Plain)
+            } finally {
+                canvas.restore()
+            }
+        }
+        // Mid-word sweep: flatten dimmed base and masked lit overlay separately so
+        // overlapping glyph joins never double-blend on either side of the gradient.
+        else -> {
+            dimPaint.alpha = color.alpha * dimAlpha
+            canvas.saveLayer(bounds, dimPaint)
+            try {
+                drawPosterLetters(cell, scale, litFrom, front, opaqueColor, PosterLetterPass.Plain)
+            } finally {
+                canvas.restore()
+            }
+            litPaint.alpha = color.alpha
+            val startX = if (cell.rtl) cell.bleed + (cell.width - litFrom) * scale else cell.bleed + litFrom * scale
+            val endX = if (cell.rtl) cell.bleed + (cell.width - front) * scale else cell.bleed + front * scale
+            canvas.saveLayer(bounds, litPaint)
+            try {
+                drawPosterLetters(cell, scale, litFrom, front, opaqueColor, pass)
+                drawRect(
+                    brush = Brush.horizontalGradient(
+                        0f to Color.White,
+                        1f to Color.Transparent,
+                        startX = startX,
+                        endX = endX,
+                    ),
+                    blendMode = BlendMode.DstIn,
+                )
+            } finally {
+                canvas.restore()
+            }
+        }
+    }
 }
 
 private fun DrawScope.drawPosterLetters(
@@ -1541,7 +1620,6 @@ private fun DrawScope.drawPosterLetters(
     litFrom: Float,
     front: Float,
     color: Color,
-    dim: Color,
     pass: PosterLetterPass,
 ) {
     withTransform({
@@ -1565,23 +1643,32 @@ private fun DrawScope.drawPosterLetters(
                 translate(lx, -cell.lift[i])
                 scale(zoom, zoom, pivot = Offset(lw / 2f, lh * 0.85f))
             }) {
-                when {
-                    lx + lw <= litFrom -> drawText(
-                        layout,
-                        color = if (pass == PosterLetterPass.Glow) color.copy(alpha = POSTER_GLOW_ALPHA * glow) else color,
-                        shadow = shadow,
-                    )
-                    lx >= front -> drawText(layout, color = dim, shadow = Shadow.None)
-                    else -> {
-                        val litX = if (cell.rtl) cell.width - litFrom - lx else litFrom - lx
-                        val frontX = if (cell.rtl) cell.width - front - lx else front - lx
-                        drawText(
+                if (pass == PosterLetterPass.Glow) {
+                    when {
+                        lx + lw <= litFrom -> drawText(
                             layout,
-                            brush = Brush.horizontalGradient(0f to color, 1f to dim, startX = litX, endX = frontX),
-                            alpha = if (pass == PosterLetterPass.Glow) POSTER_GLOW_ALPHA * glow else Float.NaN,
-                            shadow = shadow,
+                            color = color.copy(alpha = POSTER_GLOW_ALPHA * glow),
+                            shadow = Shadow.None,
                         )
+                        lx >= front -> Unit
+                        else -> {
+                            val litX = if (cell.rtl) cell.width - litFrom - lx else litFrom - lx
+                            val frontX = if (cell.rtl) cell.width - front - lx else front - lx
+                            drawText(
+                                layout,
+                                brush = Brush.horizontalGradient(
+                                    0f to color,
+                                    1f to Color.Transparent,
+                                    startX = litX,
+                                    endX = frontX,
+                                ),
+                                alpha = POSTER_GLOW_ALPHA * glow,
+                                shadow = Shadow.None,
+                            )
+                        }
                     }
+                } else {
+                    drawText(layout, color = color, shadow = shadow)
                 }
             }
         }

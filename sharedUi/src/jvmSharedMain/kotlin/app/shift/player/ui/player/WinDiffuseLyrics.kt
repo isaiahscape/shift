@@ -539,9 +539,9 @@ internal fun WinDiffuseLyricsView(
                         lineHeight = lineHeight,
                         fontWeight = if (isCurrent) weight else FontWeight.SemiBold,
                         textAlign = textAlign,
-                        color = effectiveTint.copy(alpha = alpha),
+                        color = effectiveTint,
                         style = MaterialTheme.typography.titleLarge.copy(shadow = shadow),
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().graphicsLayer { this.alpha = alpha },
                     )
                     if (split.response != null) {
                         Text(
@@ -550,9 +550,12 @@ internal fun WinDiffuseLyricsView(
                             lineHeight = (baseSize * 1.02f).sp,
                             fontWeight = FontWeight.Medium,
                             textAlign = TextAlign.End,
-                            color = effectiveTint.copy(alpha = (alpha * 0.76f).coerceAtLeast(0.18f)),
+                            color = effectiveTint,
                             style = MaterialTheme.typography.bodyLarge.copy(shadow = shadow),
-                            modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 2.dp)
+                                .graphicsLayer { this.alpha = (alpha * 0.76f).coerceAtLeast(0.18f) },
                         )
                     }
                     if (sub != null) {
@@ -562,8 +565,11 @@ internal fun WinDiffuseLyricsView(
                             lineHeight = (if (compact) 18f else 20f).sp,
                             fontWeight = FontWeight.Medium,
                             textAlign = textAlign,
-                            color = effectiveTint.copy(alpha = (alpha * 0.78f).coerceAtLeast(0.24f)),
-                            modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+                            color = effectiveTint,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 2.dp)
+                                .graphicsLayer { this.alpha = (alpha * 0.78f).coerceAtLeast(0.24f) },
                         )
                     }
                 }
