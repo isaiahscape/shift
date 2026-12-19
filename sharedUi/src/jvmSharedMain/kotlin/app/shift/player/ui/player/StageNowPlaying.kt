@@ -10,9 +10,11 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -72,6 +74,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -128,6 +131,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.shift.player.data.NerdStats
 import app.shift.player.data.lyrics.LyricLine
 import app.shift.player.data.model.Song
+import app.shift.player.playback.BACK_RESTARTS_AFTER_MS
 import app.shift.player.sharedui.resources.Res
 import app.shift.player.sharedui.resources.audio_output
 import app.shift.player.sharedui.resources.close
@@ -155,6 +159,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -268,6 +273,61 @@ private fun formatKhz(hz: Int): String {
     return if (tenths % 10 == 0) "${tenths / 10} kHz" else "${tenths / 10}.${tenths % 10} kHz"
 }
 
+@Composable
+private fun animateStagePalette(target: StagePalette, reduceAnimation: Boolean): StagePalette {
+    val spec = remember(reduceAnimation) {
+        if (reduceAnimation) snap<Color>() else tween<Color>(durationMillis = 520, easing = FastOutSlowInEasing)
+    }
+    val base by animateColorAsState(target.base, spec, label = "stageBase")
+    val accentPill by animateColorAsState(target.accentPill, spec, label = "stageAccentPill")
+    val onAccentPill by animateColorAsState(target.onAccentPill, spec, label = "stageOnAccentPill")
+    val tonalButton by animateColorAsState(target.tonalButton, spec, label = "stageTonalButton")
+    val onTonalButton by animateColorAsState(target.onTonalButton, spec, label = "stageOnTonalButton")
+    val subtlePill by animateColorAsState(target.subtlePill, spec, label = "stageSubtlePill")
+    val subtleText by animateColorAsState(target.subtleText, spec, label = "stageSubtleText")
+    val activeTrack by animateColorAsState(target.activeTrack, spec, label = "stageActiveTrack")
+    val inactiveTrack by animateColorAsState(target.inactiveTrack, spec, label = "stageInactiveTrack")
+    val dimText by animateColorAsState(target.dimText, spec, label = "stageDimText")
+    return StagePalette(
+        base = base,
+        accentPill = accentPill,
+        onAccentPill = onAccentPill,
+        tonalButton = tonalButton,
+        onTonalButton = onTonalButton,
+        subtlePill = subtlePill,
+        subtleText = subtleText,
+        activeTrack = activeTrack,
+        inactiveTrack = inactiveTrack,
+        dimText = dimText,
+    )
+}
+
+/** Coordinates transport-button skips with [StageSwipeableArtwork]'s slide animation. */
+private class StageArtworkAnimator {
+    private var animateNext: (() -> Unit)? = null
+    private var animatePrevious: (() -> Unit)? = null
+
+    fun bind(onNext: () -> Unit, onPrevious: () -> Unit) {
+        animateNext = onNext
+        animatePrevious = onPrevious
+    }
+
+    fun unbind() {
+        animateNext = null
+        animatePrevious = null
+    }
+
+    fun triggerNext(fallback: () -> Unit) {
+        val handler = animateNext
+        if (handler != null) handler() else fallback()
+    }
+
+    fun triggerPrevious(fallback: () -> Unit) {
+        val handler = animatePrevious
+        if (handler != null) handler() else fallback()
+    }
+}
+
 private const val REPEAT_MODE_OFF = 0
 private const val REPEAT_MODE_ALL = 2
 private const val WIDE_LANDSCAPE_MIN_WIDTH_DP = 560
@@ -296,10 +356,12 @@ internal fun StageNowPlaying(
         PlayerSettings.showAudioInfoFor(app.shift.player.data.settings.NowPlayingLayout.STAGE)
     }.collectAsStateWithLifecycle()
     val nerdStats by NerdStats.current.collectAsStateWithLifecycle()
-    val palette = remember(args.artworkBackdrop, reduceDynamicBlur, amoledPlayer) {
+    val targetPalette = remember(args.artworkBackdrop, reduceDynamicBlur, amoledPlayer) {
         val base = stagePaletteFrom(args.artworkBackdrop, solidPills = reduceDynamicBlur)
         if (amoledPlayer) base.copy(base = Color.Black) else base
     }
+    val palette = animateStagePalette(targetPalette, reduceAnimation = args.reduceAnimation)
+    val artworkAnimator = remember { StageArtworkAnimator() }
     val playPauseMotion = rememberPlayerPlayPauseMotion(
         isPlaying = args.isPlaying,
         active = !args.preview && !args.isLoading && args.pane == PlayerPane.Main,
@@ -447,6 +509,7 @@ internal fun StageNowPlaying(
                         prevArtUrl = prevArtUrl,
                         nextArtUrl = nextArtUrl,
                         playPauseMotion = playPauseMotion,
+                        artworkAnimator = artworkAnimator,
                         liveCoverAlpha = ::liveCoverAlpha,
                         onReportArtwork = reportArtwork,
                         onDismiss = dismiss,
@@ -471,6 +534,7 @@ internal fun StageNowPlaying(
                         prevArtUrl = prevArtUrl,
                         nextArtUrl = nextArtUrl,
                         playPauseMotion = playPauseMotion,
+                        artworkAnimator = artworkAnimator,
                         liveCoverAlpha = ::liveCoverAlpha,
                         onReportArtwork = reportArtwork,
                         onDismiss = dismiss,
@@ -819,6 +883,7 @@ private fun StagePortraitLayout(
     prevArtUrl: String?,
     nextArtUrl: String?,
     playPauseMotion: PlayerPlayPauseMotion,
+    artworkAnimator: StageArtworkAnimator,
     liveCoverAlpha: () -> Float,
     onReportArtwork: (LayoutCoordinates) -> Unit,
     onDismiss: () -> Unit,
@@ -878,6 +943,7 @@ private fun StagePortraitLayout(
                     onNext = args.onNext,
                     onBlockedControl = args.onBlockedControl,
                     onReportArtwork = onReportArtwork,
+                    artworkAnimator = artworkAnimator,
                     modifier = Modifier.fillMaxSize(),
                 )
             }
@@ -944,6 +1010,7 @@ private fun StagePortraitLayout(
                 qualityLabel = qualityLabel,
                 showTotalDuration = showTotalDuration,
                 playPauseMotion = playPauseMotion,
+                artworkAnimator = artworkAnimator,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = gutter)
@@ -973,6 +1040,7 @@ private fun StageLandscapeLayout(
     prevArtUrl: String?,
     nextArtUrl: String?,
     playPauseMotion: PlayerPlayPauseMotion,
+    artworkAnimator: StageArtworkAnimator,
     liveCoverAlpha: () -> Float,
     onReportArtwork: (LayoutCoordinates) -> Unit,
     onDismiss: () -> Unit,
@@ -1052,6 +1120,7 @@ private fun StageLandscapeLayout(
                             onNext = args.onNext,
                             onBlockedControl = args.onBlockedControl,
                             onReportArtwork = onReportArtwork,
+                            artworkAnimator = artworkAnimator,
                             modifier = Modifier.fillMaxSize(),
                         )
                     }
@@ -1122,6 +1191,7 @@ private fun StageLandscapeLayout(
                     qualityLabel = qualityLabel,
                     showTotalDuration = showTotalDuration,
                     playPauseMotion = playPauseMotion,
+                    artworkAnimator = artworkAnimator,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(bottom = if (compact) 10.dp else 18.dp),
@@ -1155,6 +1225,7 @@ private fun StageSwipeableArtwork(
     onNext: () -> Unit,
     onBlockedControl: () -> Unit,
     onReportArtwork: (LayoutCoordinates) -> Unit,
+    artworkAnimator: StageArtworkAnimator,
     modifier: Modifier = Modifier,
 ) {
     val haptics = rememberHaptics()
@@ -1162,6 +1233,8 @@ private fun StageSwipeableArtwork(
     val motion = MaterialTheme.motionScheme
     val dragX = remember { Animatable(0f) }
     var stageWidthPx by remember { mutableFloatStateOf(1f) }
+    var skipJob by remember { mutableStateOf<Job?>(null) }
+    var pendingCommit by remember { mutableStateOf<(() -> Unit)?>(null) }
 
     val currentPrevEnabled by rememberUpdatedState(previousEnabled)
     val currentNextEnabled by rememberUpdatedState(nextEnabled)
@@ -1170,7 +1243,63 @@ private fun StageSwipeableArtwork(
     val currentOnNext by rememberUpdatedState(onNext)
     val currentOnBlocked by rememberUpdatedState(onBlockedControl)
 
+    fun slideAndCommit(direction: Int) {
+        if (currentLocked) {
+            currentOnBlocked()
+            return
+        }
+        val enabled = if (direction < 0) currentNextEnabled else currentPrevEnabled
+        if (!enabled) return
+        val commit = if (direction < 0) currentOnNext else currentOnPrev
+        if (reduceAnimation) {
+            commit()
+            return
+        }
+        // Rapid double-tap while already sliding: commit the in-flight skip and the new one immediately.
+        if (skipJob?.isActive == true) {
+            val inFlight = pendingCommit
+            pendingCommit = null
+            skipJob?.cancel()
+            skipJob = null
+            inFlight?.invoke()
+            commit()
+            scope.launch { dragX.snapTo(0f) }
+            return
+        }
+        pendingCommit = commit
+        skipJob = scope.launch {
+            try {
+                dragX.animateTo(
+                    targetValue = direction * stageWidthPx,
+                    animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing),
+                )
+                val ready = pendingCommit
+                pendingCommit = null
+                ready?.invoke()
+                dragX.snapTo(0f)
+            } finally {
+                skipJob = null
+                pendingCommit = null
+            }
+        }
+    }
+
+    DisposableEffect(artworkAnimator, reduceAnimation) {
+        if (reduceAnimation) {
+            artworkAnimator.unbind()
+        } else {
+            artworkAnimator.bind(
+                onNext = { slideAndCommit(-1) },
+                onPrevious = { slideAndCommit(1) },
+            )
+        }
+        onDispose { artworkAnimator.unbind() }
+    }
+
     LaunchedEffect(song.videoId) {
+        skipJob?.cancel()
+        skipJob = null
+        pendingCommit = null
         dragX.snapTo(0f)
     }
 
@@ -1260,6 +1389,11 @@ private fun StageSwipeableArtwork(
                     },
                     onHorizontalDrag = { change, dragAmount ->
                         change.consume()
+                        if (skipJob?.isActive == true) {
+                            skipJob?.cancel()
+                            skipJob = null
+                            pendingCommit = null
+                        }
                         val target = (dragX.value + dragAmount).let { raw ->
                             when {
                                 raw > 0f && !currentPrevEnabled && !currentLocked -> raw * 0.25f
@@ -1466,6 +1600,7 @@ private fun StageControlDeck(
     qualityLabel: String,
     showTotalDuration: Boolean,
     playPauseMotion: PlayerPlayPauseMotion,
+    artworkAnimator: StageArtworkAnimator,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -1522,12 +1657,25 @@ private fun StageControlDeck(
             nextEnabled = args.nextEnabled,
             controlsLocked = args.controlsLocked,
             onBlockedControl = args.onBlockedControl,
-            onPrevious = args.onPrevious,
+            onPrevious = {
+                val elapsedMs = if (args.durationMs > 0L) (args.shown().coerceIn(0f, 1f) * args.durationMs).toLong() else 0L
+                if (!inlineLyricsOpen && args.previousSong != null && elapsedMs <= BACK_RESTARTS_AFTER_MS) {
+                    artworkAnimator.triggerPrevious(args.onSwipePrevious)
+                } else {
+                    args.onPrevious()
+                }
+            },
             onPlayPause = {
                 playPauseMotion.onTap()
                 args.onPlayPause()
             },
-            onNext = args.onNext,
+            onNext = {
+                if (!inlineLyricsOpen && args.nextSong != null) {
+                    artworkAnimator.triggerNext(args.onNext)
+                } else {
+                    args.onNext()
+                }
+            },
             compact = compact,
             reduceAnimation = args.reduceAnimation,
             palette = palette,

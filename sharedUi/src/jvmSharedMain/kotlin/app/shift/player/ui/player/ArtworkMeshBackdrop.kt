@@ -352,7 +352,7 @@ private fun FullBlurTrackFade(image: ImageBitmap?, history: BlurLayers, draw: Bo
     if (fade.targetState !in visible) visible.add(fade.targetState)
     val layers = visible.mapNotNull { bitmap ->
         key(bitmap) {
-            val alpha = fade.animateFloat(transitionSpec = { if (immediate) snap() else tween(220, easing = FastOutSlowInEasing) }) {
+            val alpha = fade.animateFloat(transitionSpec = { if (immediate) snap() else tween(420, easing = FastOutSlowInEasing) }) {
                 if (it == bitmap) 1f else 0f
             }
             bitmap?.let {
