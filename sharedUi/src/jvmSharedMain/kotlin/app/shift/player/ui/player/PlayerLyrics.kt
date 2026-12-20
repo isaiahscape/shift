@@ -459,10 +459,6 @@ private val GAP_DOT_GAP = 5.dp
 private const val GAP_DOT_REST = 0.25f
 private const val GAP_REST_SCALE = 0.76f
 
-/** How long the panel takes to settle on a new line, and how far ahead it starts. */
-private const val SCROLL_LEAD_MIN_MS = 350L
-private const val SCROLL_LEAD_MAX_MS = 500L
-
 /**
  * The curve every handover runs on: away quickly, in slowly and softly.
  *
@@ -494,31 +490,6 @@ private const val STAGGER_FRACTION = 0.06f
 private class ScrollRun(val id: Int, val delta: Float, val durationMs: Int) {
     /** The last row to arrive does so this long after the panel sets off. */
     val spanMs: Float get() = durationMs * (1f + STAGGER_FRACTION * STAGGER_STEPS)
-}
-
-/**
- * How long before a line lands the panel starts moving to it — and how long
- * the move then takes, which is the same number.
- *
- * It is the run-up: the silence between the last word of the line being sung
- * and the first of the next. Bounded either side, because that silence is a
- * held breath in one song and half a verse in another, and neither the snap
- * nor the drift is what you want to be reading against.
- */
-private fun scrollLead(lines: List<LyricLine>, positionMs: Long): Long {
-    val current = lines.indexOfLast { it.timeMs <= positionMs }
-    // Before the first line's own timestamp there is no current line to
-    // measure a run-up from. [indexOfLast] answers -1 there, and the guard
-    // below does not catch it: `current + 1` is 0, which is a perfectly real
-    // line, so the elvis never fires and `lines[current]` indexes at -1.
-    //
-    // Only reachable while the playhead is genuinely before the first lyric —
-    // a track paused at 0:00 whose words start a few seconds in, which is
-    // every track that opens on an intro.
-    if (current < 0) return SCROLL_LEAD_MIN_MS
-    val next = lines.getOrNull(current + 1) ?: return SCROLL_LEAD_MIN_MS
-    val gap = next.timeMs - lines[current].endMs
-    return gap.coerceIn(SCROLL_LEAD_MIN_MS, SCROLL_LEAD_MAX_MS)
 }
 
 /**
@@ -2263,27 +2234,9 @@ internal fun LyricsPanel(
     // The uppermost unfinished vocal owns the scroll anchor until its end,
     // even as later rows begin their own independent highlight animations.
     val scrollLine = activeRows.firstOrNull() ?: -1
-    // Where the panel is heading, which is a beat ahead of where the singing
-    // is. Movement that starts on the downbeat arrives after it — the line is
-    // already being sung by the time it settles, and you read it late. Started
-    // during the run-up instead, the words are under your eye when they land.
-    //
-    // Kept apart from [scrollLine] on purpose: this leads, and the sweep must
-    // not. Everything lit by the clock still goes through the real one.
-    val leadLine by remember(lines, isSynced, clock) {
-        derivedStateOf {
-            if (!isSynced) {
-                -1
-            } else {
-                val now = clock.longValue
-                activeLyricRows(lines, now + scrollLead(lines, now)).firstOrNull() ?: -1
-            }
-        }
-    }
-    // What the stack arranges itself around. The outgoing line starts dimming
-    // as the panel leaves it rather than when its last word ends, so the dim,
-    // the blur and the movement are one gesture.
-    val focusLine = if (leadLine >= 0) leadLine else scrollLine
+    // Scroll, focus, blur, brightness, and highlight all move on the active line's
+    // timestamp instead of scrolling 350-500 ms early and waiting for the vocal.
+    val focusLine = scrollLine
     val listState = rememberLazyListState()
     LaunchedEffect(listState) {
         snapshotFlow { listState.isScrollInProgress }.collect(onScrollingChange)
@@ -2437,7 +2390,7 @@ internal fun LyricsPanel(
                 // given the run-up's own duration and curve instead of the
                 // list's default spring.
                 visible != null -> {
-                    val span = scrollLead(lines, clock.longValue).toInt()
+                    val span = LYRIC_SETTLE_MS
                     val distance = (visible.offset - focusOffset(visible.size)).toFloat()
                     run = ScrollRun(run.id + 1, distance, span)
                     // The same curve the rows catch up on. Two different
