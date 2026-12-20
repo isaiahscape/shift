@@ -72,7 +72,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.onConsumedWindowInsetsChanged
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -111,10 +110,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.geometry.Size
@@ -125,6 +124,7 @@ import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import kotlin.math.atan2
 import kotlin.math.PI
@@ -591,12 +591,9 @@ private fun AlternateNowPlayingBody(args: AlternateNowPlayingArgs): Unit = with(
             lyricsBackdrop()
             val playerSafeInsets = WindowInsets.navigationBars
                 .union(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
-            var inheritedInsets by remember { mutableStateOf(WindowInsets(0, 0, 0, 0)) }
             Column(
                 Modifier.fillMaxSize().then(
-                    if (preview) Modifier else Modifier
-                        .onConsumedWindowInsetsChanged { inheritedInsets = it }
-                        .windowInsetsPadding(playerSafeInsets),
+                    if (preview || landscape) Modifier else Modifier.windowInsetsPadding(playerSafeInsets),
                 ),
             ) {
                 BoxWithConstraints(Modifier.fillMaxSize().then(panelGestures)) {
@@ -722,7 +719,18 @@ private fun AlternateNowPlayingBody(args: AlternateNowPlayingArgs): Unit = with(
                                     Modifier
                                         .width(leftWidth)
                                         .fillMaxHeight()
-                                        .then(if (pane != PlayerPane.Main) Modifier.clipToBounds() else Modifier)
+                                        .then(
+                                            if (pane != PlayerPane.Main) Modifier.drawWithContent {
+                                                clipRect(
+                                                    left = -size.width,
+                                                    top = -size.height,
+                                                    right = size.width,
+                                                    bottom = size.height * 2f,
+                                                ) {
+                                                    this@drawWithContent.drawContent()
+                                                }
+                                            } else Modifier,
+                                        )
                                         .onGloballyPositioned { if (pane == PlayerPane.Main) onArtworkBand(it.boundsInRoot()) },
                                     contentAlignment = Alignment.Center,
                                 ) {
@@ -786,14 +794,11 @@ private fun AlternateNowPlayingBody(args: AlternateNowPlayingArgs): Unit = with(
                                         }
                                     } else {
                                         val drag = onScrub.takeIf { canSeek && pane == PlayerPane.Main }
-                                        val layoutDirection = LocalLayoutDirection.current
-                                        val leftBleed = if (preview) 0 else (
-                                            playerSafeInsets.getLeft(density, layoutDirection) -
-                                                inheritedInsets.getLeft(density, layoutDirection)
-                                            ).coerceAtLeast(0)
+                                        val bottomInset = if (preview) 0 else playerSafeInsets.getBottom(density)
                                         Box(Modifier.fillMaxSize().then(gesture).then(artHold)) {
                                             PosterArtworkSideways(
-                                                leftBleed = leftBleed,
+                                                leftBleed = 0,
+                                                bottomInset = bottomInset,
                                                 shown = shown,
                                                 modifier = Modifier.fillMaxSize().onGloballyPositioned {
                                                     if (pane == PlayerPane.Main) reportArtwork(it)
@@ -836,7 +841,9 @@ private fun AlternateNowPlayingBody(args: AlternateNowPlayingArgs): Unit = with(
                                         .fillMaxHeight()
                                         .then(
                                             if (preview) Modifier else Modifier.windowInsetsPadding(
-                                                WindowInsets.safeDrawing.union(safeTop),
+                                                WindowInsets.safeDrawing.union(safeTop).only(
+                                                    WindowInsetsSides.Top + WindowInsetsSides.Bottom + WindowInsetsSides.End,
+                                                ),
                                             ),
                                         )
                                         .padding(
@@ -1933,9 +1940,10 @@ private fun Path.addPosterSidewaysMask(bounds: Size, gutter: Float, leftBleed: F
     close()
 }
 
-private class PosterSidewaysArc(size: Size, outward: Float, verticalInset: Float) {
+private class PosterSidewaysArc(size: Size, outward: Float, verticalInset: Float, bottomInset: Float = 0f) {
     private val points = Array(49) { index ->
-        val y = (size.height - verticalInset) - (size.height - verticalInset * 2f) * index / 48f
+        val startY = (size.height - verticalInset - bottomInset).coerceAtLeast(verticalInset)
+        val y = startY - (startY - verticalInset) * index / 48f
         posterSidewaysRimPoint(size, y / size.height.coerceAtLeast(1f)) + Offset(outward, 0f)
     }
     private val distance = FloatArray(points.size).apply {
@@ -1970,6 +1978,7 @@ private fun PosterArtworkSideways(
     shown: () -> Float,
     modifier: Modifier,
     leftBleed: Int,
+    bottomInset: Int = 0,
     onScrub: ((Float) -> Unit)? = null,
     onFinish: () -> Unit = {},
     onCancel: () -> Unit = {},
@@ -2001,7 +2010,7 @@ private fun PosterArtworkSideways(
             .coerceAtLeast(18f).coerceAtMost(cover.height * 0.22f)
         val labelClearance = (endpointLabel?.size?.height ?: 0) + labelMargin + labelGap
         val inset = maxOf(originalInset, labelClearance).coerceAtMost(cover.height * 0.45f)
-        return PosterSidewaysArc(cover, gap, inset)
+        return PosterSidewaysArc(cover, gap, inset, bottomInset.toFloat())
     }
     val expanded = rememberPosterRimExpand(
         seeking = seeking,
@@ -2087,6 +2096,7 @@ private fun PosterArtworkSideways(
                             val bottomPosition = posterTimeLabelPosition(
                                 Offset(botPt.x + gap * 0.35f, botPt.y + labelGap),
                                 size, elapsed.size.width, elapsed.size.height, labelMargin,
+                                bottomMargin = labelMargin + bottomInset,
                             )
                             val topPosition = posterTimeLabelPosition(
                                 Offset(topPt.x + gap * 0.35f, topPt.y - endpointLabel.size.height - labelGap),
@@ -2107,12 +2117,14 @@ private fun posterTimeLabelPosition(
     labelWidth: Int,
     labelHeight: Int,
     margin: Float,
+    bottomMargin: Float = margin,
 ): Offset {
     val horizontalMargin = margin.coerceAtMost(((bounds.width - labelWidth) / 2).coerceAtLeast(0f))
     val verticalMargin = margin.coerceAtMost(((bounds.height - labelHeight) / 2).coerceAtLeast(0f))
+    val maxBottomMargin = bottomMargin.coerceAtMost((bounds.height - labelHeight - verticalMargin).coerceAtLeast(verticalMargin))
     return Offset(
         preferred.x.coerceIn(horizontalMargin, (bounds.width - labelWidth - horizontalMargin).coerceAtLeast(horizontalMargin)),
-        preferred.y.coerceIn(verticalMargin, (bounds.height - labelHeight - verticalMargin).coerceAtLeast(verticalMargin)),
+        preferred.y.coerceIn(verticalMargin, (bounds.height - labelHeight - maxBottomMargin).coerceAtLeast(verticalMargin)),
     )
 }
 

@@ -1064,8 +1064,7 @@ private fun StageLandscapeLayout(
         Row(
             modifier = Modifier
                 .widthIn(max = frameWidth)
-                .fillMaxSize()
-                .windowInsetsPadding(safeInsets.only(WindowInsetsSides.Horizontal)),
+                .fillMaxSize(),
         ) {
             Box(
                 modifier = Modifier
@@ -1099,7 +1098,9 @@ private fun StageLandscapeLayout(
                             gutter = gutter,
                             modifier = Modifier
                                 .fillMaxSize()
-                                .windowInsetsPadding(safeInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Bottom))
+                                .windowInsetsPadding(
+                                    safeInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Bottom + WindowInsetsSides.Start),
+                                )
                                 .padding(top = if (compact) 40.dp else 52.dp),
                         )
                     } else {
@@ -1127,7 +1128,7 @@ private fun StageLandscapeLayout(
                 }
                 Box(
                     Modifier
-                        .windowInsetsPadding(safeInsets.only(WindowInsetsSides.Top))
+                        .windowInsetsPadding(safeInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Start))
                         .padding(start = (gutter - 12.dp).coerceAtLeast(0.dp), top = 4.dp),
                 ) {
                     StageIconTap(
@@ -1142,7 +1143,9 @@ private fun StageLandscapeLayout(
                 modifier = Modifier
                     .weight(0.55f)
                     .fillMaxHeight()
-                    .windowInsetsPadding(safeInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Bottom))
+                    .windowInsetsPadding(
+                        safeInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Bottom + WindowInsetsSides.End),
+                    )
                     .let { if (scrollable) it.verticalScroll(rememberScrollState()) else it }
                     .padding(end = gutter, start = 12.dp),
             ) {
