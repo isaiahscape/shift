@@ -85,6 +85,11 @@ android {
             ?: "https://github.com/isaiahscape/shift/releases/download/v${rootProject.extra["shiftVersionName"]}"
         buildConfigField("String", "AUTOMIX_URL", "\"${automixUrl.trimEnd('/')}\"")
         buildConfigField("boolean", "AUTOMIX_BUNDLED", "false")
+        // The iroh P2P Listen Together add-on: beside the APKs in the same release
+        // (and on iroh-<version> for Preview builds).
+        val irohUrl = providers.gradleProperty("shift.irohUrl").orNull?.takeIf { it.isNotBlank() }
+            ?: "https://github.com/isaiahscape/shift/releases/download/v${rootProject.extra["shiftVersionName"]}"
+        buildConfigField("String", "IROH_URL", "\"${irohUrl.trimEnd('/')}\"")
         // Set by the Preview CI to the run number so a tester can tell builds
         // apart; empty for every other build. Not part of versionName.
         buildConfigField("String", "BUILD_NUMBER", "\"${providers.gradleProperty("shift.buildNumber").orNull.orEmpty().filter { it.isDigit() }}\"")
@@ -221,10 +226,17 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     packaging {
-        // The Automix engine is in the add-on (see automixPacks); the small
-        // library its Java side loads stays, and finds it there.
-        jniLibs.excludes += "**/libonnxruntime.so"
+        // The Automix and iroh P2P engines ship as on-demand add-ons
+        // (see automixPacks and irohPacks), not inside the APKs.
+        jniLibs.excludes += setOf("**/libonnxruntime.so", "**/libiroh_ffi.so")
         resources {
+            // Desktop native libraries inside the transitive computer.iroh:iroh JAR.
+            excludes += setOf(
+                "darwin-aarch64/libiroh_ffi.dylib",
+                "linux-aarch64/libiroh_ffi.so",
+                "linux-x86-64/libiroh_ffi.so",
+                "win32-x86-64/iroh_ffi.dll",
+            )
             // SMBJ's BouncyCastle and jspecify both ship this descriptor.
             excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
             // The three BouncyCastle jars (bcprov, bcutil, bcpkix) ship one licence between them.
@@ -379,6 +391,12 @@ dependencies {
     // the app for a saving that does not matter in a self-distributed APK.
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.28.0")
 
+    // ---- iroh P2P Listen Together: Kotlin/JNA bindings (MIT / Apache-2.0) ----
+    // libiroh_ffi.so is excluded from the APK and delivered as an on-demand
+    // add-on pack (see irohPacks); desktop native blobs in computer.iroh:iroh
+    // are excluded in packaging.resources.
+    implementation("computer.iroh:iroh-android:1.2.0")
+
     // ---- Casting: Google Cast sender + the route discovery it sits on ----
     // The framework and the router only. media3-cast is left out on purpose:
     // its CastPlayer hands the receiver whatever URI a MediaItem carries, and
@@ -484,6 +502,34 @@ for (abi in listOf("arm64-v8a", "armeabi-v7a", "x86_64")) {
         isReproducibleFileOrder = true
     }
     automixPacks.configure { dependsOn(pack) }
+}
+
+/*
+ * The iroh P2P Listen Together add-on: libiroh_ffi.so, one zip per phone ABI,
+ * matching src/main/assets/iroh.properties.
+ */
+val irohEngine: Configuration by configurations.creating { isTransitive = false }
+dependencies { irohEngine("computer.iroh:iroh-android:1.2.0@aar") }
+
+val irohPacks = tasks.register("irohPacks") {
+    description = "Builds the iroh P2P add-on for each phone ABI into build/outputs/iroh."
+}
+val irohVersion = Properties().apply {
+    file("src/main/assets/iroh.properties").inputStream().use { load(it) }
+}.getProperty("version").trim()
+for (abi in listOf("arm64-v8a", "armeabi-v7a", "x86_64")) {
+    val pack = tasks.register<Zip>("irohPack_$abi") {
+        from({ zipTree(irohEngine.singleFile) }) {
+            include("jni/$abi/libiroh_ffi.so")
+            eachFile { path = name }
+            includeEmptyDirs = false
+        }
+        archiveFileName.set("Shift-Iroh-${irohVersion}_$abi.zip")
+        destinationDirectory.set(layout.buildDirectory.dir("outputs/iroh"))
+        isPreserveFileTimestamps = false
+        isReproducibleFileOrder = true
+    }
+    irohPacks.configure { dependsOn(pack) }
 }
 
 /*

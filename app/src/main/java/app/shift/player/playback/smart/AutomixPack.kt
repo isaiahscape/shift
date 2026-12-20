@@ -4,16 +4,14 @@ import ai.onnxruntime.OrtEnvironment
 import android.annotation.SuppressLint
 import android.content.Context
 import android.net.ConnectivityManager
-import android.os.Build
-import android.os.Process
 import android.util.Log
 import app.shift.player.BuildConfig
 import app.shift.player.data.Http
+import app.shift.player.data.addon.ProgressCountingInputStream
+import app.shift.player.data.addon.processAbiCandidates
 import app.shift.player.data.settings.AppSettings
 import java.io.File
-import java.io.FilterInputStream
 import java.io.IOException
-import java.io.InputStream
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -88,7 +86,7 @@ object AutomixPack {
             return
         }
         val found = runCatching {
-            app.assets.open("automix.properties").use { AutomixManifest.read(it, processAbis()) }
+            app.assets.open("automix.properties").use { AutomixManifest.read(it, processAbiCandidates(app)) }
         }.onFailure { Log.w(TAG, "Automix add-on description unreadable", it) }.getOrNull()
         manifest = found
         _state.value = when {
@@ -97,18 +95,6 @@ object AutomixPack {
             else -> State.Missing()
         }
         scope.launch { clearLeftovers() }
-    }
-
-    /**
-     * What this app is running as, which is not always what the phone prefers: a
-     * 32-bit APK on a 64-bit phone can only load a 32-bit engine.
-     */
-    private fun processAbis(): List<String> = when (File(app.applicationInfo.nativeLibraryDir.orEmpty()).name) {
-        "arm64" -> listOf("arm64-v8a")
-        "arm" -> listOf("armeabi-v7a")
-        "x86_64" -> listOf("x86_64")
-        "x86" -> listOf("x86")
-        else -> (if (Process.is64Bit()) Build.SUPPORTED_64_BIT_ABIS else Build.SUPPORTED_32_BIT_ABIS).toList()
     }
 
     /** Half a download, an older version's add-on, and the models the app used to unpack from itself. */
@@ -164,7 +150,10 @@ object AutomixPack {
             started.execute().use { response ->
                 if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
                 val total = response.body.contentLength().takeIf { it > 0 } ?: (wanted.downloadMb * 1_000_000L)
-                unpackAutomix(Counting(response.body.byteStream(), total), wanted, coming) { !cancelled }
+                val counting = ProgressCountingInputStream(response.body.byteStream(), total) { percent ->
+                    _state.value = State.Downloading(percent / 100f)
+                }
+                unpackAutomix(counting, wanted, coming) { !cancelled }
             }
             // Newer Androids only load code nothing can write to.
             File(coming, AutomixManifest.ENGINE).setReadOnly()
@@ -253,23 +242,4 @@ object AutomixPack {
 
     private class NoSpace : IOException("Not enough space")
     private class EngineFailed(cause: Throwable) : IOException("The engine does not run here", cause)
-
-    /** Reports how far along the download is, in whole percents. */
-    private class Counting(source: InputStream, private val total: Long) : FilterInputStream(source) {
-        private var seen = 0L
-        private var percent = 0
-
-        override fun read(): Int = super.read().also { if (it >= 0) count(1) }
-
-        override fun read(b: ByteArray, off: Int, len: Int): Int = super.read(b, off, len).also { if (it > 0) count(it) }
-
-        private fun count(bytes: Int) {
-            seen += bytes
-            val now = (seen * 100 / total).toInt().coerceIn(0, 100)
-            if (now != percent) {
-                percent = now
-                _state.value = State.Downloading(now / 100f)
-            }
-        }
-    }
 }

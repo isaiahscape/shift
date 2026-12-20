@@ -28,11 +28,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
       - uses: gradle/actions/setup-gradle@v4
         with:
@@ -117,9 +117,11 @@ jobs:
         run: |
           chmod +x gradlew
           automix="$(sed -nE 's/^version=([0-9]+).*$/\1/p' app/src/main/assets/automix.properties)"
+          iroh="$(sed -nE 's/^version=([0-9]+).*$/\1/p' app/src/main/assets/iroh.properties)"
           ./gradlew :app:assembleDevRelease -PshiftArm64Only=true -Pshift.bundleWear=false \
             -Pshift.buildNumber="${GITHUB_RUN_NUMBER}" \
             -Pshift.automixUrl="https://github.com/$GITHUB_REPOSITORY/releases/download/automix-$automix" \
+            -Pshift.irohUrl="https://github.com/$GITHUB_REPOSITORY/releases/download/iroh-$iroh" \
             --build-cache --parallel --max-workers=4 --stacktrace
 
       - name: Verify Preview signature, package and version
@@ -169,6 +171,51 @@ jobs:
           archive: false
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish Automix and iroh add-on pre-releases if missing
+        if: (github.event_name == 'push' && github.ref == 'refs/heads/develop') || (github.event_name == 'workflow_dispatch' && inputs.publish_prerelease == true)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          publish_pack() {
+            local kind="$1" title_name="$2" prop_file="$3" task="$4" out_dir="$5" check_script="$6" prefix="$7"
+            local version tag missing=0 assets=""
+            version="$(sed -nE 's/^version=([0-9]+).*$/\1/p' "$prop_file")"
+            tag="${kind}-${version}"
+            if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              assets="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')"
+              for abi in arm64-v8a armeabi-v7a x86_64; do
+                if ! grep -Fxq "${prefix}-${version}_${abi}.zip" <<< "$assets"; then
+                  missing=1
+                fi
+              done
+            else
+              missing=1
+            fi
+            if [ "$missing" -eq 0 ]; then
+              echo "$tag already has all add-on zips; skipping rebuild."
+              return 0
+            fi
+            echo "Building and publishing $tag add-on zips..."
+            ./gradlew "$task" --build-cache --max-workers=3
+            python3 "$check_script" "$out_dir"
+            if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              gh release upload "$tag" "$out_dir"/*.zip --repo "$GITHUB_REPOSITORY" --clobber
+            else
+              gh release create "$tag" "$out_dir"/*.zip \
+                --repo "$GITHUB_REPOSITORY" \
+                --target "$GITHUB_SHA" \
+                --title "${title_name} Add-on v${version}" \
+                --notes "On-demand ${title_name} engine add-on packs for Shift Preview builds (version ${version})." \
+                --prerelease \
+                --latest=false
+            fi
+            echo "Published add-on pre-release: $tag"
+          }
+          publish_pack "automix" "Automix" "app/src/main/assets/automix.properties" ":app:automixPacks" "app/build/outputs/automix" ".github/scripts/check-automix-packs.py" "Shift-Automix"
+          publish_pack "iroh" "iroh P2P" "app/src/main/assets/iroh.properties" ":app:irohPacks" "app/build/outputs/iroh" ".github/scripts/check-iroh-packs.py" "Shift-Iroh"
 
       - name: Publish rolling Preview pre-release
         if: (github.event_name == 'push' && github.ref == 'refs/heads/develop') || (github.event_name == 'workflow_dispatch' && inputs.publish_prerelease == true)

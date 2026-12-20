@@ -1105,8 +1105,9 @@ object AppSettings {
     fun init(context: Context, authStore: AuthStore) {
         prefs = context.getSharedPreferences("shift_settings", Context.MODE_PRIVATE)
         this.authStore = authStore
-        // Automix is only on where its add-on is, so that has to be known first.
+        // Automix and iroh P2P are only ready when their add-ons are present.
         AutomixPack.init(context)
+        app.shift.player.data.listentogether.IrohPack.init(context)
         if (prefs.all.isEmpty()) {
             val isCarMode = (context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK) ==
                 android.content.res.Configuration.UI_MODE_TYPE_CAR

@@ -76,3 +76,10 @@
 -dontwarn org.conscrypt.**
 -dontwarn com.android.org.conscrypt.**
 -dontwarn io.github.muntashirakon.adb.**
+
+# ---- iroh P2P Listen Together: JNA + UniFFI native bridge --------------------
+-keep class com.sun.jna.** { *; }
+-keepclassmembers class * extends com.sun.jna.** { *; }
+-keep class computer.iroh.** { *; }
+-keep class uniffi.** { *; }
+-dontwarn com.sun.jna.**
