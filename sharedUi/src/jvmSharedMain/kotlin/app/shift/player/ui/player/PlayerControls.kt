@@ -1924,12 +1924,10 @@ internal fun NerdStats.Snapshot.describe(): String? {
         codecLabel(mimeType)?.let(::add)
         bitDepth?.let { add(stringResource(Res.string.bit_depth, it)) }
         sampleRateHz?.let { add(NerdStats.megahertzLabel(it) ?: "%.1f kHz".format(Locale.ROOT, it / 1000f)) }
-        bitrateKbps?.let { add("$it kbps") }
-        channels?.let {
+        channels?.takeIf { it != 2 }?.let {
             add(
                 when (it) {
                     1 -> stringResource(Res.string.mono)
-                    2 -> stringResource(Res.string.stereo)
                     else -> stringResource(Res.string.channel_count, it)
                 },
             )

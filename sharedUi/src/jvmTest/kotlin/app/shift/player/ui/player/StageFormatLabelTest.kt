@@ -31,14 +31,14 @@ class StageFormatLabelTest {
     }
 
     @Test
-    fun formatsLossyWithBitrateAndDolbyAtmos() {
+    fun formatsLossyWithSampleRateAndDolbyAtmos() {
         val mp3 = NerdStats.Snapshot(
             mimeType = "audio/mpeg",
             bitrateKbps = 320,
             sampleRateHz = 48_000,
             channels = 2,
         )
-        assertEquals("MP3 \u00B7 320 kbps", formatStageQualityLabel(mp3))
+        assertEquals("MP3 \u00B7 48 kHz", formatStageQualityLabel(mp3))
 
         val atmos = NerdStats.Snapshot(
             mimeType = "audio/eac3-joc",
@@ -46,7 +46,7 @@ class StageFormatLabelTest {
             sampleRateHz = 48_000,
             channels = 6,
         )
-        assertEquals("Dolby Atmos \u00B7 768 kbps", formatStageQualityLabel(atmos))
+        assertEquals("Dolby Atmos \u00B7 48 kHz", formatStageQualityLabel(atmos))
     }
 
     @Test

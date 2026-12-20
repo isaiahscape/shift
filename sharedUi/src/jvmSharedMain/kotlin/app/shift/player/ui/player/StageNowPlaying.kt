@@ -260,10 +260,9 @@ internal fun formatStageQualityLabel(snapshot: NerdStats.Snapshot?): String {
             parts.add(NerdStats.megahertzLabel(hz) ?: formatKhz(hz))
         }
     } else {
-        snapshot.bitrateKbps?.takeIf { it > 0 }?.let { parts.add("$it kbps") }
-            ?: snapshot.sampleRateHz?.takeIf { it > 0 }?.let { hz ->
-                parts.add(NerdStats.megahertzLabel(hz) ?: formatKhz(hz))
-            }
+        snapshot.sampleRateHz?.takeIf { it > 0 }?.let { hz ->
+            parts.add(NerdStats.megahertzLabel(hz) ?: formatKhz(hz))
+        }
     }
     return parts.joinToString(" \u00B7 ")
 }
@@ -1759,21 +1758,22 @@ private fun StageScrubberBlock(
             cutoutColor = palette.base,
             modifier = Modifier.fillMaxWidth(),
         )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+        Box(
+            modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
         ) {
             Text(
                 text = formatTime(elapsedMs),
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                 color = palette.dimText,
                 maxLines = 1,
                 softWrap = false,
+                modifier = Modifier.align(Alignment.CenterStart),
             )
             if (qualityLabel.isNotBlank()) {
                 Row(
                     modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(horizontal = 52.dp)
                         .clip(CircleShape)
                         .background(palette.subtlePill)
                         .padding(horizontal = 10.dp, vertical = 4.dp),
@@ -1799,10 +1799,11 @@ private fun StageScrubberBlock(
             }
             Text(
                 text = rightLabel,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                 color = palette.dimText,
                 maxLines = 1,
                 softWrap = false,
+                modifier = Modifier.align(Alignment.CenterEnd),
             )
         }
     }
