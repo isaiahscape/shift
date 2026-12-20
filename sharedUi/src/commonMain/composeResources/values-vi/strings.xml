@@ -142,6 +142,7 @@
     <string name="layout_default">Mặc định</string>
     <string name="layout_vinyl">Đĩa vinyl</string>
     <string name="layout_poster">Áp phích</string>
+    <string name="layout_stage">Sân khấu</string>
     <string name="apply_layout">Áp dụng</string>
     <string name="lyrics_style_default">Mặc định của Shift</string>
     <string name="lyrics_style_motion">Nâng lên và phát sáng</string>

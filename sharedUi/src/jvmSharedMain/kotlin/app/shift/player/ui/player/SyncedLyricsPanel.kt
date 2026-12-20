@@ -20,12 +20,13 @@ fun SyncedLyricsPanel(
     onSeekToLine: (Long) -> Unit,
     /** See [LyricsPanel]'s own: the sung line held mid-panel, not at its top. */
     centerFocus: Boolean = false,
+    songId: String = trackKey,
     modifier: Modifier = Modifier,
 ) {
     LyricsPanel(
         lines = lines,
         trackKey = trackKey,
-        playhead = rememberLyricPlayhead(position),
+        playhead = rememberLyricPlayhead(position, songId),
         looking = looking,
         isPlaying = isPlaying,
         onSeekToLine = onSeekToLine,

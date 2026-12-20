@@ -352,7 +352,7 @@ private fun FullBlurTrackFade(image: ImageBitmap?, history: BlurLayers, draw: Bo
     if (fade.targetState !in visible) visible.add(fade.targetState)
     val layers = visible.mapNotNull { bitmap ->
         key(bitmap) {
-            val alpha = fade.animateFloat(transitionSpec = { if (immediate) snap() else tween(220, easing = FastOutSlowInEasing) }) {
+            val alpha = fade.animateFloat(transitionSpec = { if (immediate) snap() else tween(420, easing = FastOutSlowInEasing) }) {
                 if (it == bitmap) 1f else 0f
             }
             bitmap?.let {
@@ -574,8 +574,8 @@ internal fun ArtworkMeshBackdrop(
         drawRect(
             brush = Brush.verticalGradient(
                 colors = listOf(
-                    Color.Black.copy(alpha = 0.08f),
-                    Color.Black.copy(alpha = 0.32f),
+                    Color.Black.copy(alpha = 0.04f),
+                    Color.Black.copy(alpha = 0.24f),
                 ),
             ),
         )
@@ -626,11 +626,11 @@ private fun DrawScope.drawMesh(mesh: ArtworkMesh, seamY: Float, alpha: Float) {
     )
 }
 
-/** The shade over the blurred cover, deepening toward the controls at the foot. */
+/** The shade over the blurred cover, deepening gently toward the controls at the foot. */
 private val FullArtworkScrim = Brush.verticalGradient(
-    0f to Color.Black.copy(alpha = 0.34f),
-    0.55f to Color.Black.copy(alpha = 0.48f),
-    1f to Color.Black.copy(alpha = 0.64f),
+    0f to Color.Black.copy(alpha = 0.16f),
+    0.55f to Color.Black.copy(alpha = 0.30f),
+    1f to Color.Black.copy(alpha = 0.46f),
 )
 
 /** Drawn only until an artwork has been read — never a colour anyone chose. */

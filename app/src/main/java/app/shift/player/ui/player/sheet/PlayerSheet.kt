@@ -60,6 +60,8 @@ import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
+import app.shift.player.ui.components.PlayerQueueBridge
+import app.shift.player.ui.theme.LocalAppMotionScheme
 import app.shift.player.ui.theme.PlayerTheme
 import kotlin.math.max
 import kotlin.math.min
@@ -112,6 +114,10 @@ fun PlayerSheet(
             .invokeOnCompletion { if (!state.isVisible) onDismissRequest() }
     }
     val predictiveBackProgress = remember { Animatable(initialValue = 0f) }
+    val appMotion = LocalAppMotionScheme.current
+    androidx.compose.runtime.SideEffect {
+        PlayerQueueBridge.appMotionScheme = appMotion
+    }
 
     PlayerSheetDialog(
         dismissOnBack = dismissOnBack,

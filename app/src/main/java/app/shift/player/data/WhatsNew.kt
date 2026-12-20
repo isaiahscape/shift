@@ -58,12 +58,13 @@ object WhatsNew {
         fresh?.takeIf { it.isNotEmpty() }
     }
 
-    /** The release list GitHub sends, drafts left out. */
+    /** The release list GitHub sends, drafts and pre-releases left out. */
     internal fun parseReleases(body: String): List<Release>? {
         val array = json.parseToJsonElement(body) as? JsonArray ?: return null
         return array.mapNotNull { element ->
             val release = element as? JsonObject ?: return@mapNotNull null
             if (release["draft"]?.jsonPrimitive?.booleanOrNull == true) return@mapNotNull null
+            if (release["prerelease"]?.jsonPrimitive?.booleanOrNull == true) return@mapNotNull null
             val tag = release["tag_name"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
             val url = release["html_url"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
             val text = release["body"]?.jsonPrimitive?.contentOrNull

@@ -8,6 +8,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -50,7 +51,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
@@ -286,6 +291,8 @@ internal fun LandscapeArtwork(
     nextCover: Any? = null,
     prevKey: String? = null,
     nextKey: String? = null,
+    /** The playing song, for the platform's animated cover. */
+    motionSong: Song? = null,
     overlay: @Composable BoxScope.() -> Unit = {},
 ) {
     Box(modifier = modifier) {
@@ -338,6 +345,7 @@ internal fun LandscapeArtwork(
             AutoMixPlayerCover(
                 art = art,
                 frames = autoMixFrames,
+                motionSong = motionSong,
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
@@ -507,6 +515,8 @@ internal fun LandscapeLyricsPane(
     onStatusClick: () -> Unit,
     /** Whether lines are being picked, which is what the bar stands in for. */
     picking: Boolean = false,
+    /** Whether the bottom romanize/translate toggles are currently revealed. */
+    controlsOpen: Boolean = true,
     /** The pick bar itself, drawn in place of the row below. */
     pickBar: @Composable () -> Unit = {},
     romanizationToggle: @Composable () -> Unit,
@@ -514,57 +524,70 @@ internal fun LandscapeLyricsPane(
     modifier: Modifier = Modifier,
     panel: @Composable (Modifier) -> Unit,
 ) {
-    Column(modifier = modifier.fillMaxSize()) {
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-        ) {
-            if (hasLyrics) {
-                panel(Modifier.fillMaxSize())
-            } else {
-                // Held at a fixed line rather than through
-                // [LyricsUnavailableLine] or [LyricsLoadingLine]: those fade
-                // out after a few seconds, which here would leave the whole
-                // column blank for as long as the track keeps playing.
-                Text(
-                    text = placeholder,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Color.White.copy(alpha = 0.6f),
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.align(Alignment.Center),
-                )
-            }
-        }
-        // While a pick is open the row below gives way to the bar: the two
-        // toggles in it would redraw the very lines the pick is indexing, and
-        // the status line is the one thing the bar's own Cancel and Share sit
-        // where.
-        if (picking) {
-            Box(Modifier.fillMaxWidth()) { pickBar() }
-        } else {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // Fixed slots either side whether or not the toggles are drawn, so
-            // the status line stays centred as lyrics arrive.
-            Box(Modifier.size(34.dp)) { if (hasLyrics) romanizationToggle() }
+    val togglesAlpha by animateFloatAsState(
+        targetValue = if (controlsOpen && !picking) 1f else 0f,
+        animationSpec = tween(if (controlsOpen) 220 else 160),
+        label = "landscapeLyricsTogglesFade",
+    )
+    Box(modifier = modifier.fillMaxSize()) {
+        if (hasLyrics) {
+            val bottomFadeDp = if (picking || controlsOpen) 68.dp else 44.dp
             Box(
                 modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = 12.dp),
-                contentAlignment = Alignment.Center,
+                    .fillMaxSize()
+                    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                    .drawWithContent {
+                        drawContent()
+                        val h = size.height
+                        if (h > 1f) {
+                            val topStop = (48.dp.toPx() / h).coerceIn(0.05f, 0.24f)
+                            val bottomStop = (1f - (bottomFadeDp.toPx() / h).coerceIn(0.05f, 0.28f))
+                                .coerceAtLeast(topStop + 0.05f)
+                            drawRect(
+                                brush = Brush.verticalGradient(
+                                    0f to Color.Transparent,
+                                    topStop to Color.Black,
+                                    bottomStop to Color.Black,
+                                    1f to Color.Transparent,
+                                ),
+                                blendMode = BlendMode.DstIn,
+                            )
+                        }
+                    },
             ) {
-                LyricsStatusWithChange(
-                    status = status,
-                    onStatusClick = onStatusClick,
-                )
+                panel(Modifier.fillMaxSize())
             }
-            Box(Modifier.size(34.dp)) { if (hasLyrics) translationToggle() }
+        } else {
+            // Held at a fixed line rather than through
+            // [LyricsUnavailableLine] or [LyricsLoadingLine]: those fade
+            // out after a few seconds, which here would leave the whole
+            // column blank for as long as the track keeps playing.
+            Text(
+                text = placeholder,
+                style = MaterialTheme.typography.titleMedium,
+                color = Color.White.copy(alpha = 0.6f),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.align(Alignment.Center),
+            )
         }
+        // While a pick is open the bottom area gives way to the bar; otherwise
+        // the toggles float over the foot of the words and auto-hide with the
+        // player controls so they cost the lyrics no lines.
+        if (picking) {
+            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) { pickBar() }
+        } else if (hasLyrics && togglesAlpha > 0.01f) {
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp)
+                    .graphicsLayer { alpha = togglesAlpha },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(34.dp)) { romanizationToggle() }
+                Spacer(Modifier.weight(1f))
+                Box(Modifier.size(34.dp)) { translationToggle() }
+            }
         }
     }
 }

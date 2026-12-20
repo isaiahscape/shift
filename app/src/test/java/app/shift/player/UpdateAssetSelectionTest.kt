@@ -49,4 +49,28 @@ class UpdateAssetSelectionTest {
         assertEquals(false, AppUpdateChecker.isExpectedPackage("app.shift.player", "app.shift.player.preview"))
         assertEquals(false, AppUpdateChecker.isExpectedPackage(null, "app.shift.player"))
     }
+
+    @Test
+    fun `preview prefix matches only preview arm64 APK and parses its build number`() {
+        val previewRelease = Json.parseToJsonElement(
+            """
+            {"assets":[
+              {"name":"Shift-v1.2.0_arm64-v8a.apk","browser_download_url":"https://x/prod","state":"uploaded","size":80},
+              {"name":"Shift-Preview-v1.2.0-b55_arm64-v8a.apk","browser_download_url":"https://x/preview","state":"uploaded","digest":"sha256:${"e".repeat(64)}","size":75}
+            ]}
+            """.trimIndent(),
+        ).jsonObject
+        val asset = AppUpdateChecker.selectUpdateApk(previewRelease, listOf("arm64-v8a"), "Shift-Preview-")
+        assertEquals("Shift-Preview-v1.2.0-b55_arm64-v8a.apk", asset?.name)
+        assertEquals("https://x/preview", asset?.url)
+        assertEquals("e".repeat(64), asset?.sha256)
+        assertEquals(
+            AppUpdateChecker.PreviewAssetVersion("1.2.0", 55),
+            AppUpdateChecker.parsePreviewAssetVersion(asset!!.name),
+        )
+        assertEquals(
+            AppUpdateChecker.PreviewAssetVersion("1.2.0-beta2", 56),
+            AppUpdateChecker.parsePreviewAssetVersion("Shift-Preview-v1.2.0-beta2-b56_arm64-v8a.apk"),
+        )
+    }
 }

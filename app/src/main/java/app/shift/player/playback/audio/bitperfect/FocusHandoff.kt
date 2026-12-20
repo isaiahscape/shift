@@ -37,4 +37,17 @@ internal class FocusHandoff {
     fun onSuppression(reason: Int) {
         passing = reason == Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS
     }
+
+    fun clearTaken() {
+        lasting = false
+        passing = false
+    }
+
+    companion object {
+        fun shouldHandleAudioFocus(
+            ownsSession: Boolean,
+            ignoreFocusOnUsb: Boolean,
+            directUsbActive: Boolean,
+        ): Boolean = ownsSession && !(ignoreFocusOnUsb && directUsbActive)
+    }
 }

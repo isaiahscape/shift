@@ -64,7 +64,8 @@ class AppearanceSettingsTest {
             "app_background" to "BLACK_AND_WHITE",
             "app_accent" to "SHIFT",
             "match_album_art" to false,
-            "now_playing_layout" to "DEFAULT",
+            "now_playing_layout" to "STAGE",
+            "hide_stage_volume_bar" to true,
         )
         assertEquals(chosen, AppSettings.exportable(chosen))
         val plan = AppSettings.planImport(existing = mapOf("app_background" to "COLOURFUL", "match_album_art" to true), values = chosen)

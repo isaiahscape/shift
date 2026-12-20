@@ -102,15 +102,12 @@ object NerdStats {
             get() = isDolbyAtmosMime(mimeType)
 
         /**
-         * Whether this is better than CD quality — the line Tidal, Qobuz and
-         * Apple Music all draw it at: past 16-bit or past 48kHz, not merely
-         * lossless. A 16-bit/44.1kHz FLAC is a bit-exact CD rip and gets
-         * called "Lossless"; a 24-bit/96kHz one is "Hi-Res Lossless", because
-         * calling both the same thing would flatten a distinction the
-         * listener can plausibly hear.
+         * Whether this is Hi-Res Lossless — Apple Music's line strictly past 48 kHz
+         * (e.g. 88.2 / 96 / 176.4 / 192 kHz). 16/44.1, 16/48, 24/44.1, and 24/48 kHz
+         * are all classified as plain "Lossless".
          */
         val isHiRes: Boolean
-            get() = isLossless && ((bitDepth ?: 0) > 16 || (sampleRateHz ?: 0) > 48_000)
+            get() = isLossless && (sampleRateHz ?: 0) > 48_000
 
         /**
          * Whether this is lossy, but at the top of what lossy gets — a 320kbps

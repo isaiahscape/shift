@@ -3,7 +3,6 @@ package app.shift.player.ui.components
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -59,6 +58,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.toggleable
 import app.shift.player.ui.expressive.ExpressiveSwitch
+import app.shift.player.ui.expressive.pressShape
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -72,8 +72,9 @@ import kotlinx.coroutines.launch
 
 /**
  * The app's alerts, in Material 3 Expressive: a large-cornered card that rises
- * in on a spring, a left-aligned headline, and pill buttons at its foot with the
- * main one filled. Every alert in this package is built from these parts.
+ * in on the theme's own spring, a left-aligned headline, and pill buttons at its
+ * foot that square up under a finger, the main one filled. Every alert in this
+ * package is built from these parts.
  */
 
 /** Material's dialog corner. */
@@ -83,6 +84,10 @@ private val DIALOG_MAX_WIDTH = 560.dp
 
 /** Room inside the card's edges. */
 internal val DIALOG_PADDING = 24.dp
+
+/** An alert's button: a pill this tall at rest, with these corners while it is held. */
+private val ALERT_BUTTON_HEIGHT = 44.dp
+private val ALERT_BUTTON_PRESSED = 12.dp
 
 /** Joined rows: large corners round the group, small ones between rows. */
 private val ROW_OUTER = 20.dp
@@ -103,14 +108,14 @@ internal fun AlertScaffold(
 ) {
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     // Rises in: the dim fades up as the card scales out of a slightly smaller
-    // version of itself on Material's spatial spring. A plain fade with
-    // "Reduce animation".
+    // version of itself on the theme's spatial spring, the one the rest of the
+    // app moves on, so retuning that retunes this. A plain fade with "Reduce
+    // animation".
+    val rise = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    val leave = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
     val shown = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
-        shown.animateTo(
-            1f,
-            if (reduceAnimation) tween(120, easing = LinearEasing) else spring(dampingRatio = 0.8f, stiffness = 500f),
-        )
+        shown.animateTo(1f, if (reduceAnimation) tween(120, easing = LinearEasing) else rise)
     }
     // Leaving plays the same in reverse, quicker, before the caller takes the
     // alert away. If the alert is still here afterwards (an action that keeps
@@ -121,7 +126,7 @@ internal fun AlertScaffold(
         if (!closing) {
             closing = true
             scope.launch {
-                shown.animateTo(0f, tween(if (reduceAnimation) 100 else 160, easing = FastOutLinearInEasing))
+                shown.animateTo(0f, if (reduceAnimation) tween(100, easing = FastOutLinearInEasing) else leave)
                 action()
                 closing = false
                 shown.animateTo(1f, tween(120))
@@ -257,9 +262,10 @@ internal fun AlertButtons(content: @Composable FlowRowScope.() -> Unit) {
 }
 
 /**
- * One of an alert's buttons, a pill: [emphasised] filled for the main action,
- * the rest as text. [destructive] is red, and never filled, so it reads as a
- * warning rather than as the thing to press. Goes inside [AlertButtons].
+ * One of an alert's buttons, a pill that squares up while it is held, as the
+ * app's other buttons do: [emphasised] filled for the main action, the rest as
+ * text. [destructive] is red, and never filled, so it reads as a warning rather
+ * than as the thing to press. Goes inside [AlertButtons].
  */
 @Composable
 internal fun AlertAction(
@@ -276,13 +282,23 @@ internal fun AlertAction(
     val text: @Composable () -> Unit = {
         Text(label, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
     }
+    val interaction = remember { MutableInteractionSource() }
+    val shape = pressShape(interaction, resting = ALERT_BUTTON_HEIGHT / 2, pressed = ALERT_BUTTON_PRESSED)
     if (emphasised && !destructive) {
-        Button(onClick = press, enabled = enabled, modifier = Modifier.heightIn(min = 44.dp)) { text() }
+        Button(
+            onClick = press,
+            enabled = enabled,
+            modifier = Modifier.heightIn(min = ALERT_BUTTON_HEIGHT),
+            shape = shape,
+            interactionSource = interaction,
+        ) { text() }
     } else {
         TextButton(
             onClick = press,
             enabled = enabled,
-            modifier = Modifier.heightIn(min = 44.dp),
+            modifier = Modifier.heightIn(min = ALERT_BUTTON_HEIGHT),
+            shape = shape,
+            interactionSource = interaction,
             colors = if (destructive) {
                 ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
             } else {

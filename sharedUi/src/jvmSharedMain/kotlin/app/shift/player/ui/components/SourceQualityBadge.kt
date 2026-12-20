@@ -28,7 +28,7 @@ import org.jetbrains.compose.resources.stringResource
  * and the player's own badge is still the one that confirms what played.
  * `LOW` and unlabelled rows get none, as under the seek bar.
  */
-enum class SourceQuality { DOLBY_ATMOS, HI_RES_LOSSLESS, LOSSLESS, HIGH_QUALITY }
+enum class SourceQuality { DOLBY_ATMOS, HI_RES_LOSSLESS, LOSSLESS }
 
 fun Song.sourceQualityBadge(): SourceQuality? = when (sourceQuality?.uppercase()) {
     "DOLBY" -> SourceQuality.DOLBY_ATMOS
@@ -36,13 +36,12 @@ fun Song.sourceQualityBadge(): SourceQuality? = when (sourceQuality?.uppercase()
     // The desktop's local files carry their container here — FLAC, WAV.
     "LOSSLESS", "FLAC", "ALAC", "WAV" ->
         if (sourceHiRes) SourceQuality.HI_RES_LOSSLESS else SourceQuality.LOSSLESS
-    "HIGH", "320" -> SourceQuality.HIGH_QUALITY
     else -> null
 }
 
 /**
- * The player's quality glyph and label, at row size: the same lossless wave,
- * Dolby double-D and headphones the badge under the seek bar draws.
+ * The player's quality glyph and label, at row size: the same lossless wave and
+ * Dolby double-D the badge under the seek bar draws.
  */
 @Composable
 fun SourceQualityBadge(
@@ -58,12 +57,6 @@ fun SourceQualityBadge(
             SourceQuality.DOLBY_ATMOS -> Icon(painterResource(Res.drawable.ic_dolby_atmos), null, tint = color)
             SourceQuality.HI_RES_LOSSLESS, SourceQuality.LOSSLESS ->
                 Icon(painterResource(Res.drawable.ic_lossless), null, tint = color)
-            SourceQuality.HIGH_QUALITY -> Icon(
-                rememberVectorPainter(Icons.Rounded.Headphones),
-                contentDescription = null,
-                tint = color,
-                modifier = Modifier.size(12.dp),
-            )
         }
         Spacer(Modifier.width(4.dp))
         Text(
@@ -71,7 +64,6 @@ fun SourceQualityBadge(
                 SourceQuality.DOLBY_ATMOS -> "Dolby Atmos"
                 SourceQuality.HI_RES_LOSSLESS -> stringResource(Res.string.hi_res_lossless)
                 SourceQuality.LOSSLESS -> stringResource(Res.string.lossless)
-                SourceQuality.HIGH_QUALITY -> stringResource(Res.string.high_quality)
             },
             style = style,
             color = color,

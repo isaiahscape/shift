@@ -31,18 +31,23 @@ import app.shift.player.ui.theme.towards
  *
  * A state rather than a value, for the few small pieces drawn in it to read:
  * nothing above them recomposes while it fades.
+ *
+ * [deep] asks for the cover's dark set whatever the theme: the mini player and
+ * the queue over it are the song's own deep colour on a light page too. Where
+ * there is no cover to take it from they are the app's own, as ever.
  */
 @Composable
-internal fun rememberCoverColors(song: Song?): State<CoverColors> = rememberCoverColors(rememberRemoteArtworkUrl(song))
+internal fun rememberCoverColors(song: Song?, deep: Boolean = false): State<CoverColors> =
+    rememberCoverColors(rememberRemoteArtworkUrl(song), deep)
 
 /** The same for an album, artist or playlist, which has a picture and no song. */
 @Composable
-internal fun rememberCoverColors(artworkUrl: String?): State<CoverColors> {
+internal fun rememberCoverColors(artworkUrl: String?, deep: Boolean = false): State<CoverColors> {
     val scheme = MaterialTheme.colorScheme
     val match by AppSettings.matchAlbumArt.collectAsStateWithLifecycle()
     val accent by AppSettings.appAccent.collectAsStateWithLifecycle()
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
-    val dark = scheme.background.luminance() < 0.5f
+    val dark = deep || scheme.background.luminance() < 0.5f
     val fromCover = match && accent != AppAccent.BLACK_AND_WHITE && artworkUrl != null
     val cover = rememberArtworkPlayerAnalysis(artworkUrl.takeIf { fromCover })
 

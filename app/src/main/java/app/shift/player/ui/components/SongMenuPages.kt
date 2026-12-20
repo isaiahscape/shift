@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.SdStorage
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Title
@@ -65,13 +66,27 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.shift.player.R
 import app.shift.player.data.OfflinePlaylists
+import app.shift.player.data.lyrics.LyricsSource
 import app.shift.player.data.model.ROW_ART_PX
 import app.shift.player.data.model.Song
 import app.shift.player.data.model.UserPlaylist
 import app.shift.player.data.model.artworkAt
+import app.shift.player.data.settings.AppSettings
 import app.shift.player.data.sources.SourceRegistry
+import app.shift.player.sharedui.resources.Res as SharedRes
+import app.shift.player.sharedui.resources.choose_lyrics_provider
+import app.shift.player.sharedui.resources.lyrics_provider_api_key_required
+import app.shift.player.sharedui.resources.lyrics_provider_current
+import app.shift.player.sharedui.resources.lyrics_provider_fetching
+import app.shift.player.sharedui.resources.lyrics_provider_found
+import app.shift.player.sharedui.resources.lyrics_provider_not_fetched
+import app.shift.player.sharedui.resources.lyrics_provider_not_found
+import app.shift.player.sharedui.resources.lyrics_provider_unavailable
+import app.shift.player.ui.LyricsProviderState
+import org.jetbrains.compose.resources.stringResource as sharedStringResource
 import app.shift.player.ui.expressive.MenuGroup
 import app.shift.player.ui.expressive.MenuIcons
 import app.shift.player.ui.expressive.MenuInfoRow
@@ -87,7 +102,70 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** The pages the song menu swaps its rows for, inside the same card. */
-internal enum class SongMenuPage { Rows, SongInfo, AddToPlaylist, SleepTimer, CustomSleepTimer }
+internal enum class SongMenuPage { Rows, SongInfo, LyricsProvider, AddToPlaylist, SleepTimer, CustomSleepTimer }
+
+/**
+ * Manual lyrics provider chooser anchored inside the player's 3-dot menu card,
+ * matching [SongInfoPage]'s page header, grouping, and back navigation.
+ */
+@Composable
+internal fun LyricsProviderPage(
+    currentSource: LyricsSource?,
+    states: Map<LyricsSource, LyricsProviderState>,
+    onSelect: (LyricsSource) -> Unit,
+    onBack: () -> Unit,
+) {
+    val savedOrder by AppSettings.lyricsSourceOrder.collectAsStateWithLifecycle()
+    val sources = remember(savedOrder) { LyricsSource.ordered(savedOrder) }
+    var requestedSource by remember { mutableStateOf<LyricsSource?>(null) }
+    LaunchedEffect(currentSource, requestedSource) {
+        if (requestedSource != null && currentSource == requestedSource) onBack()
+    }
+
+    Column(Modifier.fillMaxWidth()) {
+        MenuPageHeader(
+            title = sharedStringResource(SharedRes.string.choose_lyrics_provider),
+            subtitle = currentSource?.label,
+            onBack = onBack,
+        )
+        MenuGroup {
+            sources.forEach { source ->
+                val state = states[source] ?: LyricsProviderState.NOT_FETCHED
+                val current = source == currentSource
+                val enabled = !current && state != LyricsProviderState.API_KEY_REQUIRED
+                val status = when {
+                    current -> sharedStringResource(SharedRes.string.lyrics_provider_current)
+                    state == LyricsProviderState.FOUND -> sharedStringResource(SharedRes.string.lyrics_provider_found)
+                    state == LyricsProviderState.API_KEY_REQUIRED -> sharedStringResource(SharedRes.string.lyrics_provider_api_key_required)
+                    state == LyricsProviderState.UNAVAILABLE -> sharedStringResource(SharedRes.string.lyrics_provider_unavailable)
+                    state == LyricsProviderState.NOT_FOUND -> sharedStringResource(SharedRes.string.lyrics_provider_not_found)
+                    state == LyricsProviderState.FETCHING -> sharedStringResource(SharedRes.string.lyrics_provider_fetching)
+                    else -> sharedStringResource(SharedRes.string.lyrics_provider_not_fetched)
+                }
+                val icon = when {
+                    state == LyricsProviderState.FETCHING -> MenuIcons.Waiting
+                    current || state == LyricsProviderState.FOUND -> MenuIcons.Check
+                    state == LyricsProviderState.NOT_FOUND ||
+                        state == LyricsProviderState.UNAVAILABLE ||
+                        state == LyricsProviderState.API_KEY_REQUIRED -> MenuIcons.Close
+                    else -> Icons.Rounded.Search
+                }
+                MenuRow(
+                    label = source.label,
+                    description = status,
+                    icon = icon,
+                    enabled = enabled,
+                    onClick = {
+                        val wasFound = state == LyricsProviderState.FOUND
+                        requestedSource = source
+                        onSelect(source)
+                        if (wasFound) onBack()
+                    },
+                )
+            }
+        }
+    }
+}
 
 /** Where back goes from [page]: one level up, the rows at the top. */
 internal fun SongMenuPage.parent(): SongMenuPage = when (this) {

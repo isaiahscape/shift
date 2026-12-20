@@ -19,6 +19,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -146,11 +147,29 @@ fun UpdateAvailableDialog(
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                 ) {
-                    // RichText's Material3 Text leans on LocalContentColor,
-                    // which nothing here provides.
+                    // RichText's Material3 Text leans on LocalContentColor and
+                    // LocalTextStyle, which nothing here provides, and sets its
+                    // headings at sizes of its own (36sp for the first) unless
+                    // told. So the notes are the app's body type, with the
+                    // app's titles for their headings.
+                    val type = MaterialTheme.typography
+                    val notesStyle = remember(type) {
+                        RichTextStyle(
+                            paragraphSpacing = 6.sp,
+                            headingStyle = { level, _ ->
+                                when (level) {
+                                    0 -> type.titleLarge
+                                    1 -> type.titleMedium
+                                    else -> type.titleSmall
+                                }
+                            },
+                        )
+                    }
                     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-                        RichText(style = RichTextStyle.Default) {
-                            Markdown(notes)
+                        ProvideTextStyle(type.bodyMedium) {
+                            RichText(style = notesStyle) {
+                                Markdown(notes)
+                            }
                         }
                     }
                 }

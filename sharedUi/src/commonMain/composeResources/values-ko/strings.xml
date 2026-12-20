@@ -149,6 +149,7 @@
     <string name="layout_default">기본</string>
     <string name="layout_vinyl">바이닐</string>
     <string name="layout_poster">포스터</string>
+    <string name="layout_stage">스테이지</string>
     <string name="apply_layout">적용</string>
     <string name="lyrics_style_default">Shift 기본</string>
     <string name="lyrics_style_motion">떠오름과 빛</string>

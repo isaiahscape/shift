@@ -126,18 +126,22 @@ class UsbDirectPermissionPolicyTest {
     }
 
     @Test
-    fun classifyWorkerFailure_distinguishesPhysicalDisconnectFromIoFault() {
+    fun mapDacError_distinguishesDeviceLostFromTransferFault() {
         assertEquals(
             FailureKind.ROUTE_CHANGED,
-            UsbDirectTransport.classifyWorkerFailure("USB device disconnected@stream"),
-        )
-        assertEquals(
-            FailureKind.ROUTE_CHANGED,
-            UsbDirectTransport.classifyWorkerFailure("USB error LIBUSB_ERROR_NO_DEVICE@stream"),
+            UsbDirectTransport.mapDacError(
+                dev.usbdac.DacException(dev.usbdac.DacErrorCode.DEVICE_LOST, "unplugged"),
+                isOpen = false,
+                isRetune = false,
+            ).kind,
         )
         assertEquals(
             FailureKind.IO,
-            UsbDirectTransport.classifyWorkerFailure("USB audio transfer failed@stream"),
+            UsbDirectTransport.mapDacError(
+                dev.usbdac.DacException(dev.usbdac.DacErrorCode.TRANSFER, "transfer failed"),
+                isOpen = false,
+                isRetune = false,
+            ).kind,
         )
     }
 }

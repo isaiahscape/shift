@@ -51,7 +51,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -72,6 +77,9 @@ import app.shift.player.data.LocalGroup
 import app.shift.player.data.LocalGroups
 import app.shift.player.data.matchesSearch
 import app.shift.player.data.LocalLibraryIndex
+import app.shift.player.data.RecentEntry
+import app.shift.player.data.RecentlyAdded
+import app.shift.player.data.recentlyAdded
 import app.shift.player.data.model.Song
 import app.shift.player.data.model.artworkAt
 import app.shift.player.data.model.playingRowMatcher
@@ -83,12 +91,17 @@ import app.shift.player.ui.components.LIST_CARD_GAP
 import app.shift.player.ui.components.LIST_CARD_INNER
 import app.shift.player.ui.components.LIST_CARD_OUTER
 import app.shift.player.ui.components.PAGE_GUTTER
+import app.shift.player.ui.components.libraryGrid
 import app.shift.player.ui.components.listCard
 import app.shift.player.ui.components.SongRow
 import app.shift.player.ui.components.menuAnchor
 import app.shift.player.ui.components.thumbnailBorder
+import app.shift.player.data.settings.HubCategories
 import androidx.compose.runtime.getValue
 import app.shift.player.ui.theme.ArtworkPalette
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.withContext
 
 internal data class LocalHubSearchResult(
     val artists: List<LocalGroup> = emptyList(),
@@ -128,10 +141,32 @@ internal fun computeLocalHubSearch(
 }
 
 /**
+ * What Library's grid shows, or nothing while it is not [active]. Grouped off
+ * the main thread, as it sorts the whole library into albums to find the newest
+ * of them, and one snapshot at a time: a scan hands over many, and only the
+ * latest is worth the work. The cards on screen stay until the next are ready.
+ */
+@Composable
+internal fun rememberHubRecentlyAdded(active: Boolean, songs: List<Song>): RecentlyAdded {
+    val latest by rememberUpdatedState(if (active) songs else emptyList())
+    var recent by remember { mutableStateOf(RecentlyAdded.EMPTY) }
+    LaunchedEffect(Unit) {
+        snapshotFlow { latest }.conflate().collect { pending ->
+            recent = if (pending.isEmpty()) {
+                RecentlyAdded.EMPTY
+            } else {
+                withContext(Dispatchers.Default) { recentlyAdded(pending) }
+            }
+        }
+    }
+    return recent
+}
+
+/**
  * Library's front page (`local:all`): its categories as one joined list, in two
- * columns where there is room. When [searching] is true and [query] is
- * non-blank, renders live grouped search results across local Artists, Albums,
- * and Songs instead.
+ * columns where there is room, then what was added last as a grid of covers.
+ * When [searching] is true and [query] is non-blank, renders live grouped
+ * search results across local Artists, Albums, and Songs instead.
  */
 internal fun LazyListScope.localMusicHubItems(
     folder: LocalFolder,
@@ -145,6 +180,8 @@ internal fun LazyListScope.localMusicHubItems(
     isPlaying: Boolean,
     hiddenCategories: Set<String> = emptySet(),
     availableWidth: Dp = 360.dp,
+    /** The grid under the categories; empty leaves it and its heading off the page. */
+    recent: RecentlyAdded = RecentlyAdded.EMPTY,
     onSongClick: (List<Song>, Int) -> Unit,
     onSongLongPress: (Song) -> Unit,
     onSongSwipe: (Song) -> Unit,
@@ -324,6 +361,51 @@ internal fun LazyListScope.localMusicHubItems(
                     }
                     repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                 }
+            }
+        }
+    }
+
+    if (recent.entries.isEmpty()) return
+    item(key = "hub-recent-hdr", contentType = "hub-header") {
+        val title = LocalFolderTab.RECENTLY_ADDED.label()
+        Box(Modifier.padding(top = 14.dp)) {
+            SectionHeader(
+                title = title,
+                // The whole list, which the grid is only the newest of.
+                onShowAll = folder.onOpenCategory?.let { open -> { open(LocalFolderTab.RECENTLY_ADDED, title) } },
+            )
+        }
+    }
+    val isRecentPlaying = playingRowMatcher(recent.tracks, currentSong)
+    gridRows(
+        items = recent.entries,
+        columns = libraryGrid(availableWidth - PAGE_GUTTER * 2).columns,
+        key = { it.key },
+    ) { entry ->
+        when (entry) {
+            is RecentEntry.Release -> AlbumGridCard(
+                group = entry.group,
+                palette = palette,
+                selected = false,
+                selecting = false,
+                onClick = folder.onOpenGroup,
+                onLongPress = { folder.onGroupLongPress(entry.group) },
+                onMore = { folder.onGroupLongPress(entry.group) },
+            )
+            is RecentEntry.Track -> {
+                val current = isRecentPlaying(entry.song)
+                SongGridCard(
+                    song = entry.song,
+                    selected = false,
+                    selecting = false,
+                    isCurrent = current,
+                    isPlaying = current && isPlaying,
+                    palette = palette,
+                    // Plays on through the rest of the grid, as a row of the list would.
+                    onClick = { onSongClick(recent.tracks, entry.queueIndex) },
+                    onLongPress = { onSongLongPress(entry.song) },
+                    onMore = { onSongLongPress(entry.song) },
+                )
             }
         }
     }
@@ -631,7 +713,8 @@ fun LocalHubCustomizeDialog(
             }
         },
         dismissButton = {
-            if (hiddenCategories.isNotEmpty()) {
+            // Only once the list is no longer the one Library starts with.
+            if (hiddenCategories != HubCategories.DEFAULT_HIDDEN) {
                 TextButton(onClick = onReset) {
                     Text(stringResource(R.string.reset_order))
                 }

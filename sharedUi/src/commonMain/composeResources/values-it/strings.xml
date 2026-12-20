@@ -142,6 +142,7 @@
     <string name="layout_default">Predefinito</string>
     <string name="layout_vinyl">Vinile</string>
     <string name="layout_poster">Poster</string>
+    <string name="layout_stage">Palco</string>
     <string name="apply_layout">Applica</string>
     <string name="lyrics_style_default">Predefinito di Shift</string>
     <string name="lyrics_style_motion">Sollevamento e bagliore</string>

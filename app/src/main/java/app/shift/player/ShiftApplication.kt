@@ -121,6 +121,9 @@ class ShiftApplication : Application(), SingletonImageLoader.Factory, Configurat
             app.shift.player.data.LocalArtwork.warmAbsentCovers(this)
         }
         AppSettings.init(this, authStore)
+        // No I/O: only remembers where its cache lives. Nothing is asked of
+        // Apple until a page does, and only while the setting is on.
+        app.shift.player.data.metadata.applemusic.AppleMusicRepository.init(cacheDir, BuildConfig.VERSION_NAME)
         // Run playback-critical I/O (AudioCache SQLite, Downloads JSON,
         // LosslessOutput AudioManager) in parallel off the main thread while
         // lightweight prefs/hooks initialize here.
@@ -272,6 +275,7 @@ class ShiftApplication : Application(), SingletonImageLoader.Factory, Configurat
         app.shift.player.data.smb.SmbTagCache.trimMemory()
         app.shift.player.data.sources.SourceRegistry.trimMemory()
         app.shift.player.data.discord.DiscordArtworkLookup.trimMemory()
+        app.shift.player.data.metadata.applemusic.AppleMusicRepository.trimMemory()
         com.my.kizzy.rpc.KizzyRPC.trimArtworkCache()
     }
 

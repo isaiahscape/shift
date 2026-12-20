@@ -96,9 +96,14 @@ enum class LyricsSource(
     ;
 
     companion object {
+        /** Sources enabled by default, prioritizing word-to-word online sync with LRCLIB fallback. */
+        val defaultEnabled: Set<LyricsSource> = setOf(
+            LYRICS_PLUS, BETTER_LYRICS, LRC_RED, LRCLIB,
+        )
+
         /** Every source a listener can see and choose, in default priority. */
         internal val standard: List<LyricsSource> = listOf(
-            LYRICS_PLUS, BETTER_LYRICS, LRC_RED, SIMP_MUSIC, LRCLIB, DEEZER,
+            LYRICS_PLUS, BETTER_LYRICS, LRC_RED, LRCLIB, SIMP_MUSIC, DEEZER,
             NETEASE, QQ_MUSIC, KUGOU,
         )
         val offered: List<LyricsSource> = standard + entries.filterNot { it.hidden || it in standard }

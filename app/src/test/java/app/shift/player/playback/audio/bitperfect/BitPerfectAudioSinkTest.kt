@@ -649,9 +649,10 @@ class BitPerfectAudioSinkTest {
         assertEquals(2, outputs.opened.size)
         assertTrue(second.playing)
         assertEquals(25_000, sink.getCurrentPositionUs(false))
-        // The new device starts with exactly what the old one had not played.
+        // The new device starts with exactly what the old one had not played,
+        // followed by the audio staged while paused.
         val kept = first.bytes.toByteArray().copyOfRange(1200 * first.frameBytes, first.bytes.size())
-        assertTrue(kept.contentEquals(second.bytes.toByteArray()))
+        assertTrue(second.bytes.toByteArray().copyOfRange(0, kept.size).contentEquals(kept))
 
         second.advance(2400)
         assertTrue(sink.handleBuffer(more, 100_000, 1))
@@ -1478,7 +1479,7 @@ class BitPerfectAudioSinkTest {
         assertEquals(2, outputs.opened.size)
         val second = outputs.opened.last()
         assertEquals(96000, second.sampleRate)
-        assertEquals(480L, second.written)
+        assertEquals(0L, second.written)
 
         // Second buffer 3 ms later while still pre-rolling must NOT immediately re-suspend.
         now += 3L
@@ -1489,6 +1490,7 @@ class BitPerfectAudioSinkTest {
 
         sink.play()
         assertTrue(second.playing)
+        assertEquals(960L, second.written)
 
         // Skip to Track 3 (same 96 kHz 24-bit format, decoder reused without configure()):
         sink.pause()
@@ -1498,7 +1500,7 @@ class BitPerfectAudioSinkTest {
         track3Buf.position(480 * 6).flip()
         assertTrue(sink.handleBuffer(track3Buf, 0, 1))
         assertTrue(second.released)
-        assertEquals(480L, outputs.opened.last().written)
+        assertEquals(0L, outputs.opened.last().written)
     }
 
     @Test
@@ -1594,6 +1596,22 @@ class BitPerfectAudioSinkTest {
                 sdkInt = 34,
             ),
         )
+    }
+
+    @Test
+    fun directUsbDoesNotWriteOrPlayPcmWhilePausedThenPumpsOnPlay() {
+        val fake = FakeOutputs().apply { driver = BitPerfectDriver.USB_DIRECT }
+        val sink = BitPerfectAudioSink(fake)
+        sink.configure(config(format()))
+        // Prepare feeds decoded PCM before play() is ever called.
+        assertTrue(sink.handleBuffer(pcm16(480), 0, 1))
+        val active = fake.opened.single()
+        assertFalse(active.playing)
+        assertEquals(0L, active.written)
+
+        sink.play()
+        assertTrue(active.playing)
+        assertTrue(active.written > 0L)
     }
 
     @Test

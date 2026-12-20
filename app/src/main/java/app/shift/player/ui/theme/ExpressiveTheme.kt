@@ -13,6 +13,7 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
@@ -36,6 +37,8 @@ import app.shift.player.ui.components.LocalThinEdges
  *
  * The player has [PlayerTheme] instead, and nothing here reaches it.
  */
+val LocalAppMotionScheme = staticCompositionLocalOf<MotionScheme?> { null }
+
 @Composable
 fun ExpressiveTheme(darkTheme: Boolean, content: @Composable () -> Unit) {
     val background by AppSettings.appBackground.collectAsStateWithLifecycle()
@@ -45,15 +48,19 @@ fun ExpressiveTheme(darkTheme: Boolean, content: @Composable () -> Unit) {
     val colors = remember(darkTheme, background, accent, wallpaper) {
         expressiveColors(darkTheme, background, accent, wallpaper)
     }
+    val motion = remember(reduceAnimation) {
+        if (reduceAnimation) StillMotionScheme else MotionScheme.expressive()
+    }
     MaterialTheme(
         colorScheme = colors,
-        motionScheme = if (reduceAnimation) StillMotionScheme else MotionScheme.expressive(),
+        motionScheme = motion,
         shapes = ExpressiveShapes,
         typography = ExpressiveTypography,
     ) {
         CompositionLocalProvider(
             LocalContentColor provides colors.onBackground,
             LocalThinEdges provides false,
+            LocalAppMotionScheme provides motion,
             content = content,
         )
     }

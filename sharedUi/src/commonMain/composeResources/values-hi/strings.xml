@@ -142,6 +142,7 @@
     <string name="layout_default">डिफ़ॉल्ट</string>
     <string name="layout_vinyl">विनाइल</string>
     <string name="layout_poster">पोस्टर</string>
+    <string name="layout_stage">स्टेज</string>
     <string name="apply_layout">लागू करें</string>
     <string name="lyrics_style_default">Shift की डिफ़ॉल्ट शैली</string>
     <string name="lyrics_style_motion">उभार और चमक</string>

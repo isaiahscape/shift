@@ -14,6 +14,8 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,6 +51,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.RadioButton
 import app.shift.player.ui.expressive.ExpressiveSwitch
 import app.shift.player.ui.components.PillTextField
 import androidx.compose.material3.Text
@@ -72,14 +75,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -89,13 +95,20 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import app.shift.player.R
+import app.shift.player.data.listentogether.IrohPack
+import app.shift.player.data.listentogether.IrohPublicRelays
 import app.shift.player.data.listentogether.JamInviteLink
 import app.shift.player.data.listentogether.ListenTogether
+import app.shift.player.data.listentogether.P2pPathKind
+import app.shift.player.data.listentogether.P2pStreamMode
+import app.shift.player.data.listentogether.P2pStreamQuality
+import app.shift.player.data.listentogether.ParsedJamInvite
 import app.shift.player.data.listentogether.PartyActivity
 import app.shift.player.data.listentogether.PartyIdentity
 import app.shift.player.data.listentogether.PartyMember
 import app.shift.player.data.listentogether.ServerConnectionState
 import app.shift.player.data.listentogether.ServerUrlError
+import androidx.compose.material3.LinearProgressIndicator
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -150,6 +163,22 @@ fun ListenTogetherScreen(
     val customServer by ListenTogether.customServerUrl.collectAsStateWithLifecycle()
     val connectionState by ListenTogether.serverConnectionState.collectAsStateWithLifecycle()
     val activity by ListenTogether.activity.collectAsStateWithLifecycle()
+    val partyMode by ListenTogether.mode.collectAsStateWithLifecycle()
+    val p2pInviteLink by ListenTogether.p2pInviteLink.collectAsStateWithLifecycle()
+    val p2pPathKind by ListenTogether.p2pPathKind.collectAsStateWithLifecycle()
+    val p2pRttMs by ListenTogether.p2pRttMs.collectAsStateWithLifecycle()
+    val customRelayUrl by ListenTogether.customRelayUrl.collectAsStateWithLifecycle()
+    val streamMode by ListenTogether.streamMode.collectAsStateWithLifecycle()
+    val streamQuality by ListenTogether.streamQuality.collectAsStateWithLifecycle()
+    val shareAudioEnabled by ListenTogether.shareAudioEnabled.collectAsStateWithLifecycle()
+    val irohPackState by IrohPack.state.collectAsStateWithLifecycle()
+    val irohLastError by IrohPack.lastError.collectAsStateWithLifecycle()
+    val incomingJamInvite by JamInviteLink.pending.collectAsStateWithLifecycle()
+    val isP2p = partyMode == ListenTogether.PartyMode.P2P
+    val canCreate = if (isP2p) irohPackState == IrohPack.State.Ready else ListenTogether.hasServer
+    val canJoinByCode = ListenTogether.hasServer && (!isP2p || irohPackState == IrohPack.State.Ready)
+    var pendingP2pInvite by remember { mutableStateOf<ParsedJamInvite?>(null) }
+    var showRelayDialog by remember { mutableStateOf(false) }
 
     var codeInput by remember(inviteCode) { mutableStateOf(inviteCode.orEmpty()) }
     var busy by remember { mutableStateOf(false) }
@@ -191,9 +220,9 @@ fun ListenTogetherScreen(
         if (sheet == null) sheet = PartySheet.Invite
     }
 
-    /** The invite URL for a code, pointing at whichever server holds the party. */
+    /** The invite URL for a code, pointing at whichever server or P2P host holds the party. */
     val inviteLinkFor: (String) -> String = { partyCode ->
-        JamInviteLink.url(partyCode, ListenTogether.activePartyServerBase() ?: ListenTogether.defaultServer)
+        p2pInviteLink ?: JamInviteLink.url(partyCode, ListenTogether.activePartyServerBase() ?: ListenTogether.defaultServer)
     }
 
     /** The system chooser, with the link and the spoken-aloud code together. */
@@ -271,6 +300,212 @@ fun ListenTogetherScreen(
         // party.
         openPartyPreview(code, targetServer)
         onInviteHandled()
+    }
+
+    // Consume P2P deep-link invites here so ShiftApp stays under its register budget.
+    LaunchedEffect(incomingJamInvite) {
+        val invite = incomingJamInvite ?: return@LaunchedEffect
+        if (invite.isP2p) {
+            pendingP2pInvite = invite
+            JamInviteLink.handled()
+        }
+    }
+
+    if (showRelayDialog) {
+        val currentPreset = remember(customRelayUrl) { IrohPublicRelays.presetFor(customRelayUrl) }
+        val initialSelection = remember(customRelayUrl) {
+            when {
+                customRelayUrl.isBlank() -> "auto"
+                currentPreset != null -> currentPreset.id
+                else -> "custom"
+            }
+        }
+        var selectedOption by remember(customRelayUrl) { mutableStateOf(initialSelection) }
+        var relayDraft by remember(customRelayUrl) {
+            mutableStateOf(if (currentPreset == null) customRelayUrl else "")
+        }
+        var relayError by remember { mutableStateOf<String?>(null) }
+        val scrollState = rememberScrollState()
+        val maxContentHeight = (LocalConfiguration.current.screenHeightDp * 0.44f).dp.coerceIn(140.dp, 360.dp)
+        LaunchedEffect(selectedOption) {
+            if (selectedOption == "custom") {
+                scrollState.animateScrollTo(scrollState.maxValue)
+            }
+        }
+        AlertDialog(
+            onDismissRequest = { showRelayDialog = false },
+            title = {
+                Text(
+                    stringResource(R.string.listen_together_p2p_relay),
+                    style = MaterialTheme.typography.titleLarge,
+                )
+            },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = maxContentHeight)
+                        .verticalScroll(scrollState)
+                        .selectableGroup(),
+                ) {
+                    Text(
+                        stringResource(R.string.listen_together_p2p_relay_subtitle),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    RelayOptionRow(
+                        label = stringResource(R.string.listen_together_p2p_relay_auto),
+                        subtitle = stringResource(R.string.listen_together_p2p_relay_auto_subtitle),
+                        selected = selectedOption == "auto",
+                        onClick = {
+                            selectedOption = "auto"
+                            relayError = null
+                        },
+                    )
+                    IrohPublicRelays.presets.forEach { preset ->
+                        RelayOptionRow(
+                            label = stringResource(relayPresetLabelRes(preset.id)),
+                            subtitle = preset.host,
+                            selected = selectedOption == preset.id,
+                            onClick = {
+                                selectedOption = preset.id
+                                relayError = null
+                            },
+                        )
+                    }
+                    RelayOptionRow(
+                        label = stringResource(R.string.listen_together_p2p_custom_relay),
+                        subtitle = stringResource(R.string.listen_together_p2p_custom_relay_hint),
+                        selected = selectedOption == "custom",
+                        onClick = {
+                            selectedOption = "custom"
+                            relayError = null
+                        },
+                    )
+                    if (selectedOption == "custom") {
+                        Spacer(Modifier.height(8.dp))
+                        PillTextField(
+                            value = relayDraft,
+                            onValueChange = {
+                                relayDraft = it
+                                relayError = null
+                            },
+                            placeholder = stringResource(R.string.listen_together_p2p_custom_relay_hint),
+                            modifier = Modifier.fillMaxWidth(),
+                            container = MaterialTheme.colorScheme.surfaceVariant,
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Uri,
+                                autoCorrectEnabled = false,
+                                imeAction = ImeAction.Done,
+                            ),
+                        )
+                        relayError?.let { err ->
+                            Spacer(Modifier.height(8.dp))
+                            Text(err, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val valueToSave = when (selectedOption) {
+                            "auto" -> ""
+                            "custom" -> {
+                                if (relayDraft.isBlank()) {
+                                    relayError = context.getString(R.string.listen_together_p2p_custom_relay_invalid)
+                                    return@TextButton
+                                }
+                                relayDraft
+                            }
+                            else -> IrohPublicRelays.presets.firstOrNull { it.id == selectedOption }?.url.orEmpty()
+                        }
+                        if (ListenTogether.setCustomRelayUrl(valueToSave)) {
+                            showRelayDialog = false
+                        } else {
+                            relayError = context.getString(R.string.listen_together_p2p_custom_relay_invalid)
+                        }
+                    },
+                ) {
+                    Text(stringResource(R.string.save), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRelayDialog = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+            containerColor = MaterialTheme.colorScheme.surface,
+            tonalElevation = 0.dp,
+        )
+    }
+
+    pendingP2pInvite?.let { invite ->
+        val packReady = irohPackState == IrohPack.State.Ready
+        val packDownloading = irohPackState is IrohPack.State.Downloading
+        AlertDialog(
+            onDismissRequest = { pendingP2pInvite = null },
+            title = {
+                Text(
+                    stringResource(R.string.listen_together_p2p_join_title),
+                    style = MaterialTheme.typography.titleLarge,
+                )
+            },
+            text = {
+                Text(
+                    text = if (packReady) {
+                        stringResource(R.string.listen_together_p2p_join_message, invite.code)
+                    } else {
+                        stringResource(R.string.listen_together_p2p_download_needed, IrohPack.downloadMb)
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !busy && !packDownloading && irohPackState != IrohPack.State.Unsupported,
+                    onClick = {
+                        if (!packReady) {
+                            IrohPack.download {
+                                scope.launch {
+                                    busy = true
+                                    failure = ListenTogether.joinP2pParty(invite, nickname)
+                                        .exceptionOrNull()?.message
+                                    busy = false
+                                    pendingP2pInvite = null
+                                }
+                            }
+                        } else {
+                            busy = true
+                            failure = null
+                            val toJoin = invite
+                            pendingP2pInvite = null
+                            scope.launch {
+                                failure = ListenTogether.joinP2pParty(toJoin, nickname)
+                                    .exceptionOrNull()?.message
+                                busy = false
+                            }
+                        }
+                    },
+                ) {
+                    Text(
+                        stringResource(
+                            if (packReady) R.string.listen_together_join_action
+                            else R.string.listen_together_p2p_download_action,
+                        ),
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingP2pInvite = null }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+            containerColor = MaterialTheme.colorScheme.surface,
+        )
     }
 
     pendingServerSwitchInvite?.let { (codeToJoin, serverToSet) ->
@@ -359,7 +594,7 @@ fun ListenTogetherScreen(
                     maxMembers = maxMembers,
                     onMaxMembersChange = { maxMembers = it.coerceIn(2, 10) },
                     busy = busy,
-                    enabled = ListenTogether.hasServer,
+                    enabled = canCreate,
                     error = failure,
                     onCreate = {
                         busy = true
@@ -379,15 +614,28 @@ fun ListenTogetherScreen(
                         codeInput = typed.filter(Char::isLetterOrDigit)
                             .uppercase()
                             .take(ListenTogether.CODE_LENGTH)
-                        // Typing is the retry. Keeping "no party with that
-                        // code" on screen while the code is being corrected
-                        // makes it read as a verdict on what is there now.
                         failure = null
                     },
                     busy = busy,
-                    enabled = ListenTogether.hasServer,
+                    enabled = canJoinByCode,
                     error = failure,
-                    onSubmit = { openPartyPreview(codeInput, null) },
+                    onSubmit = {
+                        if (isP2p) {
+                            busy = true
+                            failure = null
+                            scope.launch {
+                                failure = ListenTogether.joinP2pByCode(codeInput, nickname)
+                                    .exceptionOrNull()?.message
+                                busy = false
+                                if (failure == null) {
+                                    codeInput = ""
+                                    sheet = null
+                                }
+                            }
+                        } else {
+                            openPartyPreview(codeInput, null)
+                        }
+                    },
                 )
 
                 is PartySheet.Confirm -> JoinConfirmSheet(
@@ -470,7 +718,7 @@ fun ListenTogetherScreen(
 
         if (!state.inParty) {
             PartyLanding(
-                enabled = ListenTogether.hasServer && !busy,
+                enabled = canCreate && !busy,
                 // The last attempt's message does not belong on the next one.
                 onCreate = {
                     failure = null
@@ -478,7 +726,13 @@ fun ListenTogetherScreen(
                 },
                 onJoin = {
                     failure = null
-                    sheet = PartySheet.JoinCode
+                    if (isP2p && !ListenTogether.hasServer) {
+                        failure = context.getString(R.string.listen_together_p2p_join_hint)
+                    } else if (isP2p && irohPackState != IrohPack.State.Ready) {
+                        failure = context.getString(R.string.listen_together_p2p_download_needed, IrohPack.downloadMb)
+                    } else {
+                        sheet = PartySheet.JoinCode
+                    }
                 },
             )
             // Only here: a party is told the name on the way in, so a field
@@ -497,6 +751,8 @@ fun ListenTogetherScreen(
         } else {
             InAParty(
                 state = state,
+                p2pPathKind = p2pPathKind,
+                p2pRttMs = p2pRttMs,
                 onCopy = { clipboard.setText(AnnotatedString(state.code.orEmpty())) },
                 onShare = { sheet = PartySheet.Invite },
                 onShareLink = shareInvite,
@@ -538,37 +794,179 @@ fun ListenTogetherScreen(
         // when the page is scrolled away from. Behind a row there is nothing
         // half-typed to explain — the same shape as the ListenBrainz token.
         SettingsGroup(
-            header = stringResource(R.string.listen_together_custom_server),
-            footer = stringResource(R.string.listen_together_custom_server_footer),
+            header = stringResource(R.string.listen_together_p2p_title),
+            footer = stringResource(R.string.listen_together_p2p_footer),
         ) {
             SettingsRow(
-                icon = SfIcons.Dns,
-                title = stringResource(R.string.listen_together_custom_server),
-                subtitleContent = {
-                    if (customServer.isNotBlank() || ListenTogether.defaultServer.isNotBlank()) {
-                        Text(
-                            text = customServer.ifBlank {
-                                stringResource(R.string.listen_together_using_default)
-                            },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                icon = SfIcons.Cloud,
+                title = stringResource(R.string.listen_together_p2p_toggle),
+                subtitle = stringResource(R.string.listen_together_p2p_toggle_subtitle),
+                enabled = !state.inParty && !busy,
+                onClick = {
+                    if (!state.inParty) {
+                        ListenTogether.setMode(
+                            if (isP2p) ListenTogether.PartyMode.SERVER
+                            else ListenTogether.PartyMode.P2P,
                         )
-                    }
-                    if (customServer.isNotBlank()) {
-                        Spacer(Modifier.height(4.dp))
-                        ServerConnectionLine(connectionState)
+                        failure = null
                     }
                 },
-                // Locked while in a party: changing the address under a live
-                // membership would leave this device holding a token for a
-                // server it no longer talks to, and the party unable to say
-                // why it went quiet.
-                enabled = !state.inParty && !busy,
-                onClick = onEditServer,
-                trailing = if (busy) ({ Spinner() }) else null,
+                trailing = {
+                    ExpressiveSwitch(
+                        checked = isP2p,
+                        onCheckedChange = { enabled ->
+                            if (!state.inParty) {
+                                ListenTogether.setMode(
+                                    if (enabled) ListenTogether.PartyMode.P2P
+                                    else ListenTogether.PartyMode.SERVER,
+                                )
+                                failure = null
+                            }
+                        },
+                        enabled = !state.inParty && !busy,
+                    )
+                },
             )
+            if (isP2p) {
+                CardGap()
+                IrohPackStatusRow(
+                    packState = irohPackState,
+                    lastError = irohLastError,
+                    canRemove = !state.inParty && !busy,
+                )
+                CardGap()
+                val relayPreset = IrohPublicRelays.presetFor(customRelayUrl)
+                SettingsRow(
+                    icon = SfIcons.Dns,
+                    title = stringResource(R.string.listen_together_p2p_relay),
+                    subtitle = when {
+                        customRelayUrl.isBlank() -> stringResource(R.string.listen_together_p2p_relay_auto)
+                        relayPreset != null -> "${stringResource(relayPresetLabelRes(relayPreset.id))} · ${relayPreset.host}"
+                        else -> customRelayUrl
+                    },
+                    enabled = !state.inParty && !busy,
+                    onClick = { showRelayDialog = true },
+                )
+            }
+        }
+
+        if (isP2p) {
+            val canEditHostStream = !state.inParty || state.you?.isHost == true
+            SettingsGroup(
+                header = stringResource(R.string.listen_together_stream_section),
+                footer = stringResource(R.string.listen_together_stream_footer),
+            ) {
+                SettingsRow(
+                    icon = SfIcons.MusicNote,
+                    title = stringResource(R.string.listen_together_stream_fallback),
+                    subtitle = stringResource(R.string.listen_together_stream_fallback_subtitle),
+                    enabled = canEditHostStream,
+                    onClick = { ListenTogether.setStreamMode(P2pStreamMode.FALLBACK_ONLY) },
+                    trailing = {
+                        ExpressiveSwitch(
+                            checked = streamMode == P2pStreamMode.FALLBACK_ONLY,
+                            onCheckedChange = { if (it) ListenTogether.setStreamMode(P2pStreamMode.FALLBACK_ONLY) },
+                            enabled = canEditHostStream,
+                        )
+                    },
+                )
+                CardGap()
+                SettingsRow(
+                    icon = SfIcons.Cloud,
+                    title = stringResource(R.string.listen_together_stream_host),
+                    subtitle = stringResource(R.string.listen_together_stream_host_subtitle),
+                    enabled = canEditHostStream,
+                    onClick = { ListenTogether.setStreamMode(P2pStreamMode.ALWAYS_FROM_HOST) },
+                    trailing = {
+                        ExpressiveSwitch(
+                            checked = streamMode == P2pStreamMode.ALWAYS_FROM_HOST,
+                            onCheckedChange = { if (it) ListenTogether.setStreamMode(P2pStreamMode.ALWAYS_FROM_HOST) },
+                            enabled = canEditHostStream,
+                        )
+                    },
+                )
+            }
+
+            SettingsGroup(
+                header = stringResource(R.string.listen_together_additional_options),
+            ) {
+                SettingsRow(
+                    icon = SfIcons.CloudDone,
+                    title = stringResource(R.string.listen_together_share_audio),
+                    subtitle = stringResource(R.string.listen_together_share_audio_subtitle),
+                    onClick = { ListenTogether.setShareAudioEnabled(!shareAudioEnabled) },
+                    trailing = {
+                        ExpressiveSwitch(
+                            checked = shareAudioEnabled,
+                            onCheckedChange = ListenTogether::setShareAudioEnabled,
+                        )
+                    },
+                )
+                CardGap()
+                SettingsRow(
+                    icon = SfIcons.MusicNote,
+                    title = stringResource(R.string.listen_together_stream_quality),
+                    subtitle = stringResource(
+                        if (streamQuality == P2pStreamQuality.ORIGINAL) {
+                            R.string.listen_together_stream_quality_original
+                        } else {
+                            R.string.listen_together_stream_quality_saver
+                        },
+                    ),
+                    onClick = {
+                        ListenTogether.setStreamQuality(
+                            if (streamQuality == P2pStreamQuality.ORIGINAL) {
+                                P2pStreamQuality.DATA_SAVER
+                            } else {
+                                P2pStreamQuality.ORIGINAL
+                            },
+                        )
+                    },
+                    trailing = {
+                        ExpressiveSwitch(
+                            checked = streamQuality == P2pStreamQuality.DATA_SAVER,
+                            onCheckedChange = { saver ->
+                                ListenTogether.setStreamQuality(
+                                    if (saver) P2pStreamQuality.DATA_SAVER
+                                    else P2pStreamQuality.ORIGINAL,
+                                )
+                            },
+                        )
+                    },
+                )
+            }
+        }
+
+        if (!isP2p) {
+            SettingsGroup(
+                header = stringResource(R.string.listen_together_custom_server),
+                footer = stringResource(R.string.listen_together_custom_server_footer),
+            ) {
+                SettingsRow(
+                    icon = SfIcons.Dns,
+                    title = stringResource(R.string.listen_together_custom_server),
+                    subtitleContent = {
+                        if (customServer.isNotBlank() || ListenTogether.defaultServer.isNotBlank()) {
+                            Text(
+                                text = customServer.ifBlank {
+                                    stringResource(R.string.listen_together_using_default)
+                                },
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        if (customServer.isNotBlank()) {
+                            Spacer(Modifier.height(4.dp))
+                            ServerConnectionLine(connectionState)
+                        }
+                    },
+                    enabled = !state.inParty && !busy,
+                    onClick = onEditServer,
+                    trailing = if (busy) ({ Spinner() }) else null,
+                )
+            }
         }
 
         Spacer(Modifier.height(32.dp))
@@ -788,6 +1186,8 @@ private fun CodeCell(
 @Composable
 private fun InAParty(
     state: ListenTogether.State,
+    p2pPathKind: P2pPathKind = P2pPathKind.UNKNOWN,
+    p2pRttMs: Long = 0L,
     onCopy: () -> Unit,
     onShare: () -> Unit,
     onShareLink: () -> Unit,
@@ -824,6 +1224,25 @@ private fun InAParty(
             title = stringResource(R.string.share),
             onClick = onShare,
         )
+        if (p2pPathKind != P2pPathKind.UNKNOWN) {
+            CardGap()
+            val pathText = when (p2pPathKind) {
+                P2pPathKind.DIRECT -> stringResource(R.string.listen_together_p2p_path_direct, p2pRttMs)
+                P2pPathKind.RELAY -> stringResource(R.string.listen_together_p2p_path_relay, p2pRttMs)
+                P2pPathKind.UNKNOWN -> ""
+            }
+            val pathTitle = when (p2pPathKind) {
+                P2pPathKind.DIRECT -> stringResource(R.string.listen_together_p2p_path_direct_short)
+                P2pPathKind.RELAY -> stringResource(R.string.listen_together_p2p_path_relay_short)
+                P2pPathKind.UNKNOWN -> ""
+            }
+            SettingsRow(
+                icon = if (p2pPathKind == P2pPathKind.DIRECT) SfIcons.CloudDone else SfIcons.Cloud,
+                title = pathTitle,
+                subtitle = pathText,
+                live = true,
+            )
+        }
     }
 
     NowPlayingInTheParty(state)
@@ -1063,6 +1482,117 @@ private fun PartyActivityList(entries: List<PartyActivity>) {
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun IrohPackStatusRow(
+    packState: IrohPack.State,
+    lastError: String?,
+    canRemove: Boolean,
+) {
+    when (packState) {
+        is IrohPack.State.Missing -> {
+            val subtitle = when (packState.problem) {
+                IrohPack.Problem.SPACE -> stringResource(R.string.listen_together_p2p_pack_space, IrohPack.neededMb)
+                IrohPack.Problem.DOWNLOAD -> stringResource(R.string.listen_together_p2p_pack_failed)
+                null -> stringResource(R.string.listen_together_p2p_pack_missing, IrohPack.downloadMb)
+            }
+            SettingsRow(
+                icon = SfIcons.CloudOff,
+                title = stringResource(R.string.listen_together_p2p_download_action),
+                subtitle = subtitle,
+                onClick = { IrohPack.download() },
+            )
+        }
+
+        is IrohPack.State.Downloading -> {
+            val pct = (packState.fraction * 100f).toInt().coerceIn(0, 100)
+            SettingsRow(
+                icon = SfIcons.Cloud,
+                title = stringResource(R.string.listen_together_p2p_pack_downloading, pct),
+                subtitleContent = {
+                    Spacer(Modifier.height(6.dp))
+                    LinearProgressIndicator(
+                        progress = { packState.fraction.coerceIn(0f, 1f) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                },
+                onClick = { IrohPack.cancel() },
+            )
+        }
+
+        IrohPack.State.Ready -> {
+            SettingsRow(
+                icon = SfIcons.CloudDone,
+                title = stringResource(R.string.listen_together_p2p_pack_ready),
+                subtitle = stringResource(
+                    if (canRemove) R.string.listen_together_p2p_remove_pack_subtitle
+                    else R.string.listen_together_p2p_pack_ready_subtitle,
+                    IrohPack.installedMb,
+                ),
+                live = true,
+                onClick = if (canRemove) ({ IrohPack.remove { !ListenTogether.state.value.inParty } }) else null,
+            )
+        }
+
+        IrohPack.State.Unsupported -> {
+            SettingsRow(
+                icon = SfIcons.CloudOff,
+                title = stringResource(R.string.listen_together_p2p_pack_unsupported),
+                subtitle = lastError?.let { stringResource(R.string.listen_together_p2p_pack_error_detail, it) },
+                enabled = false,
+            )
+        }
+    }
+}
+
+private fun relayPresetLabelRes(id: String): Int = when (id) {
+    "use1" -> R.string.listen_together_p2p_relay_use1
+    "usw1" -> R.string.listen_together_p2p_relay_usw1
+    "euw1" -> R.string.listen_together_p2p_relay_euw1
+    "euc1" -> R.string.listen_together_p2p_relay_euc1
+    "aps1" -> R.string.listen_together_p2p_relay_aps1
+    else -> R.string.listen_together_p2p_relay_auto
+}
+
+@Composable
+private fun RelayOptionRow(
+    label: String,
+    subtitle: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .selectable(
+                selected = selected,
+                onClick = onClick,
+                role = Role.RadioButton,
+            )
+            .padding(vertical = 6.dp, horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = selected, onClick = null)
+        Spacer(Modifier.width(8.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

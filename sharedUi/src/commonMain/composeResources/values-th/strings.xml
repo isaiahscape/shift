@@ -142,6 +142,7 @@
     <string name="layout_default">ค่าเริ่มต้น</string>
     <string name="layout_vinyl">แผ่นเสียง</string>
     <string name="layout_poster">โปสเตอร์</string>
+    <string name="layout_stage">เวที</string>
     <string name="apply_layout">ใช้</string>
     <string name="lyrics_style_default">ค่าเริ่มต้นของ Shift</string>
     <string name="lyrics_style_motion">ลอยขึ้นและเรืองแสง</string>

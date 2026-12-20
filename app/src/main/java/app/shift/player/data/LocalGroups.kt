@@ -2,6 +2,7 @@ package app.shift.player.data
 
 import app.shift.player.data.model.BrowseType
 import app.shift.player.data.model.Song
+import app.shift.player.data.model.splitArtistCredits
 import app.shift.player.data.settings.LocalMusicSort
 import app.shift.player.download.DownloadedCollection
 import app.shift.player.download.Downloads
@@ -196,7 +197,10 @@ object LocalGroups {
             }
             GENRE -> folderSongs.filter { it.genreKey() == group.name }.sortedByTitle()
             YEAR -> folderSongs.filter { it.yearKey() == group.name }.sortedByTitle()
-            else -> folderSongs.filter { it.artist == group.name }.sortedByTitle()
+            else -> folderSongs.filter { song ->
+                song.artist.equals(group.name, ignoreCase = true) ||
+                    splitArtistCredits(song.artist).any { it.equals(group.name, ignoreCase = true) }
+            }.sortedByTitle()
         }
     }
 
@@ -269,9 +273,19 @@ object LocalGroups {
      */
     fun artistsOf(folderId: String, songs: List<Song>, albumArtists: Boolean = false): List<LocalGroup> {
         if (!albumArtists) {
-            return songs.groupBy { it.artist }
-                .map { (name, group) -> artist(folderId, name, group) }
-                .sortedBy { it.title.lowercase(Locale.ROOT) }
+            val grouped = LinkedHashMap<String, MutableList<Song>>()
+            val displayByKey = HashMap<String, String>()
+            for (song in songs) {
+                val names = splitArtistCredits(song.artist).ifEmpty { listOf(song.artist) }
+                for (name in names) {
+                    val key = name.lowercase(Locale.ROOT)
+                    displayByKey.putIfAbsent(key, name)
+                    grouped.getOrPut(key) { ArrayList() }.add(song)
+                }
+            }
+            return grouped.map { (key, group) ->
+                artist(folderId, displayByKey[key].orEmpty(), group)
+            }.sortedBy { it.title.lowercase(Locale.ROOT) }
         }
         val effective = effectiveAlbumArtistsFor(songs)
         val displayByKey = HashMap<String, String>()

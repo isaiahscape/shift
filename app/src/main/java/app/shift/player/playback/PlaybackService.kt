@@ -257,7 +257,7 @@ class PlaybackService : MediaLibraryService() {
      * applies it to the new ones when it starts them.
      */
     private fun refreshRoute() {
-        if (!playerRebuilder.isBusy) outputRouter.apply()
+        if (!playerRebuilder.isBusy) { outputRouter.apply(); player?.let { setSessionOwner(it, true) } }
     }
 
     private fun forgetOutputFailures() {
@@ -315,6 +315,8 @@ class PlaybackService : MediaLibraryService() {
                 override fun request(rebuild: Boolean) = requestOutputReconfiguration(rebuild)
 
                 override fun reroute() = refreshRoute()
+
+                override fun isPlaying() = player?.playWhenReady == true
             },
         )
     }
@@ -1541,7 +1543,7 @@ class PlaybackService : MediaLibraryService() {
      * session. "Becoming noisy" is [outputTriggers]' to hear: only Bluetooth loss pauses.
      */
     private fun setSessionOwner(target: ExoPlayer, owns: Boolean) {
-        target.setAudioAttributes(AUDIO_ATTRIBUTES, /* handleAudioFocus = */ owns)
+        target.setAudioAttributes(AUDIO_ATTRIBUTES, /* handleAudioFocus = */ BitPerfectOutput.handlesAudioFocus(owns))
     }
 
     /**

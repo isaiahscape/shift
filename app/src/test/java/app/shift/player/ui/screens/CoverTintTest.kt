@@ -19,10 +19,14 @@ class CoverTintTest {
     )
 
     @Test
-    fun `on a black and white background only an album takes its cover's colour`() {
+    fun `on a black and white background albums and artists take their cover's colour`() {
         for (type in BrowseType.entries) {
             assertEquals(type.name, true, coverTintsPage(AppBackground.COLOURFUL, page(type)))
-            assertEquals(type.name, type == BrowseType.ALBUM, coverTintsPage(AppBackground.BLACK_AND_WHITE, page(type)))
+            assertEquals(
+                type.name,
+                type == BrowseType.ALBUM || type == BrowseType.ARTIST,
+                coverTintsPage(AppBackground.BLACK_AND_WHITE, page(type)),
+            )
         }
     }
 }

@@ -20,7 +20,7 @@ enum class AudioQuality(
     ;
 }
 
-enum class NowPlayingLayout { DEFAULT, VINYL, POSTER }
+enum class NowPlayingLayout { DEFAULT, VINYL, POSTER, STAGE }
 
 enum class VinylColorMode { BLACK, ALBUM, CUSTOM }
 
@@ -62,3 +62,26 @@ enum class LastPlayerScreen {
     LYRICS,
     QUEUE,
 }
+
+enum class LyricsAlignment { LEFT, CENTER, RIGHT }
+
+enum class LyricsWeight { LIGHT, REGULAR, SEMIBOLD, BOLD, BLACK }
+
+/**
+ * Shared appearance and timing configuration for synced lyrics across Default,
+ * Vinyl, and Stage (adapted from windiffuse's WallpaperLyricsStyle).
+ */
+data class WinDiffuseLyricsConfig(
+    val textSizeSp: Float = 24f,
+    val opacity: Float = 1f,
+    val verticalPosition: Float = 0.5f,
+    /** Lines shown before and after the active line: 0 (1 line), 1 (3 lines), or 2 (5 lines). */
+    val contextLines: Int = 1,
+    val alignment: LyricsAlignment = LyricsAlignment.LEFT,
+    val wordSweep: Boolean = true,
+    val matchAlbumColors: Boolean = false,
+    val textShadow: Boolean = true,
+    val fontWeight: LyricsWeight = LyricsWeight.BOLD,
+    val glowStrength: Float = 0.6f,
+    val hideWhenPaused: Boolean = false,
+)

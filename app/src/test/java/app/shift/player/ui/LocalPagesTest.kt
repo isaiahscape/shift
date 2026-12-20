@@ -44,15 +44,17 @@ class LocalPagesTest {
     }
 
     @Test
-    fun `one name out of a shared credit opens the page of that credit`() {
-        assertEquals("Guest & Host", LocalPages.creditedAs("Guest", "Guest & Host", library))
+    fun `one name out of a shared credit opens its own artist page`() {
+        assertEquals("Guest", LocalPages.creditedAs("Guest", "Guest & Host", library))
         assertEquals("Host", LocalPages.creditedAs("Host", "Guest & Host", library))
         assertEquals("Nobody", LocalPages.creditedAs("Nobody", "Nobody & Friend", library))
     }
 
     @Test
-    fun `an artist only credited on the album opens as an album artist`() {
-        assertEquals(LocalGroups.albumArtistPageId("local:all", "Host"), LocalPages.artist("Host", library))
+    fun `an artist inside a split credit opens as an artist while album-only opens as an album artist`() {
+        assertEquals(LocalGroups.artistPageId("local:all", "Host"), LocalPages.artist("Host", library))
+        val withAlbumOnly = library + song("content://4", artist = "Session Player", album = "Compilation", albumArtist = "Curator")
+        assertEquals(LocalGroups.albumArtistPageId("local:all", "Curator"), LocalPages.artist("Curator", withAlbumOnly))
     }
 
     @Test

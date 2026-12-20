@@ -423,13 +423,17 @@ internal class BitPerfectAudioSink(
     }
 
     private fun pump(active: BitPerfectTransport, pcm: DecodedPcmStaging) {
+        if (!playing && active.driver == BitPerfectDriver.USB_DIRECT) return
         repeat(MAX_WRITES_PER_TICK) {
             if (!wire.hasRemaining()) {
                 fillWire(active, pcm)
                 if (!wire.hasRemaining()) {
                     if (endOfStream && converterDrained) {
+                        if (acceptedWireFrames > 0L) startIfReady()
                         active.requestDrain(acceptedWireFrames)
                         drainRequested = true
+                    } else if (acceptedWireFrames > 0L) {
+                        startIfReady()
                     }
                     return
                 }
@@ -441,6 +445,8 @@ internal class BitPerfectAudioSink(
                         if (clock() - blockedAt >= STARTUP_WRITE_TIMEOUT_MS) {
                             latch(TransportFailure(FailureKind.TIMEOUT, "Output did not accept initial PCM"))
                         }
+                    } else if (acceptedWireFrames > 0L) {
+                        startIfReady()
                     }
                     return
                 }
@@ -455,12 +461,12 @@ internal class BitPerfectAudioSink(
                     }
                     wire.position(wire.position() + result.frames * wireFrameBytes)
                     acceptedWireFrames += result.frames
-                    startIfReady()
                     refresh(active, pcm)
                     if (failure != null) return
                 }
             }
         }
+        startIfReady()
     }
 
     private fun fillWire(active: BitPerfectTransport, pcm: DecodedPcmStaging) {
@@ -585,6 +591,11 @@ internal class BitPerfectAudioSink(
         pausedAtMs = null
         if (yieldedAt != null) reclaimAtMs = clock() + RECLAIM_DELAY_MS
         try {
+            val active = transport
+            val pcm = staging
+            if (active != null && pcm != null && active.driver == BitPerfectDriver.USB_DIRECT && !drainRequested) {
+                pump(active, pcm)
+            }
             startIfReady()
         } catch (error: BitPerfectTransportException) {
             latch(TransportFailure(FailureKind.IO, error.message.orEmpty()))
@@ -846,7 +857,7 @@ internal class BitPerfectAudioSink(
         }
     }
 
-    /** Starts the device once it is both wanted and has something to play. */
+    /** Starts the device once it is both wanted and has buffered this tick's PCM. */
     private fun startIfReady() {
         val active = transport ?: return
         if (!playing || started || acceptedWireFrames == 0L) return
@@ -881,7 +892,13 @@ internal class BitPerfectAudioSink(
                 outputBits = active.outputBits,
                 channelCount = active.channelCount,
                 validOutputBits = active.validBits,
-                dacOutputVerified = active.driver == BitPerfectDriver.USB_DIRECT && advancingReported,
+                dacOutputVerified = active.driver == BitPerfectDriver.USB_DIRECT &&
+                    advancingReported && active.bitPerfectVerified,
+                blocker = if (active.driver == BitPerfectDriver.USB_DIRECT && advancingReported) {
+                    active.bitPerfectBlocker
+                } else {
+                    null
+                },
                 androidMixerOutputVerified = androidStatusPublished,
                 exclusiveOutputVerified = (active.driver == BitPerfectDriver.AAUDIO_EXCLUSIVE ||
                     active.driver == BitPerfectDriver.DIRECT_PCM) && advancingReported,

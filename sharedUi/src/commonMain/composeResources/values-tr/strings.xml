@@ -142,6 +142,7 @@
     <string name="layout_default">Varsayılan</string>
     <string name="layout_vinyl">Plak</string>
     <string name="layout_poster">Poster</string>
+    <string name="layout_stage">Sahne</string>
     <string name="apply_layout">Uygula</string>
     <string name="lyrics_style_default">Shift varsayılanı</string>
     <string name="lyrics_style_motion">Yükselme ve parlama</string>

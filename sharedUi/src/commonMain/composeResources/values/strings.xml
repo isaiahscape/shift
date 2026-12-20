@@ -150,6 +150,7 @@
     <string name="layout_default">Default</string>
     <string name="layout_vinyl">Vinyl</string>
     <string name="layout_poster">Poster</string>
+    <string name="layout_stage">Stage</string>
     <string name="apply_layout">Apply</string>
     <string name="lyrics_style_default">Shift Default</string>
     <string name="lyrics_style_motion">Rise and glow</string>

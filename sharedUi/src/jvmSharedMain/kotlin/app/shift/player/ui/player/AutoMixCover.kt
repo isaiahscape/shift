@@ -380,15 +380,26 @@ internal fun AutoMixPlayerCover(
     frames: AutoMixCoverFrames?,
     modifier: Modifier,
     alignment: Alignment = Alignment.Center,
+    /** The playing song, for the platform's animated cover; null draws none. */
+    motionSong: Song? = null,
+    /** Ask for the tall animated cover, for the full-bleed banner. */
+    motionTall: Boolean = false,
 ) {
     AutoMixCover(frames, modifier, blur = true) { artworkModifier ->
-        AsyncImage(
-            model = art.request,
-            contentDescription = null,
-            alignment = alignment,
-            contentScale = ContentScale.Crop,
-            onState = art::onState,
-            modifier = artworkModifier,
-        )
+        Box(artworkModifier) {
+            AsyncImage(
+                model = art.request,
+                contentDescription = null,
+                alignment = alignment,
+                contentScale = ContentScale.Crop,
+                onState = art::onState,
+                modifier = Modifier.fillMaxSize(),
+            )
+            // Over the still, never during an AutoMix cross-fade (that path
+            // draws its own decoded frames and never reaches here).
+            if (motionSong != null && art.loaded) {
+                PlayerPlatform.host.CoverMotion(motionSong, motionTall, alignment, Modifier.fillMaxSize())
+            }
+        }
     }
 }

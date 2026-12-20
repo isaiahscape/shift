@@ -1,5 +1,6 @@
 package app.shift.player.data.settings
 
+import app.shift.player.data.metadata.applemusic.AppleMusicRepository
 import app.shift.player.data.LegacyNames
 import app.shift.player.data.webdav.update
 import android.content.Context
@@ -485,6 +486,18 @@ object AppSettings {
      */
     val usbSoftwareVolume = MutableStateFlow(false)
     val usbAllowFixedVolume = MutableStateFlow(false)
+    val usbQueueProfile = MutableStateFlow("BALANCED")
+    val usbAdaptiveQueue = MutableStateFlow(true)
+    val usbSafetyPlugEnabled = MutableStateFlow(true)
+    val usbSafetyPlugCap = MutableStateFlow(0.30f)
+    val usbHearingFadeEnabled = MutableStateFlow(false)
+    val usbHearingFadeMinutes = MutableStateFlow(30)
+    val usbHearingFadeFloor = MutableStateFlow(0.20f)
+    val usbIgnoreAudioFocus = MutableStateFlow(false)
+    val usbCancelInFlightOnFlush = MutableStateFlow(true)
+    val usbPadded24Bit = MutableStateFlow(false)
+    val usbExtendedQuirks = MutableStateFlow(false)
+    val usbAllowUnverifiedClock = MutableStateFlow(false)
 
     /**
      * Lets the exclusive output convert a track its DAC can't take as it is, to
@@ -659,6 +672,13 @@ object AppSettings {
     val hideVolumeBar = MutableStateFlow(false)
     val hideVinylVolumeBar = MutableStateFlow(false)
     val hidePosterVolumeBar = MutableStateFlow(false)
+    val hideStageVolumeBar = MutableStateFlow(false)
+    val showDefaultAudioInfo = MutableStateFlow(false)
+    val showVinylAudioInfo = MutableStateFlow(false)
+    val showPosterAudioInfo = MutableStateFlow(false)
+    val showStageAudioInfo = MutableStateFlow(false)
+    val playerAmoledBlack = MutableStateFlow(false)
+    val stageDiffuseBackground = MutableStateFlow(false)
     val posterVisualizer = MutableStateFlow(false)
     val posterInteractiveLyrics = MutableStateFlow(true)
     val vinylLandscapeFullDisc = MutableStateFlow(false)
@@ -697,6 +717,9 @@ object AppSettings {
     /** Positive values delay synced lyrics; negative values bring them forward. */
     val lyricsOffsetMs = MutableStateFlow(0)
 
+    /** Shared WinDiffuse lyrics appearance settings across Default, Vinyl, and Stage. */
+    val winDiffuseLyrics = MutableStateFlow(app.shift.player.data.settings.WinDiffuseLyricsConfig())
+
     /**
      * Which language the lyrics translate button translates *into*.
      *
@@ -717,6 +740,20 @@ object AppSettings {
      * lookup is skipped entirely — there is no hosted default.
      */
     val signatureApiEnabled = MutableStateFlow(false)
+
+    /**
+     * Artist and album info (biography, notes, label, top songs, similar
+     * artists) and animated covers from Apple Music's public catalogue, looked
+     * up by artist and album name. Read-only: nothing plays from Apple. On by
+     * default; off makes no Apple request at all and forgets what was cached.
+     */
+    val appleMusicInfo = MutableStateFlow(true)
+
+    /** Animated cover quality on an unmetered connection. */
+    val motionArtQualityWifi = MutableStateFlow(MotionArtQuality.DEFAULT_WIFI)
+
+    /** Animated cover quality on a metered connection; off unless asked for. */
+    val motionArtQualityCellular = MutableStateFlow(MotionArtQuality.DEFAULT_CELLULAR)
     val signatureApiUrl = MutableStateFlow("")
 
     /**
@@ -779,7 +816,7 @@ object AppSettings {
     val syncedLyrics = MutableStateFlow(true)
 
     /** The databases [syncedLyrics] may ask. Empty is the same as off. */
-    val lyricsSources = MutableStateFlow(LyricsSource.offered.toSet())
+    val lyricsSources = MutableStateFlow(LyricsSource.defaultEnabled)
 
     /**
      * The order [lyricsSources] are asked in — see [LyricsRepository][app.shift.player.data.lyrics.LyricsRepository]:
@@ -837,8 +874,16 @@ object AppSettings {
     val localMusicLayout = MutableStateFlow(LocalMusicLayout.HUB)
     /** Skip folders containing a `.nomedia` marker during direct/SAF scans (true on fresh installs, preserved for upgrades). */
     val localMusicRespectNomedia = MutableStateFlow(false)
-    /** `LocalFolderTab.name` entries hidden by the user in Local Music (never hides all categories). */
-    val localHubHiddenCategories = MutableStateFlow<Set<String>>(emptySet())
+    /**
+     * `LocalFolderTab.name` entries Library leaves out (never all of them): the
+     * ones it starts without, and the ones switched off. See [HubCategories].
+     */
+    val localHubHiddenCategories = MutableStateFlow(HubCategories.DEFAULT_HIDDEN)
+    /** The ones the listener switched off themselves, which Home's shortcuts leave out too. */
+    val localHubSwitchedOff = MutableStateFlow<Set<String>>(emptySet())
+    /** Which of [HubCategories.DEFAULT_HIDDEN] the listener switched on. */
+    @Volatile
+    private var localHubSwitchedOn: Set<String> = emptySet()
     /** Minimum audio duration in seconds (0..60, step 5) when [filterNonMusicAudio] is enabled. */
     val localMusicMinDurationSec = MutableStateFlow(DEFAULT_LOCAL_MIN_DURATION_SEC)
     /** Local song URIs hidden via "Remove from library" (survives rescans, never deletes files). */
@@ -1066,8 +1111,9 @@ object AppSettings {
     fun init(context: Context, authStore: AuthStore) {
         prefs = context.getSharedPreferences("shift_settings", Context.MODE_PRIVATE)
         this.authStore = authStore
-        // Automix is only on where its add-on is, so that has to be known first.
+        // Automix and iroh P2P are only ready when their add-ons are present.
         AutomixPack.init(context)
+        app.shift.player.data.listentogether.IrohPack.init(context)
         if (prefs.all.isEmpty()) {
             val isCarMode = (context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK) ==
                 android.content.res.Configuration.UI_MODE_TYPE_CAR
@@ -1197,6 +1243,18 @@ object AppSettings {
         }.getOrDefault(WiredHiResDriver.AUTO)
         usbSoftwareVolume.value = prefs.getBoolean("usb_software_volume", false)
         usbAllowFixedVolume.value = prefs.getBoolean(KEY_USB_ALLOW_FIXED_VOLUME, false)
+        usbQueueProfile.value = prefs.getString(KEY_USB_QUEUE_PROFILE, "BALANCED") ?: "BALANCED"
+        usbAdaptiveQueue.value = prefs.getBoolean(KEY_USB_ADAPTIVE_QUEUE, true)
+        usbSafetyPlugEnabled.value = prefs.getBoolean(KEY_USB_SAFETY_PLUG_ENABLED, true)
+        usbSafetyPlugCap.value = prefs.getFloat(KEY_USB_SAFETY_PLUG_CAP, 0.30f).coerceIn(0.10f, 0.80f)
+        usbHearingFadeEnabled.value = prefs.getBoolean(KEY_USB_HEARING_FADE_ENABLED, false)
+        usbHearingFadeMinutes.value = prefs.getInt(KEY_USB_HEARING_FADE_MINUTES, 30).coerceIn(15, 60)
+        usbHearingFadeFloor.value = prefs.getFloat(KEY_USB_HEARING_FADE_FLOOR, 0.20f).coerceIn(0.10f, 0.50f)
+        usbIgnoreAudioFocus.value = prefs.getBoolean(KEY_USB_IGNORE_AUDIO_FOCUS, false)
+        usbCancelInFlightOnFlush.value = prefs.getBoolean(KEY_USB_CANCEL_ON_FLUSH, true)
+        usbPadded24Bit.value = prefs.getBoolean(KEY_USB_PADDED_24_BIT, false)
+        usbExtendedQuirks.value = prefs.getBoolean(KEY_USB_EXTENDED_QUIRKS, false)
+        usbAllowUnverifiedClock.value = prefs.getBoolean(KEY_USB_ALLOW_UNVERIFIED_CLOCK, false)
         convertForLimitedDac.value = prefs.getBoolean(KEY_CONVERT_FOR_LIMITED_DAC, true)
         replayGainMode.value = prefs.getString(KEY_REPLAYGAIN_MODE, null)
             ?.let { raw -> ReplayGainMode.entries.firstOrNull { it.name == raw } }
@@ -1275,6 +1333,14 @@ object AppSettings {
         hideVolumeBar.value = prefs.getBoolean(KEY_HIDE_VOLUME_BAR, false)
         hideVinylVolumeBar.value = prefs.getBoolean(KEY_HIDE_VINYL_VOLUME_BAR, false)
         hidePosterVolumeBar.value = prefs.getBoolean(KEY_HIDE_POSTER_VOLUME_BAR, false)
+        hideStageVolumeBar.value = prefs.getBoolean(KEY_HIDE_STAGE_VOLUME_BAR, false)
+        val legacyAudioInfoDefault = prefs.getBoolean(KEY_NERD_STATS, false)
+        showDefaultAudioInfo.value = prefs.getBoolean(KEY_SHOW_DEFAULT_AUDIO_INFO, legacyAudioInfoDefault)
+        showVinylAudioInfo.value = prefs.getBoolean(KEY_SHOW_VINYL_AUDIO_INFO, legacyAudioInfoDefault)
+        showPosterAudioInfo.value = prefs.getBoolean(KEY_SHOW_POSTER_AUDIO_INFO, legacyAudioInfoDefault)
+        showStageAudioInfo.value = prefs.getBoolean(KEY_SHOW_STAGE_AUDIO_INFO, legacyAudioInfoDefault)
+        playerAmoledBlack.value = prefs.getBoolean(KEY_PLAYER_AMOLED_BLACK, false)
+        stageDiffuseBackground.value = prefs.getBoolean(KEY_STAGE_DIFFUSE_BACKGROUND, false)
         posterVisualizer.value = prefs.getBoolean(KEY_POSTER_VISUALIZER, false)
         posterInteractiveLyrics.value = prefs.getBoolean(KEY_POSTER_INTERACTIVE_LYRICS, true)
         vinylLandscapeFullDisc.value = prefs.getBoolean(KEY_VINYL_LANDSCAPE_FULL_DISC, false)
@@ -1290,6 +1356,27 @@ object AppSettings {
         lyricsBlur.value = prefs.getBoolean(KEY_LYRICS_BLUR, true)
         lyricsOffsetMs.value = prefs.getInt(KEY_LYRICS_OFFSET_MS, 0)
             .coerceIn(MIN_LYRICS_OFFSET_MS, MAX_LYRICS_OFFSET_MS)
+        winDiffuseLyrics.value = app.shift.player.data.settings.WinDiffuseLyricsConfig(
+            textSizeSp = prefs.getFloat(KEY_WD_LYRICS_SIZE, 24f).coerceIn(14f, 40f),
+            opacity = prefs.getFloat(KEY_WD_LYRICS_OPACITY, 1f).coerceIn(0.2f, 1f),
+            verticalPosition = prefs.getFloat(KEY_WD_LYRICS_POSITION, 0.5f).coerceIn(0.1f, 0.9f),
+            contextLines = prefs.getInt(KEY_WD_LYRICS_CONTEXT, 1).coerceIn(0, 2),
+            alignment = runCatching {
+                app.shift.player.data.settings.LyricsAlignment.valueOf(
+                    prefs.getString(KEY_WD_LYRICS_ALIGN, null) ?: app.shift.player.data.settings.LyricsAlignment.LEFT.name,
+                )
+            }.getOrDefault(app.shift.player.data.settings.LyricsAlignment.LEFT),
+            wordSweep = prefs.getBoolean(KEY_WD_LYRICS_WORD_SWEEP, true),
+            matchAlbumColors = prefs.getBoolean(KEY_WD_LYRICS_MATCH_ALBUM, false),
+            textShadow = prefs.getBoolean(KEY_WD_LYRICS_SHADOW, true),
+            fontWeight = runCatching {
+                app.shift.player.data.settings.LyricsWeight.valueOf(
+                    prefs.getString(KEY_WD_LYRICS_WEIGHT, null) ?: app.shift.player.data.settings.LyricsWeight.BOLD.name,
+                )
+            }.getOrDefault(app.shift.player.data.settings.LyricsWeight.BOLD),
+            glowStrength = prefs.getFloat(KEY_WD_LYRICS_GLOW, 0.6f).coerceIn(0f, 1f),
+            hideWhenPaused = prefs.getBoolean(KEY_WD_LYRICS_HIDE_PAUSED, false),
+        )
         translationLanguage.value = prefs.getString(KEY_TRANSLATION_LANGUAGE, "").orEmpty()
         autoRomanizeLyrics.value = prefs.getBoolean(KEY_AUTO_ROMANIZE_LYRICS, false)
         if (highPerformanceMode.value) {
@@ -1297,6 +1384,11 @@ object AppSettings {
             reduceDynamicBlur.value = false
         }
         signatureApiEnabled.value = prefs.getBoolean(KEY_SIGNATURE_API_ENABLED, false)
+        appleMusicInfo.value = prefs.getBoolean(KEY_APPLE_MUSIC_INFO, true)
+        motionArtQualityWifi.value =
+            MotionArtQuality.fromStored(prefs.getString(KEY_MOTION_ART_QUALITY_WIFI, null), MotionArtQuality.DEFAULT_WIFI)
+        motionArtQualityCellular.value =
+            MotionArtQuality.fromStored(prefs.getString(KEY_MOTION_ART_QUALITY_CELLULAR, null), MotionArtQuality.DEFAULT_CELLULAR)
         signatureApiUrl.value = normalizeSignatureApiUrl(prefs.getString(KEY_SIGNATURE_API_URL, "").orEmpty())
         fullBleedArtwork.value = prefs.getBoolean(KEY_FULL_BLEED_ARTWORK, true)
         fullBleedDetailArtwork.value = prefs.getBoolean(KEY_FULL_BLEED_DETAIL_ARTWORK, false)
@@ -1364,8 +1456,11 @@ object AppSettings {
             ?.let { saved -> LocalMusicLayout.entries.firstOrNull { it.name == saved } }
             ?: LocalMusicLayout.HUB
         localMusicRespectNomedia.value = prefs.getBoolean(KEY_LOCAL_MUSIC_RESPECT_NOMEDIA, false)
-        localHubHiddenCategories.value = prefs.getStringSet(KEY_LOCAL_HUB_HIDDEN_CATEGORIES, emptySet())
+        localHubSwitchedOff.value = prefs.getStringSet(KEY_LOCAL_HUB_HIDDEN_CATEGORIES, emptySet())
             ?.filter { it.isNotBlank() }?.toSet().orEmpty()
+        localHubSwitchedOn = prefs.getStringSet(KEY_LOCAL_HUB_SHOWN_CATEGORIES, emptySet())
+            ?.filter { it.isNotBlank() }?.toSet().orEmpty()
+        localHubHiddenCategories.value = HubCategories.hidden(localHubSwitchedOff.value, localHubSwitchedOn)
         localMusicMinDurationSec.value = normalizeLocalMinDurationSec(
             prefs.getInt(KEY_LOCAL_MUSIC_MIN_DURATION_SEC, DEFAULT_LOCAL_MIN_DURATION_SEC),
         )
@@ -1957,6 +2052,31 @@ object AppSettings {
         prefs.edit().putInt(KEY_LYRICS_OFFSET_MS, normalized).apply()
     }
 
+    fun setWinDiffuseLyrics(config: app.shift.player.data.settings.WinDiffuseLyricsConfig) {
+        val clean = config.copy(
+            textSizeSp = config.textSizeSp.coerceIn(14f, 40f),
+            opacity = config.opacity.coerceIn(0.2f, 1f),
+            verticalPosition = config.verticalPosition.coerceIn(0.1f, 0.9f),
+            contextLines = config.contextLines.coerceIn(0, 2),
+            glowStrength = config.glowStrength.coerceIn(0f, 1f),
+        )
+        if (winDiffuseLyrics.value == clean) return
+        winDiffuseLyrics.value = clean
+        prefs.edit()
+            .putFloat(KEY_WD_LYRICS_SIZE, clean.textSizeSp)
+            .putFloat(KEY_WD_LYRICS_OPACITY, clean.opacity)
+            .putFloat(KEY_WD_LYRICS_POSITION, clean.verticalPosition)
+            .putInt(KEY_WD_LYRICS_CONTEXT, clean.contextLines)
+            .putString(KEY_WD_LYRICS_ALIGN, clean.alignment.name)
+            .putBoolean(KEY_WD_LYRICS_WORD_SWEEP, clean.wordSweep)
+            .putBoolean(KEY_WD_LYRICS_MATCH_ALBUM, clean.matchAlbumColors)
+            .putBoolean(KEY_WD_LYRICS_SHADOW, clean.textShadow)
+            .putString(KEY_WD_LYRICS_WEIGHT, clean.fontWeight.name)
+            .putFloat(KEY_WD_LYRICS_GLOW, clean.glowStrength)
+            .putBoolean(KEY_WD_LYRICS_HIDE_PAUSED, clean.hideWhenPaused)
+            .apply()
+    }
+
     /** Blank restores "follow the app language"; see [translationLanguage]. */
     fun setTranslationLanguage(value: String) {
         translationLanguage.value = value
@@ -2001,7 +2121,7 @@ object AppSettings {
      */
     private fun readLyricsSources(): Set<LyricsSource> {
         val stored = prefs.getString(KEY_LYRICS_SOURCES, null)
-            ?: return LyricsSource.offered.toSet()
+            ?: return LyricsSource.defaultEnabled
         val chosen = stored.split(",").toSources()
         val seen = prefs.getString(KEY_LYRICS_SOURCES_SEEN, null)
             ?.split(",")?.toSources()
@@ -2051,9 +2171,29 @@ object AppSettings {
      * this is "start over on *which* lyrics", not "turn lyrics off".
      */
     fun resetLyricsSourceSettings() {
-        setLyricsSources(LyricsSource.offered.toSet())
+        setLyricsSources(LyricsSource.defaultEnabled)
         setLyricsSourceOrder(LyricsSource.offered)
     }
+
+    fun setAppleMusicInfo(value: Boolean) {
+        appleMusicInfo.value = value
+        prefs.edit().putBoolean(KEY_APPLE_MUSIC_INFO, value).apply()
+        if (!value) AppleMusicRepository.clear()
+    }
+
+    fun setMotionArtQualityWifi(value: MotionArtQuality) {
+        motionArtQualityWifi.value = value
+        prefs.edit().putString(KEY_MOTION_ART_QUALITY_WIFI, value.name).apply()
+    }
+
+    fun setMotionArtQualityCellular(value: MotionArtQuality) {
+        motionArtQualityCellular.value = value
+        prefs.edit().putString(KEY_MOTION_ART_QUALITY_CELLULAR, value.name).apply()
+    }
+
+    /** The animated cover quality for the connection in use now. */
+    fun effectiveMotionArtQuality(): MotionArtQuality =
+        MotionArtQuality.forConnection(meteredConnection.value, motionArtQualityWifi.value, motionArtQualityCellular.value)
 
     fun setSignatureApiEnabled(value: Boolean) {
         signatureApiEnabled.value = value
@@ -2089,21 +2229,71 @@ object AppSettings {
         posterHideVolume: Boolean,
         fullBleed: Boolean,
         theme: PlayerTheme,
+        stageHideVolume: Boolean = hideStageVolumeBar.value,
+        defaultAudioInfo: Boolean = showDefaultAudioInfo.value,
+        vinylAudioInfo: Boolean = showVinylAudioInfo.value,
+        posterAudioInfo: Boolean = showPosterAudioInfo.value,
+        stageAudioInfo: Boolean = showStageAudioInfo.value,
+        amoledBlack: Boolean = playerAmoledBlack.value,
     ) {
         prefs.edit()
             .putString(KEY_NOW_PLAYING_LAYOUT, layout.name)
             .putBoolean(KEY_HIDE_VOLUME_BAR, defaultHideVolume)
             .putBoolean(KEY_HIDE_VINYL_VOLUME_BAR, vinylHideVolume)
             .putBoolean(KEY_HIDE_POSTER_VOLUME_BAR, posterHideVolume)
+            .putBoolean(KEY_HIDE_STAGE_VOLUME_BAR, stageHideVolume)
+            .putBoolean(KEY_SHOW_DEFAULT_AUDIO_INFO, defaultAudioInfo)
+            .putBoolean(KEY_SHOW_VINYL_AUDIO_INFO, vinylAudioInfo)
+            .putBoolean(KEY_SHOW_POSTER_AUDIO_INFO, posterAudioInfo)
+            .putBoolean(KEY_SHOW_STAGE_AUDIO_INFO, stageAudioInfo)
+            .putBoolean(KEY_PLAYER_AMOLED_BLACK, amoledBlack)
             .putBoolean(KEY_FULL_BLEED_ARTWORK, fullBleed)
             .putString(KEY_PLAYER_THEME, theme.name)
             .apply()
         hideVolumeBar.value = defaultHideVolume
         hideVinylVolumeBar.value = vinylHideVolume
         hidePosterVolumeBar.value = posterHideVolume
+        hideStageVolumeBar.value = stageHideVolume
+        showDefaultAudioInfo.value = defaultAudioInfo
+        showVinylAudioInfo.value = vinylAudioInfo
+        showPosterAudioInfo.value = posterAudioInfo
+        showStageAudioInfo.value = stageAudioInfo
+        playerAmoledBlack.value = amoledBlack
         fullBleedArtwork.value = fullBleed
         playerTheme.value = theme
         nowPlayingLayout.value = layout
+    }
+
+    fun setShowAudioInfo(layout: NowPlayingLayout, value: Boolean) {
+        val key = when (layout) {
+            NowPlayingLayout.DEFAULT -> {
+                showDefaultAudioInfo.value = value
+                KEY_SHOW_DEFAULT_AUDIO_INFO
+            }
+            NowPlayingLayout.VINYL -> {
+                showVinylAudioInfo.value = value
+                KEY_SHOW_VINYL_AUDIO_INFO
+            }
+            NowPlayingLayout.POSTER -> {
+                showPosterAudioInfo.value = value
+                KEY_SHOW_POSTER_AUDIO_INFO
+            }
+            NowPlayingLayout.STAGE -> {
+                showStageAudioInfo.value = value
+                KEY_SHOW_STAGE_AUDIO_INFO
+            }
+        }
+        prefs.edit().putBoolean(key, value).apply()
+    }
+
+    fun setPlayerAmoledBlack(value: Boolean) {
+        playerAmoledBlack.value = value
+        prefs.edit().putBoolean(KEY_PLAYER_AMOLED_BLACK, value).apply()
+    }
+
+    fun setStageDiffuseBackground(value: Boolean) {
+        stageDiffuseBackground.value = value
+        prefs.edit().putBoolean(KEY_STAGE_DIFFUSE_BACKGROUND, value).apply()
     }
 
     fun setNowPlayingLayout(value: NowPlayingLayout) {
@@ -2259,6 +2449,69 @@ object AppSettings {
     fun setUsbAllowFixedVolume(value: Boolean) {
         usbAllowFixedVolume.value = value
         prefs.edit().putBoolean(KEY_USB_ALLOW_FIXED_VOLUME, value).apply()
+    }
+
+    fun setUsbQueueProfile(value: String) {
+        usbQueueProfile.value = value
+        prefs.edit().putString(KEY_USB_QUEUE_PROFILE, value).apply()
+    }
+
+    fun setUsbAdaptiveQueue(value: Boolean) {
+        usbAdaptiveQueue.value = value
+        prefs.edit().putBoolean(KEY_USB_ADAPTIVE_QUEUE, value).apply()
+    }
+
+    fun setUsbSafetyPlugEnabled(value: Boolean) {
+        usbSafetyPlugEnabled.value = value
+        if (this::prefs.isInitialized) prefs.edit().putBoolean(KEY_USB_SAFETY_PLUG_ENABLED, value).apply()
+    }
+
+    fun setUsbSafetyPlugCap(value: Float) {
+        val clamped = (kotlin.math.round(value * 20f) / 20f).coerceIn(0.10f, 0.80f)
+        usbSafetyPlugCap.value = clamped
+        if (this::prefs.isInitialized) prefs.edit().putFloat(KEY_USB_SAFETY_PLUG_CAP, clamped).apply()
+    }
+
+    fun setUsbHearingFadeEnabled(value: Boolean) {
+        usbHearingFadeEnabled.value = value
+        if (this::prefs.isInitialized) prefs.edit().putBoolean(KEY_USB_HEARING_FADE_ENABLED, value).apply()
+    }
+
+    fun setUsbHearingFadeMinutes(value: Int) {
+        val clamped = value.coerceIn(15, 60)
+        usbHearingFadeMinutes.value = clamped
+        if (this::prefs.isInitialized) prefs.edit().putInt(KEY_USB_HEARING_FADE_MINUTES, clamped).apply()
+    }
+
+    fun setUsbHearingFadeFloor(value: Float) {
+        val clamped = (kotlin.math.round(value * 20f) / 20f).coerceIn(0.10f, 0.50f)
+        usbHearingFadeFloor.value = clamped
+        if (this::prefs.isInitialized) prefs.edit().putFloat(KEY_USB_HEARING_FADE_FLOOR, clamped).apply()
+    }
+
+    fun setUsbIgnoreAudioFocus(value: Boolean) {
+        usbIgnoreAudioFocus.value = value
+        if (this::prefs.isInitialized) prefs.edit().putBoolean(KEY_USB_IGNORE_AUDIO_FOCUS, value).apply()
+    }
+
+    fun setUsbCancelInFlightOnFlush(value: Boolean) {
+        usbCancelInFlightOnFlush.value = value
+        prefs.edit().putBoolean(KEY_USB_CANCEL_ON_FLUSH, value).apply()
+    }
+
+    fun setUsbPadded24Bit(value: Boolean) {
+        usbPadded24Bit.value = value
+        prefs.edit().putBoolean(KEY_USB_PADDED_24_BIT, value).apply()
+    }
+
+    fun setUsbExtendedQuirks(value: Boolean) {
+        usbExtendedQuirks.value = value
+        prefs.edit().putBoolean(KEY_USB_EXTENDED_QUIRKS, value).apply()
+    }
+
+    fun setUsbAllowUnverifiedClock(value: Boolean) {
+        usbAllowUnverifiedClock.value = value
+        prefs.edit().putBoolean(KEY_USB_ALLOW_UNVERIFIED_CLOCK, value).apply()
     }
 
     fun setConvertForLimitedDac(value: Boolean) {
@@ -2520,24 +2773,31 @@ object AppSettings {
      */
     fun setLocalHubCategoryVisible(tabName: String, visible: Boolean, totalCategories: Int = 12) {
         if (tabName.isBlank()) return
-        val current = localHubHiddenCategories.value
-        val next = if (visible) {
-            current - tabName
-        } else {
-            val candidate = current + tabName
-            if (totalCategories > 0 && candidate.size >= totalCategories) current else candidate
-        }
-        if (next == current) return
-        localHubHiddenCategories.value = next
+        val off = localHubSwitchedOff.value
+        val on = localHubSwitchedOn
+        val (nextOff, nextOn) = HubCategories.switched(off, on, tabName, visible, totalCategories)
+        if (nextOff == off && nextOn == on) return
+        localHubSwitchedOff.value = nextOff
+        localHubSwitchedOn = nextOn
+        localHubHiddenCategories.value = HubCategories.hidden(nextOff, nextOn)
         if (this::prefs.isInitialized) {
-            prefs.edit().putStringSet(KEY_LOCAL_HUB_HIDDEN_CATEGORIES, next).apply()
+            prefs.edit()
+                .putStringSet(KEY_LOCAL_HUB_HIDDEN_CATEGORIES, nextOff)
+                .putStringSet(KEY_LOCAL_HUB_SHOWN_CATEGORIES, nextOn)
+                .apply()
         }
     }
 
+    /** Back to the categories Library starts with. */
     fun resetLocalHubCategories() {
-        localHubHiddenCategories.value = emptySet()
+        localHubSwitchedOff.value = emptySet()
+        localHubSwitchedOn = emptySet()
+        localHubHiddenCategories.value = HubCategories.DEFAULT_HIDDEN
         if (this::prefs.isInitialized) {
-            prefs.edit().remove(KEY_LOCAL_HUB_HIDDEN_CATEGORIES).apply()
+            prefs.edit()
+                .remove(KEY_LOCAL_HUB_HIDDEN_CATEGORIES)
+                .remove(KEY_LOCAL_HUB_SHOWN_CATEGORIES)
+                .apply()
         }
     }
 
@@ -3128,6 +3388,25 @@ object AppSettings {
     private const val KEY_HIDE_VOLUME_BAR = "hide_volume_bar"
     private const val KEY_HIDE_VINYL_VOLUME_BAR = "hide_vinyl_volume_bar"
     private const val KEY_HIDE_POSTER_VOLUME_BAR = "hide_poster_volume_bar"
+    private const val KEY_HIDE_STAGE_VOLUME_BAR = "hide_stage_volume_bar"
+    private const val KEY_SHOW_DEFAULT_AUDIO_INFO = "show_default_audio_info"
+    private const val KEY_SHOW_VINYL_AUDIO_INFO = "show_vinyl_audio_info"
+    private const val KEY_SHOW_POSTER_AUDIO_INFO = "show_poster_audio_info"
+    private const val KEY_SHOW_STAGE_AUDIO_INFO = "show_stage_audio_info"
+    private const val KEY_PLAYER_AMOLED_BLACK = "player_amoled_black"
+    private const val KEY_STAGE_DIFFUSE_BACKGROUND = "stage_diffuse_background"
+    private const val KEY_USB_QUEUE_PROFILE = "usb_queue_profile"
+    private const val KEY_USB_ADAPTIVE_QUEUE = "usb_adaptive_queue"
+    private const val KEY_USB_SAFETY_PLUG_ENABLED = "usb_safety_plug_enabled"
+    private const val KEY_USB_SAFETY_PLUG_CAP = "usb_safety_plug_cap"
+    private const val KEY_USB_HEARING_FADE_ENABLED = "usb_hearing_fade_enabled"
+    private const val KEY_USB_HEARING_FADE_MINUTES = "usb_hearing_fade_minutes"
+    private const val KEY_USB_HEARING_FADE_FLOOR = "usb_hearing_fade_floor"
+    private const val KEY_USB_IGNORE_AUDIO_FOCUS = "usb_ignore_audio_focus"
+    private const val KEY_USB_CANCEL_ON_FLUSH = "usb_cancel_in_flight_on_flush"
+    private const val KEY_USB_PADDED_24_BIT = "usb_padded_24_bit"
+    private const val KEY_USB_EXTENDED_QUIRKS = "usb_extended_quirks"
+    private const val KEY_USB_ALLOW_UNVERIFIED_CLOCK = "usb_allow_unverified_clock"
     private const val KEY_POSTER_VISUALIZER = "poster_visualizer"
     private const val KEY_POSTER_INTERACTIVE_LYRICS = "poster_interactive_lyrics"
     private const val KEY_VINYL_LANDSCAPE_FULL_DISC = "vinyl_landscape_full_disc"
@@ -3142,9 +3421,23 @@ object AppSettings {
     private const val KEY_DISABLE_BLEND_EFFECTS = "disable_blend_effects"
     private const val KEY_LYRICS_BLUR = "lyrics_blur"
     private const val KEY_LYRICS_OFFSET_MS = "lyrics_offset_ms"
+    private const val KEY_WD_LYRICS_SIZE = "wd_lyrics_size_sp"
+    private const val KEY_WD_LYRICS_OPACITY = "wd_lyrics_opacity"
+    private const val KEY_WD_LYRICS_POSITION = "wd_lyrics_position"
+    private const val KEY_WD_LYRICS_CONTEXT = "wd_lyrics_context_lines"
+    private const val KEY_WD_LYRICS_ALIGN = "wd_lyrics_alignment"
+    private const val KEY_WD_LYRICS_WORD_SWEEP = "wd_lyrics_word_sweep"
+    private const val KEY_WD_LYRICS_MATCH_ALBUM = "wd_lyrics_match_album"
+    private const val KEY_WD_LYRICS_SHADOW = "wd_lyrics_shadow"
+    private const val KEY_WD_LYRICS_WEIGHT = "wd_lyrics_weight"
+    private const val KEY_WD_LYRICS_GLOW = "wd_lyrics_glow"
+    private const val KEY_WD_LYRICS_HIDE_PAUSED = "wd_lyrics_hide_paused"
     private const val KEY_TRANSLATION_LANGUAGE = "translation_language"
     private const val KEY_AUTO_ROMANIZE_LYRICS = "auto_romanize_lyrics"
     private const val KEY_SIGNATURE_API_ENABLED = "signature_api_enabled"
+    private const val KEY_APPLE_MUSIC_INFO = "apple_music_info"
+    private const val KEY_MOTION_ART_QUALITY_WIFI = "motion_art_quality_wifi"
+    private const val KEY_MOTION_ART_QUALITY_CELLULAR = "motion_art_quality_cellular"
     private const val KEY_SIGNATURE_API_URL = "signature_api_url"
     private const val KEY_FULL_BLEED_ARTWORK = "full_bleed_artwork"
     private const val KEY_FULL_BLEED_DETAIL_ARTWORK = "full_bleed_detail_artwork"
@@ -3207,6 +3500,7 @@ object AppSettings {
     private const val KEY_LIBRARY_SCROLL_STYLE = "library_scroll_style"
     private const val KEY_LOCAL_MUSIC_LAYOUT = "local_music_layout"
     private const val KEY_LOCAL_HUB_HIDDEN_CATEGORIES = "local_hub_hidden_categories"
+    private const val KEY_LOCAL_HUB_SHOWN_CATEGORIES = "local_hub_shown_categories"
     private const val KEY_LOCAL_MUSIC_RESPECT_NOMEDIA = "local_music_respect_nomedia"
 }
 

@@ -185,7 +185,7 @@ fun ReplayYearShareSheet(year: ReplayYear, slide: YearSlide, onDismiss: () -> Un
     }
 }
 
-/** The card's size as the picture is drawn, in dp: a phone's width, at the story's 9:16. */
+/** The card's size as the picture is drawn, in dp: a phone's width, at 9:16. */
 private const val CARD_WIDTH = 405f
 private const val CARD_HEIGHT = 720f
 

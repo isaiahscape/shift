@@ -50,16 +50,15 @@ object FastAudioTagReader {
     private val DSD_EXTENSIONS = setOf("dsf", "dff")
 
     /**
-     * Hi-Res rule: lossless format AND (bit depth > 16-bit OR sample rate > 44.1 kHz).
-     * DSD (`dsf`/`dff`) is always Hi-Res. Lossy formats never get the badge.
+     * Hi-Res rule: lossless format AND sample rate strictly > 48 kHz (Apple Music
+     * standard: 24/44.1 and 24/48 kHz stay Lossless). DSD (`dsf`/`dff`) is always
+     * Hi-Res. Lossy formats never get the badge.
      */
     fun isHiResAudio(extension: String?, sampleRateHz: Int?, bitsPerSample: Int?): Boolean {
         val ext = extension?.lowercase(Locale.ROOT)?.trimStart('.') ?: return false
         if (ext !in LOSSLESS_EXTENSIONS) return false
         if (ext in DSD_EXTENSIONS) return true
-        val highBitDepth = bitsPerSample != null && bitsPerSample > 16
-        val highSampleRate = sampleRateHz != null && sampleRateHz > 44_100
-        return highBitDepth || highSampleRate
+        return sampleRateHz != null && sampleRateHz > 48_000
     }
 
     private const val MAX_HEADER_BYTES = 512 * 1024

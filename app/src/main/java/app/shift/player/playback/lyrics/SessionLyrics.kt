@@ -64,21 +64,25 @@ internal class SessionLyrics(
         serviceLyricsJob?.cancel()
         serviceLyricsJob = scope.launch(Dispatchers.IO) {
             val localUri = currentSong.localUri
-            val embedded = OwnLyrics.forTrack(context, currentSong.videoId, localUri)
-            // The file's plain words don't end the lookup: a source may have
-            // them synced, which is all a lock-screen line can follow.
-            var lines: List<LyricLine>? = embedded?.takeIf(EmbeddedLyrics::isSynced)
-            if (lines == null) {
-                val found = LyricsRepository.lyrics(
-                    videoId = currentSong.videoId,
-                    title = currentSong.title,
-                    artist = currentSong.lyricsArtist(),
-                    durationMs = trackDurationMs,
-                    album = currentSong.albumName,
-                    sources = AppSettings.lyricsSources.value,
-                    order = AppSettings.lyricsSourceOrder.value,
-                )
-                lines = found?.lines?.takeIf(EmbeddedLyrics::isSynced) ?: embedded ?: found?.lines
+            // Query online providers first so word-to-word synced lyrics win over
+            // embedded tags; fall back to embedded lyrics only when offline or unmatched.
+            val found = LyricsRepository.lyrics(
+                videoId = currentSong.videoId,
+                title = currentSong.title,
+                artist = currentSong.lyricsArtist(),
+                durationMs = trackDurationMs,
+                album = currentSong.albumName,
+                sources = AppSettings.lyricsSources.value,
+                order = AppSettings.lyricsSourceOrder.value,
+            )
+            val onlineLines = found?.lines
+            val lines: List<LyricLine>? = when {
+                onlineLines != null && onlineLines.any { it.isWordSynced } -> onlineLines
+                onlineLines != null && EmbeddedLyrics.isSynced(onlineLines) -> onlineLines
+                else -> {
+                    val embedded = OwnLyrics.forTrack(context, currentSong.videoId, localUri)
+                    embedded?.takeIf(EmbeddedLyrics::isSynced) ?: onlineLines ?: embedded
+                }
             }
             withContext(Dispatchers.Main) {
                 serviceLyrics = lines

@@ -14,6 +14,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 internal object AppDiagnostics {
     private const val MAX_EVENTS = 24
     private const val MAX_FRAMES = 16
+    private const val MAX_CAUSE_DEPTH = 6
     private val events = ArrayDeque<String>()
     private val handlingCrash = AtomicBoolean()
 
@@ -212,7 +213,7 @@ internal object AppDiagnostics {
     internal fun formatEvent(label: String, error: Throwable?): String = buildString {
         appendLine(label)
         var cause = error
-        repeat(3) {
+        repeat(MAX_CAUSE_DEPTH) {
             val current = cause ?: return@buildString
             appendLine(safeSymbol(current.javaClass.name))
             current.stackTrace.take(MAX_FRAMES).forEach { frame ->

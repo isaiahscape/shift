@@ -189,7 +189,8 @@ class FastAudioTagReaderTest {
     @Test
     fun hiResAudioDetectionRules() {
         org.junit.Assert.assertFalse(FastAudioTagReader.isHiResAudio("flac", 44_100, 16))
-        org.junit.Assert.assertTrue(FastAudioTagReader.isHiResAudio("flac", 44_100, 24))
+        org.junit.Assert.assertFalse(FastAudioTagReader.isHiResAudio("flac", 44_100, 24))
+        org.junit.Assert.assertFalse(FastAudioTagReader.isHiResAudio("flac", 48_000, 24))
         org.junit.Assert.assertTrue(FastAudioTagReader.isHiResAudio("flac", 96_000, 16))
         org.junit.Assert.assertTrue(FastAudioTagReader.isHiResAudio("wav", 192_000, 24))
         org.junit.Assert.assertTrue(FastAudioTagReader.isHiResAudio("dsf", null, null))

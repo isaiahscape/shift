@@ -11,7 +11,6 @@ import app.shift.player.playback.audio.bitperfect.usb.UsbDescriptors.Alternate
 import app.shift.player.playback.audio.bitperfect.usb.UsbDescriptors.ClockSelector
 import app.shift.player.playback.audio.bitperfect.usb.UsbDescriptors.Device
 import app.shift.player.playback.audio.bitperfect.usb.UsbDescriptors.Endpoint
-import app.shift.player.playback.audio.bitperfect.usb.UsbHealth
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -55,132 +54,12 @@ class OutputDiagnosticsTest {
     }
 
     @Test
-    fun cleanHealthNeedsNoLineAndAHealDoes() {
-        assertFalse(UsbHealth.of(IntArray(9)).needsLine)
-        val health = UsbHealth.of(intArrayOf(1, 5, 240, 0, 3, 1, 1, 0, 0))
-        assertTrue(health.needsLine)
-        assertEquals(
-            "USB self-heal: recoveries=1, reason=clock_looked_off, took=240ms, clockReady=no, " +
-                "rateCheck=wrong, layoutShift=1, reprogrammed=1",
-            health.line(),
-        )
-    }
-
-    @Test
-    fun healthReportsFaultDetailAndAdaptiveRingSlots() {
-        val soft = UsbHealth.of(intArrayOf(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 101, 12, 12, 2))
-        assertTrue(soft.needsLine)
-        assertEquals(
-            "USB self-heal: recoveries=0, reason=none, took=0ms, clockReady=no, " +
-                "rateCheck=none, layoutShift=0, reprogrammed=0, detail=pkt_ERROR, slots=12/12, glitches=2",
-            soft.line(),
-        )
-        val submit = UsbHealth.of(intArrayOf(1, 2, 23, 1, 0, 0, 0, 0, 0, 0, 0, 0, -1, 8, 8, 0))
-        assertTrue(submit.needsLine)
-        assertEquals(
-            "USB self-heal: recoveries=1, reason=submit_failed, took=23ms, clockReady=yes, " +
-                "rateCheck=none, layoutShift=0, reprogrammed=0, detail=submit_IO, slots=8/8",
-            submit.line(),
-        )
-        assertEquals("urb_TIMED_OUT", UsbHealth.faultDetailName(2))
-        assertEquals("short_out", UsbHealth.faultDetailName(200))
-        assertEquals("submit_NO_MEM", UsbHealth.faultDetailName(-11))
-        // Clean steady stream with active/ceiling slots reported does not trigger a diagnostic line.
-        val cleanWithSlots = UsbHealth.of(intArrayOf(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 32, 0))
-        assertFalse(cleanWithSlots.needsLine)
-    }
-
-    @Test
     fun silentKeepAliveStartsProactivelyOnAndroid14PlusAndVivo() {
         assertTrue(app.shift.player.playback.audio.bitperfect.usb.SilentKeepAlive.shouldStartProactively(34, "Samsung"))
         assertTrue(app.shift.player.playback.audio.bitperfect.usb.SilentKeepAlive.shouldStartProactively(36, "Google"))
         assertTrue(app.shift.player.playback.audio.bitperfect.usb.SilentKeepAlive.shouldStartProactively(31, "vivo"))
         assertTrue(app.shift.player.playback.audio.bitperfect.usb.SilentKeepAlive.shouldStartProactively(33, "iQOO"))
         assertFalse(app.shift.player.playback.audio.bitperfect.usb.SilentKeepAlive.shouldStartProactively(33, "Google"))
-    }
-
-    @Test
-    fun speedRatioShowsADacPlayingAtAnotherSpeed() {
-        assertEquals(1.0, UsbHealth.speedRatio(192_000, 4_000_000_000L, 48_000), 1e-9)
-        assertEquals(0.5, UsbHealth.speedRatio(96_000, 4_000_000_000L, 48_000), 1e-9)
-        assertEquals(1.0, UsbHealth.speedRatio(0, 0, 48_000), 0.0)
-    }
-
-    @Test
-    fun speedRatioIsOneAtEveryRateForFramesPlayedAtThatRate() {
-        // Frames confirmed in 4 s at the rate itself: 44.1 and 96 kHz, and the 32-bit-only DAC's rates.
-        for (rate in intArrayOf(44_100, 48_000, 88_200, 96_000, 176_400, 192_000)) {
-            assertEquals(1.0, UsbHealth.speedRatio(rate * 4L, 4_000_000_000L, rate), 1e-9)
-        }
-        // A real shortfall shows as itself: 6.5 % missing frames read as 0.935.
-        assertEquals(0.935, UsbHealth.speedRatio((96_000 * 4L * 0.935).toLong(), 4_000_000_000L, 96_000), 1e-4)
-    }
-
-    @Test
-    fun speedWindowReportsOnlyOutsideTheToleranceAndRestartsEachWindow() {
-        val window = app.shift.player.playback.audio.bitperfect.usb.SpeedWindow()
-        val s = 1_000_000_000L
-        window.tick(s, 0, advanced = true, steady = true, rate = 44_100)
-        window.tick(2 * s, 44_100, advanced = true, steady = true, rate = 44_100)
-        // 2.9 % short is inside the tolerance; 3.1 % short is outside it.
-        val inside = window.tick(6 * s, 44_100 + (44_100 * 4 * 0.971).toLong(), advanced = true, steady = true, rate = 44_100)!!
-        assertTrue(kotlin.math.abs(inside.ratio - 1.0) <= UsbHealth.SPEED_TOLERANCE)
-        val base = 44_100 + (44_100 * 4 * 0.971).toLong()
-        val outside = window.tick(10 * s, base + (44_100 * 4 * 0.969).toLong(), advanced = true, steady = true, rate = 44_100)!!
-        assertTrue(kotlin.math.abs(outside.ratio - 1.0) > UsbHealth.SPEED_TOLERANCE)
-        // The next window starts where the last one ended.
-        assertEquals(null, window.tick(11 * s, base + (44_100 * 4 * 0.969).toLong() + 44_100, advanced = true, steady = true, rate = 44_100))
-    }
-
-    @Test
-    fun healthReadsFeedbackCounters() {
-        val health = UsbHealth.of(intArrayOf(0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 1923))
-        assertEquals(7, health.feedbackOff)
-        assertEquals(1923, health.feedbackRatioMilli)
-        assertFalse(health.needsLine)
-    }
-
-    @Test
-    fun speedWindowIgnoresPrimingAndJudgesASteadyStream() {
-        val window = app.shift.player.playback.audio.bitperfect.usb.SpeedWindow()
-        val s = 1_000_000_000L
-        // Playing but nothing confirmed yet (priming): never starts.
-        assertEquals(null, window.tick(s / 4, 0, advanced = false, steady = true, rate = 48_000))
-        assertEquals(null, window.tick(s / 2, 0, advanced = false, steady = true, rate = 48_000))
-        // First advance arms it; warm-up second, then a 4 s window of full-rate audio.
-        assertEquals(null, window.tick(s, 1_000, advanced = true, steady = true, rate = 48_000))
-        assertEquals(null, window.tick(2 * s, 49_000, advanced = true, steady = true, rate = 48_000))
-        assertEquals(null, window.tick(5 * s, 193_000, advanced = true, steady = true, rate = 48_000))
-        val ok = window.tick(6 * s, 241_000, advanced = true, steady = true, rate = 48_000)!!
-        assertEquals(1.0, ok.ratio, 0.01)
-    }
-
-    @Test
-    fun speedWindowReportsHalfSpeedAndResetsOnPause() {
-        val window = app.shift.player.playback.audio.bitperfect.usb.SpeedWindow()
-        val s = 1_000_000_000L
-        window.tick(s, 100, advanced = true, steady = true, rate = 48_000)
-        window.tick(2 * s, 100, advanced = true, steady = true, rate = 48_000)
-        val half = window.tick(6 * s, 100 + 96_000, advanced = true, steady = true, rate = 48_000)!!
-        assertEquals(0.5, half.ratio, 0.01)
-        // A pause drops the window: the next steady tick starts over.
-        assertEquals(null, window.tick(7 * s, 0, advanced = false, steady = false, rate = 48_000))
-        assertEquals(null, window.tick(8 * s, 0, advanced = true, steady = true, rate = 48_000))
-    }
-
-    @Test
-    fun speedWindowFlagsSchedulerStallAndFeedbackOkSuffixIsClear() {
-        val window = app.shift.player.playback.audio.bitperfect.usb.SpeedWindow()
-        val s = 1_000_000_000L
-        window.tick(s, 0, advanced = true, steady = true, rate = 44_100)
-        window.tick(2 * s, 44_100, advanced = true, steady = true, rate = 44_100)
-        // A 16.7 s gap (far beyond 4 s window + 1.5 s slack) is classified as a scheduler stall, not DAC drift.
-        val stalled = window.tick(18_700_000_000L, 44_100 + 105_840, advanced = true, steady = true, rate = 44_100)!!
-        assertTrue(stalled.stalled)
-        assertEquals(", feedback ok, 0 underruns", UsbHealth.speedDetailSuffix(UsbHealth.of(IntArray(12)), hasFeedback = true))
-        assertEquals(", feedback none, 0 underruns", UsbHealth.speedDetailSuffix(UsbHealth.of(IntArray(12)), hasFeedback = false))
-        val off = UsbHealth.of(intArrayOf(0, 0, 0, 0, 0, 0, 0, 2, 0, 6, 1089, 0))
-        assertEquals(", feedback 1.089 of nominal (6 off), 2 underruns", UsbHealth.speedDetailSuffix(off, hasFeedback = true))
     }
 
     @Test

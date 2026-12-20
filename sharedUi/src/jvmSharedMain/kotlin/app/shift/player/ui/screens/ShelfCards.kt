@@ -59,7 +59,7 @@ import org.jetbrains.compose.resources.stringResource
  * its row shows — see [LibraryGridShelf].
  */
 @Composable
-internal fun SectionHeader(title: String, subtitle: String = "", onShowAll: (() -> Unit)? = null) {
+fun SectionHeader(title: String, subtitle: String = "", onShowAll: (() -> Unit)? = null) {
     Row(
         modifier = Modifier
             .padding(horizontal = PAGE_GUTTER, vertical = 10.dp)

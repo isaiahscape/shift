@@ -38,8 +38,8 @@ import java.util.Locale
  * also the wrong picture: a story card is one fact, and the thing people
  * actually want to send is the whole year — the minutes *and* the five songs
  * *and* the five artists. A screenshot would also carry the status bar, the
- * progress segments and whatever letterboxing that particular phone needed, so
- * the same Replay would come out looking different on every device.
+ * progress segments and that particular phone's own proportions, so the same
+ * Replay would come out looking different on every device.
  *
  * ## Why it isn't Compose
  *
@@ -49,9 +49,9 @@ import java.util.Locale
  * API. A canvas is a canvas on every version, and the layout below is fixed —
  * nothing here reflows, so nothing here needs a layout system.
  *
- * The size is 1080 × 1920: exactly the 9:16 the story cards are held to (see
- * `StoryFrame`), so what gets shared is the shape of what was being looked at,
- * and it is the size every messaging app and story surface expects.
+ * The size is 1080 × 1920: 9:16, the shape the story cards were drawn for and
+ * the size every messaging app and story surface expects. The story itself
+ * fills whatever window it is given (see `StoryFrame`); the picture does not.
  */
 suspend fun renderReplayPoster(
     context: Context,
@@ -763,7 +763,7 @@ internal suspend fun loadBitmap(context: Context, url: String): Bitmap? = runCat
     (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image?.toBitmap()
 }.getOrNull()
 
-/** 9:16, the shape the story cards are held to — see `StoryFrame`. */
+/** 9:16, the shape a shared card has on every device. */
 private const val POSTER_W = 1080
 private const val POSTER_H = 1920
 

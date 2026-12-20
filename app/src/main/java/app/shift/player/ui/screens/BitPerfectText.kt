@@ -7,6 +7,7 @@ import app.shift.player.R
 import app.shift.player.data.settings.BitPerfectMode
 import app.shift.player.playback.audio.bitperfect.BitPerfectDriver
 import app.shift.player.playback.audio.bitperfect.BitPerfectOutput
+import app.shift.player.playback.audio.bitperfect.usb.BitPerfectVerifier
 
 // The words for bit-perfect output, for every page that names a mode or says how it is doing.
 
@@ -88,8 +89,29 @@ internal fun bitPerfectSummary(
     mode == BitPerfectMode.OFF -> stringResource(R.string.bit_perfect_off_summary)
     softwareVolume && status.driver == BitPerfectDriver.USB_DIRECT.label ->
         stringResource(R.string.usb_volume_software_inexact)
+    status.active && status.driver == BitPerfectDriver.USB_DIRECT.label &&
+        !status.dacOutputVerified && status.blocker != null -> {
+        val reason = bitPerfectBlockerText(status.blocker)
+        "${bitPerfectSubtitle(mode, status)} · $reason"
+    }
     status.dacOutputVerified || status.exclusiveOutputVerified || status.androidMixerOutputVerified ||
         status.fallbackReason != null -> bitPerfectSubtitle(mode, status)
     outputName.isNotBlank() -> "${stringResource(R.string.bit_perfect_standard_output)} · $outputName"
     else -> bitPerfectSubtitle(mode, status)
+}
+
+@Composable
+internal fun bitPerfectBlockerText(blocker: String): String = stringResource(
+    bitPerfectBlockerRes(blocker),
+)
+
+internal fun bitPerfectBlockerRes(blocker: String): Int = when (blocker) {
+    BitPerfectVerifier.BLOCKER_LOST_FRAMES -> R.string.bit_perfect_reason_lost_frames
+    BitPerfectVerifier.BLOCKER_FORMAT_CHANGED -> R.string.bit_perfect_reason_format_changed
+    BitPerfectVerifier.BLOCKER_CLOCK_UNVERIFIED -> R.string.bit_perfect_reason_clock_unverified
+    BitPerfectVerifier.BLOCKER_SOFTWARE_GAIN -> R.string.bit_perfect_reason_software_gain
+    BitPerfectVerifier.BLOCKER_UNSYNCHRONIZED -> R.string.bit_perfect_reason_unsynchronized
+    BitPerfectVerifier.BLOCKER_FEEDBACK_UNLOCKED -> R.string.bit_perfect_reason_feedback_unlocked
+    BitPerfectVerifier.BLOCKER_PAYLOAD_UNVERIFIED -> R.string.bit_perfect_reason_payload_unverified
+    else -> R.string.bit_perfect_reason_unknown
 }

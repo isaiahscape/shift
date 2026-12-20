@@ -1,0 +1,110 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "dev.usbdac",
+    "module": "usbdac",
+    "version": "0.2.6",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.3.1"
+    }
+  },
+  "variants": [
+    {
+      "name": "releaseVariantReleaseApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlinx",
+          "module": "kotlinx-coroutines-core",
+          "version": {
+            "requires": "1.11.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.0"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "usbdac-0.2.6.aar",
+          "url": "usbdac-0.2.6.aar",
+          "size": 11627737,
+          "sha512": "a937cbae9d91957900469c30903edbe0866a7b8545ba0eeeb3cf2202407728228fd6c572c7a6792b7cc7dcd914cbee610b8dbdba3875259382d8ac841d3f90d4",
+          "sha256": "2bbce2fd2053e10df6a673b798245039d3b5f4285d6eaa58a99a50fe860b8fd5",
+          "sha1": "21fa3cfb13e666171b6716eb15ec650cd304d48a",
+          "md5": "628bf36f735c8e60982b57ce2bf6afa4"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlinx",
+          "module": "kotlinx-coroutines-core",
+          "version": {
+            "requires": "1.11.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.0"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "usbdac-0.2.6.aar",
+          "url": "usbdac-0.2.6.aar",
+          "size": 11627737,
+          "sha512": "a937cbae9d91957900469c30903edbe0866a7b8545ba0eeeb3cf2202407728228fd6c572c7a6792b7cc7dcd914cbee610b8dbdba3875259382d8ac841d3f90d4",
+          "sha256": "2bbce2fd2053e10df6a673b798245039d3b5f4285d6eaa58a99a50fe860b8fd5",
+          "sha1": "21fa3cfb13e666171b6716eb15ec650cd304d48a",
+          "md5": "628bf36f735c8e60982b57ce2bf6afa4"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseSourcePublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "usbdac-0.2.6-sources.jar",
+          "url": "usbdac-0.2.6-sources.jar",
+          "size": 231710,
+          "sha512": "647496c7e20e2a5a947524f248e603a26aac4121036c6de7dc87cbee6d962b22b7a89e0222e29c9c92dcdf04bf3aac6fe9279dc9fc9ab71ee51a9fc789c21e64",
+          "sha256": "e188062718929098e858ee0beb87749f350317a6a01bd50481362f9cee994ae9",
+          "sha1": "4baed20172a852d0ce841802608aba4f2a7e391c",
+          "md5": "7b3fdfebf20117e3ee3f922a41514b52"
+        }
+      ]
+    }
+  ]
+}

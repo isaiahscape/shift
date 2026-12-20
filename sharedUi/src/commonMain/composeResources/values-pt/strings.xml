@@ -142,6 +142,7 @@
     <string name="layout_default">Predefinição</string>
     <string name="layout_vinyl">Vinil</string>
     <string name="layout_poster">Póster</string>
+    <string name="layout_stage">Palco</string>
     <string name="apply_layout">Aplicar</string>
     <string name="lyrics_style_default">Predefinição do Shift</string>
     <string name="lyrics_style_motion">Elevação e brilho</string>

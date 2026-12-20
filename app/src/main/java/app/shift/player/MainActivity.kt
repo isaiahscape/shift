@@ -77,6 +77,8 @@ import androidx.compose.material.icons.rounded.Upgrade
 import app.shift.player.data.listentogether.ServerConnectionState
 import app.shift.player.ui.expressive.ExpressiveBars
 import app.shift.player.ui.expressive.MiniPlayerControls
+import app.shift.player.ui.expressive.MiniQueueSheet
+import app.shift.player.ui.expressive.PlayerQueueSheet
 import app.shift.player.ui.haptics.Haptic
 import app.shift.player.ui.haptics.rememberHaptics
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -198,7 +200,7 @@ import app.shift.player.playback.QueueSource
 import app.shift.player.playback.cast.CastController
 import app.shift.player.data.model.QueueTier
 import app.shift.player.playback.moveQueueEntryToUser
-import app.shift.player.playback.replayFromHistory
+import app.shift.player.playback.jumpInQueue
 import app.shift.player.playback.QueueScreenUndo
 import app.shift.player.playback.removeQueueItemWithUndo
 import app.shift.player.playback.removeQueueEntriesWithUndo
@@ -223,6 +225,7 @@ import app.shift.player.ui.components.ReorderPlaylistPage
 import app.shift.player.ui.components.LongPressOrigin
 import app.shift.player.ui.components.MenuAnchor
 import app.shift.player.ui.components.menuAnchor
+import app.shift.player.ui.components.LyricsProviderMenuState
 import app.shift.player.ui.components.SongActionsMenu
 import app.shift.player.ui.expressive.ExpressiveMenuPopover
 import app.shift.player.ui.expressive.PlayerQuickActions
@@ -344,6 +347,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.snapshotFlow
+import app.shift.player.ui.components.FloatingBarAutoHide
+import app.shift.player.ui.components.drivesFloatingBar
 import app.shift.player.ui.components.TopBarProfileButton
 import app.shift.player.ui.screens.ProfileActions
 import app.shift.player.ui.screens.ProfileSheet
@@ -672,7 +677,8 @@ private fun ShiftApp(
     }
 
     SystemBarIcons(
-        dark = !darkTheme && !showNowPlaying && route != AppRoute.Replay && replayStory == null && !onboardingVisible,
+        dark = !darkTheme && !showNowPlaying && route != AppRoute.Replay && replayStory == null && !yearStoryOpen &&
+            !onboardingVisible,
     )
 
     // The top bar's icon is the quiet, always-there nudge; this is the
@@ -705,6 +711,15 @@ private fun ShiftApp(
     // and let that page join.
     LaunchedEffect(incomingJamInvite) {
         val invite = incomingJamInvite ?: return@LaunchedEffect
+        if (invite.isP2p) {
+            // Leave the P2P invite in JamInviteLink.pending so ListenTogetherScreen consumes it
+            // without adding extra locals or collectors to ShiftApp.
+            dismissPlayer()
+            replayStory = null
+            showReplayShare = false
+            navigator.reset(AppRoute.Settings, AppRoute.ListenTogether)
+            return@LaunchedEffect
+        }
         activeJamInviteCode = invite.code
         activeJamInviteServer = invite.serverUrl
         dismissPlayer()
@@ -1764,28 +1779,8 @@ private fun ShiftApp(
             // before its asynchronous reorder command has actually landed.
             onToggleShuffle = { controller?.toggleShuffle() },
             onCycleRepeat = { controller?.cycleRepeat() },
-            onJumpTo = { index ->
-                controller?.let { c ->
-                    // The session applies the jump plan to its own player (see
-                    // its seekTo override); editing the queue from here would
-                    // round-trip every item through the controller and lose
-                    // their bounded-window metadata.
-                    val historySong = player.queue.getOrNull(index)
-                        ?.takeIf { index < c.currentMediaItemIndex }
-                    if (historySong == null) {
-                        c.seekTo(index, 0L)
-                        c.play()
-                    } else {
-                        // A history row plays again at the playhead, so what was
-                        // played after it stays history rather than coming back
-                        // as upcoming. The seek is the service's fallback.
-                        scope.launch {
-                            if (!c.replayFromHistory(index, historySong)) c.seekTo(index, 0L)
-                            c.play()
-                        }
-                    }
-                }
-            },
+            // The same jump the mini player's queue makes: see [jumpInQueue].
+            onJumpTo = { index -> controller?.jumpInQueue(index, player.queue, scope) },
             onRemoveFromQueue = { index ->
                 val queueSong = player.queue.getOrNull(index)
                 val c = controller
@@ -2834,6 +2829,8 @@ private fun ShiftApp(
                     if (route != null || detail != null) return
                     if (selectedTab == TAB_SEARCH) return
                     haptics.play(Haptic.Select)
+                    // Asked for by the bar itself: it waits from here.
+                    FloatingBarAutoHide.show()
                     scrollJob?.cancel()
                     scrollJob = scrollScope.launch {
                         currentListState.scrollToTopEased()
@@ -2860,6 +2857,11 @@ private fun ShiftApp(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Isolated {
+                        // The mini player's queue: over the page and its fades,
+                        // under the bars, and across the whole window from here.
+                        // Called in this scope, which already holds all it is
+                        // given, so the app's root is no larger for it.
+                        MiniQueueSheet(player = player, controller = controller, controlsLocked = controlsLocked)
                         QueueActionNoticeHost(queueNotice)
                         ExpressiveBars(
                             tabs = tabs,
@@ -2886,8 +2888,18 @@ private fun ShiftApp(
                                 pull = playerSheetMotion.takeIf { !reducePlayerMotion },
                                 active = !showNowPlaying,
                                 autoMixArtwork = miniArtwork,
+                                // A heart is this device's Liked playlist, which holds files.
+                                onToggleLike = player.song?.takeIf { it.localUri != null }
+                                    ?.let { playing ->
+                                        {
+                                            OfflinePlaylists.toggleLike(playing)
+                                            Unit
+                                        }
+                                    },
                             ),
                             sideBySide = sideBySideChrome,
+                            // Settings and what it opens are left by going back.
+                            showTabs = !(route != null && AppRoute.Settings in navigator),
                         )
                     }
                 }
@@ -2923,6 +2935,8 @@ private fun ShiftApp(
             // once the track has gone.
             val automixOn by AppSettings.smartFadeEnabled.collectAsStateWithLifecycle()
             val cacheVersion by AudioCache.contentsChanged.collectAsStateWithLifecycle()
+            val activeLyricsSource by viewModel.lyricsSource.collectAsStateWithLifecycle()
+            val activeLyricsProviderStates by viewModel.lyricsProviderStates.collectAsStateWithLifecycle()
             val inCache by produceState(false, song.videoId, cacheVersion) {
                 value = song.localUri == null &&
                     withContext(Dispatchers.IO) { AudioCache.holds(song.videoId) }
@@ -3109,6 +3123,15 @@ private fun ShiftApp(
                 } else {
                     null
                 },
+                lyricsProvider = if (fromPlayer && !fromQueue) {
+                    LyricsProviderMenuState(
+                        currentSource = activeLyricsSource,
+                        states = activeLyricsProviderStates,
+                        onSelect = viewModel::selectLyricsProvider,
+                    )
+                } else {
+                    null
+                },
             )
         }
         // ---- Now Playing ----
@@ -3283,6 +3306,9 @@ private fun ShiftApp(
                         LocalOverscrollFactory provides rememberIosOverscrollFactory(),
                     ) {
                         nowPlaying(playerSong)
+                    }
+                    Isolated {
+                        PlayerQueueSheet(player = player, controller = controller, controlsLocked = controlsLocked)
                     }
                     ExpressiveMenuPopover(
                         item = songActions?.takeIf { songMenuOrigin == null && menuFromPlayer },
@@ -4622,7 +4648,7 @@ private fun buildBottomTabs(
 ): List<BottomTab> = listOf(
     BottomTab(homeLabel, ShiftIcons.Home),
     BottomTab(localMusicLabel, ShiftIcons.TabLibrary),
-    BottomTab(searchLabel, ShiftIcons.TabSearch),
+    BottomTab(searchLabel, ShiftIcons.TabSearch, standsOut = true),
 )
 
 @Composable
@@ -4952,11 +4978,17 @@ private fun PageDestinationSlot(
     // edge-to-edge and stay padded strictly clear of landscape cutouts/nav bars.
     val managesOwnHorizontalInsets = destination is AppDestination.Release ||
         (destination as? AppDestination.Tab)?.index == TAB_LOCAL
+    // A page arrives with the navigation bar up, for as long as the bar stays
+    // anywhere, and its scrolling is what brings the bar back: see
+    // [FloatingBarAutoHide]. Up again too whenever this page becomes the one on
+    // show: uncovered by the page or the player over it, or the app coming back.
+    LaunchedEffect(key, barsMotion) { if (barsMotion) FloatingBarAutoHide.show() }
     CompositionLocalProvider(LocalPlayingBarsMotion provides barsMotion) {
         if (destination is AppDestination.Tab) {
             Box(
                 Modifier
                     .fillMaxSize()
+                    .drivesFloatingBar()
                     .background(MaterialTheme.colorScheme.background)
                     .then(
                         if (managesOwnHorizontalInsets) Modifier
@@ -4970,6 +5002,7 @@ private fun PageDestinationSlot(
             Box(
                 Modifier
                     .fillMaxSize()
+                    .drivesFloatingBar()
                     .background(MaterialTheme.colorScheme.background)
                     .windowInsetsPadding(app.shift.player.ui.components.horizontalSafeInsets),
             ) {
@@ -4980,6 +5013,7 @@ private fun PageDestinationSlot(
             Box(
                 Modifier
                     .fillMaxSize()
+                    .drivesFloatingBar()
                     .background(MaterialTheme.colorScheme.background)
                     .then(
                         if (managesOwnHorizontalInsets) Modifier

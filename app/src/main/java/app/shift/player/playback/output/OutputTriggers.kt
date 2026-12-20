@@ -47,6 +47,9 @@ internal class OutputTriggers(
 
         /** The route alone needs applying. */
         fun reroute()
+
+        /** True when a player is actively set to play (`playWhenReady == true`). */
+        fun isPlaying(): Boolean = false
     }
 
     private val deviceCallback = object : AudioDeviceCallback() {
@@ -62,7 +65,8 @@ internal class OutputTriggers(
             // A new connection takes over; [AudioRouting.sync] drops any earlier pick.
             if (!router.syncArrivals() && foldUsbHandoff(addedDevices)) return
             BitPerfectOutput.refreshReady(context)
-            listener.request(rebuild = rebuildsFor(addedDevices))
+            val shouldRebuild = rebuildsFor(addedDevices) && listener.isPlaying()
+            listener.request(rebuild = shouldRebuild)
         }
 
         override fun onAudioDevicesRemoved(removedDevices: Array<AudioDeviceInfo>) {
@@ -87,7 +91,8 @@ internal class OutputTriggers(
                 targetsDirect = BitPerfectOutput.targetsDirectUsb,
                 modeChanged = BitPerfectOutput.currentMode != modeBefore,
             )
-            listener.request(rebuild = !unused && rebuildsFor(removedDevices))
+            val shouldRebuild = !unused && rebuildsFor(removedDevices) && listener.isPlaying()
+            listener.request(rebuild = shouldRebuild)
         }
     }
 
@@ -179,40 +184,59 @@ internal class OutputTriggers(
         UsbDirectDevices.init(context)
         BitPerfectOutput.watch(context)
         var usbAccess = BitPerfectOutput.usbAccessSignature(context)
+        var lastIdleRebuildAccess: String? = null
         UsbDirectDevices.onChanged = {
             // A DAC plugged in or out while its interface is claimed shows only here.
-            val arrived = router.syncArrivals()
-            BitPerfectOutput.refreshReady(context)
-            if (arrived) {
-                listener.forgetOutputFailures()
-                listener.request(OutputTriggerPolicy.rebuildsForSelection(AppSettings.effectiveBitPerfectMode()))
-            }
+            // Coalesce arrival, permission, and idle transitions into one decision so a
+            // single USB event never triggers back-to-back ExoPlayer rebuilds.
             scope.launch {
+                val arrived = router.syncArrivals()
                 BitPerfectOutput.refreshReady(context)
                 val access = BitPerfectOutput.usbAccessSignature(context)
                 val previous = usbAccess
                 val changed = access != previous
                 usbAccess = access
+                if (changed || access == null || BitPerfectOutput.hasActiveDirectUsb) {
+                    lastIdleRebuildAccess = null
+                }
                 val directMode = AppSettings.effectiveBitPerfectMode() == BitPerfectMode.USB_DIRECT
                 val newOrChangedDevice = changed && access != null && (
                     previous == null ||
                         previous.substringBefore(':') != access.substringBefore(':') ||
                         previous.substringAfter(':') != access.substringAfter(':')
                     )
-                if (newOrChangedDevice) {
+                if (arrived || newOrChangedDevice) {
                     listener.forgetOutputFailures()
                 }
+                val hasPermission = UsbDirectDevices.manager(context)?.let { mgr ->
+                    UsbDirectDevices.audioDevice(mgr)?.let(mgr::hasPermission) == true
+                } == true
                 val permittedDacIdle = directMode &&
                     BitPerfectOutput.targetsDirectUsb &&
                     !BitPerfectOutput.systemOutputOnly &&
                     !BitPerfectOutput.hasActiveDirectUsb && !BitPerfectOutput.status.value.active &&
-                    UsbDirectDevices.manager(context)?.let { mgr ->
-                        UsbDirectDevices.audioDevice(mgr)?.let(mgr::hasPermission) == true
-                    } == true
-                if (directMode) {
+                    hasPermission
+                if (directMode && !hasPermission) {
                     UsbDirectDevices.schedulePermissionRequest(context)
-                    // A grant, re-attach, or permitted DAC while on normal output moves onto Direct USB at once.
-                    if (changed || permittedDacIdle) listener.request(rebuild = true)
+                }
+                // Only rebuild ExoPlayer when playback is actually active; while idle,
+                // BitPerfectRoutingSink checks USB access fresh when the user presses Play.
+                val playing = listener.isPlaying()
+                val idleNeedsRebuild = permittedDacIdle && access != null && access != lastIdleRebuildAccess
+                val shouldRebuild = when {
+                    !playing -> false
+                    directMode && (changed || idleNeedsRebuild) -> {
+                        if (idleNeedsRebuild) lastIdleRebuildAccess = access
+                        true
+                    }
+                    arrived && !BitPerfectOutput.hasActiveDirectUsb ->
+                        OutputTriggerPolicy.rebuildsForSelection(AppSettings.effectiveBitPerfectMode())
+                    else -> false
+                }
+                if (shouldRebuild) {
+                    listener.request(rebuild = true)
+                } else if (arrived || changed) {
+                    listener.reroute()
                 }
             }
         }
@@ -263,6 +287,9 @@ internal class OutputTriggers(
                     listener.request(rebuild = true)
                 }
             }
+        }
+        scope.launch {
+            AppSettings.usbIgnoreAudioFocus.drop(1).collect { listener.reroute() }
         }
     }
 

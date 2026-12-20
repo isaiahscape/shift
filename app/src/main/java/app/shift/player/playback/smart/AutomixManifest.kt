@@ -1,11 +1,11 @@
 package app.shift.player.playback.smart
 
+import app.shift.player.data.addon.AddonPart
+import app.shift.player.data.addon.unpackVerifiedAddonZip
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
-import java.security.MessageDigest
 import java.util.Properties
-import java.util.zip.ZipInputStream
 
 /** What the Automix add-on for one phone type has to contain, from `assets/automix.properties`. */
 internal class AutomixManifest(
@@ -56,34 +56,13 @@ internal class AutomixManifest(
  * [proceed] is asked as it goes and stops it by answering false.
  */
 internal fun unpackAutomix(source: InputStream, manifest: AutomixManifest, into: File, proceed: () -> Boolean) {
-    val wanted = manifest.files.associateBy { it.name }
-    val done = HashSet<String>()
-    val buffer = ByteArray(64 * 1024)
-    ZipInputStream(source).use { zip ->
-        while (true) {
-            val entry = zip.nextEntry ?: break
-            // Looked up, never used as a path: a name with folders in it matches nothing.
-            val part = wanted[entry.name] ?: continue
-            if (!done.add(part.name)) throw IOException("${part.name} is in the add-on twice")
-            val digest = MessageDigest.getInstance("SHA-256")
-            var written = 0L
-            File(into, part.name).outputStream().use { output ->
-                while (true) {
-                    if (!proceed()) throw AutomixCancelled()
-                    val read = zip.read(buffer)
-                    if (read < 0) break
-                    written += read
-                    if (written > part.bytes) throw IOException("${part.name} is larger than it should be")
-                    output.write(buffer, 0, read)
-                    digest.update(buffer, 0, read)
-                }
-            }
-            val actual = digest.digest().joinToString("") { "%02x".format(java.util.Locale.ROOT, it) }
-            if (written != part.bytes || actual != part.sha256) throw IOException("${part.name} is not the expected file")
-        }
-    }
-    val missing = wanted.keys - done
-    if (missing.isNotEmpty()) throw IOException("The add-on is missing $missing")
+    unpackVerifiedAddonZip(
+        source = source,
+        parts = manifest.files.map { AddonPart(it.name, it.bytes, it.sha256) },
+        into = into,
+        proceed = proceed,
+        cancelled = { AutomixCancelled() },
+    )
 }
 
 internal class AutomixCancelled : IOException("Cancelled")

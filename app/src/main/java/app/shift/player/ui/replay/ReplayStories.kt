@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -217,69 +218,62 @@ fun ReplayStories(
     // one — see [storyHue].
     val palette = rememberArtworkColors(artwork).rotated(storyHue(page))
 
-    // The system bars are kept outside the frame rather than padded for inside
-    // it: the card is a fixed canvas and its own margins are part of the
-    // design, so an inset applied within would move the headline on one phone
-    // and not another. Fitting the whole card into the safe area instead leaves
-    // it identical everywhere and puts the letterboxing where the bars are.
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(Color.Black)
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .windowInsetsPadding(app.shift.player.ui.components.horizontalSafeInsets),
-        contentAlignment = Alignment.Center,
-    ) {
-        StoryFrame {
-            Stage(
-                pages = pages,
-                pagerState = pagerState,
-                summary = summary,
-                current = current,
-                progress = progress,
-                onHold = { held = it },
-                onStep = ::step,
-                onClose = onClose,
-                onShare = onShare,
-                palette = palette,
-                artwork = artwork,
-                page = page,
+    Stage(
+        pages = pages,
+        pagerState = pagerState,
+        summary = summary,
+        current = current,
+        progress = progress,
+        onHold = { held = it },
+        onStep = ::step,
+        onClose = onClose,
+        onShare = onShare,
+        palette = palette,
+        artwork = artwork,
+        page = page,
+    )
+}
+
+/**
+ * A story fills the window.
+ *
+ * Its [backdrop] runs to every edge, under the system bars, so there is no
+ * band of black around the card on a phone taller than the card was drawn for.
+ * The card itself, [content], keeps clear of the bars and the cutout. Upright
+ * on a phone it has all of that room: its rows are fixed sizes with weighted
+ * gaps between them, and the extra height goes to the gaps. On a window wider
+ * than 9:16, a tablet or a phone on its side, it keeps to a 9:16 column in the
+ * middle, where filling the width would flatten the type into a strip.
+ *
+ * [modifier] carries the story's gestures, which are the whole window's: a tap
+ * on the right of the screen moves on, wherever the card's own edge falls.
+ */
+@Composable
+internal fun StoryFrame(
+    modifier: Modifier = Modifier,
+    backdrop: @Composable BoxScope.() -> Unit,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    Box(modifier.fillMaxSize().background(Color(0xFF17171A))) {
+        backdrop()
+        BoxWithConstraints(
+            Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .windowInsetsPadding(app.shift.player.ui.components.horizontalSafeInsets),
+            contentAlignment = Alignment.Center,
+        ) {
+            val wide = maxWidth / maxHeight > STORY_ASPECT
+            Box(
+                modifier = if (wide) Modifier.fillMaxHeight().aspectRatio(STORY_ASPECT) else Modifier.fillMaxSize(),
+                content = content,
             )
         }
     }
 }
 
-/**
- * Holds a story to 9:16 whatever shape the screen is.
- *
- * A story is a fixed canvas, not a responsive layout: the type sizes, the
- * collage offsets and the room the headline is allowed are all set against one
- * set of proportions, and a 20:9 phone stretches that into a column with a hole
- * in the middle while a tablet flattens it. It is also the shape the shared
- * image comes out as, so a card the user sends looks like the card they were
- * looking at when they tapped share.
- *
- * Fitted rather than filled — whichever of width and height runs out first is
- * the one that sets the size, and the rest is black. Letterboxing is the honest
- * failure here: cropping would take the headline or the share button off the
- * edge of the screen on the exact devices most likely to be running this.
- */
-@Composable
-internal fun StoryFrame(content: @Composable () -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        val fitsByWidth = maxWidth / maxHeight < STORY_ASPECT
-        Box(
-            Modifier
-                .then(if (fitsByWidth) Modifier.fillMaxWidth() else Modifier.fillMaxHeight())
-                .aspectRatio(STORY_ASPECT),
-        ) {
-            content()
-        }
-    }
-}
-
-/** The story card itself, inside whatever box [StoryFrame] gave it. */
+/** The story: its backdrop and its gestures across the window, its cards and chrome inside [StoryFrame]. */
 @Composable
 private fun Stage(
     pages: List<ReplayStoryPage>,
@@ -297,10 +291,8 @@ private fun Stage(
 ) {
     val latestStep by rememberUpdatedState(onStep)
     val latestHold by rememberUpdatedState(onHold)
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(Color(0xFF17171A))
+    StoryFrame(
+        modifier = Modifier
             .pointerInput(Unit) {
                 detectTapGestures(
                     onPress = {
@@ -324,32 +316,33 @@ private fun Stage(
                     onTap = { offset -> latestStep(offset.x >= size.width * BACK_ZONE) },
                 )
             },
-    ) {
-        // The soft colour behind everything, drawn from whatever the card is
-        // about and rotated per card — so no two backdrops in the run are the
-        // same colour. Keyed on the page as well as the artwork, or a card
-        // sharing a cover with the one before it would not crossfade at all.
-        MeshGradientBackground(palette = palette, trackKey = page.name, animated = false)
-        // Enough ink for white type, weighted to the top where the headline sits
-        // and to the foot where the controls do.
-        //
-        // Lighter than it looks like it should be, because the mesh carries a
-        // vertical scrim of its own and the two stack: at the weights this
-        // started on, the lower half of every card came out near black and the
-        // backdrop read as a glow at the top rather than as a colour the card
-        // was painted in.
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        0.0f to Color.Black.copy(alpha = 0.45f),
-                        0.35f to Color.Black.copy(alpha = 0.10f),
-                        1.0f to Color.Black.copy(alpha = 0.34f),
+        backdrop = {
+            // The soft colour behind everything, drawn from whatever the card is
+            // about and rotated per card — so no two backdrops in the run are the
+            // same colour. Keyed on the page as well as the artwork, or a card
+            // sharing a cover with the one before it would not crossfade at all.
+            MeshGradientBackground(palette = palette, trackKey = page.name, animated = false)
+            // Enough ink for white type, weighted to the top where the headline sits
+            // and to the foot where the controls do.
+            //
+            // Lighter than it looks like it should be, because the mesh carries a
+            // vertical scrim of its own and the two stack: at the weights this
+            // started on, the lower half of every card came out near black and the
+            // backdrop read as a glow at the top rather than as a colour the card
+            // was painted in.
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0.0f to Color.Black.copy(alpha = 0.45f),
+                            0.35f to Color.Black.copy(alpha = 0.10f),
+                            1.0f to Color.Black.copy(alpha = 0.34f),
+                        ),
                     ),
-                ),
-        )
-
+            )
+        },
+    ) {
         HorizontalPager(
             state = pagerState,
             modifier = Modifier.fillMaxSize(),
@@ -932,8 +925,8 @@ internal val CHROME_HEIGHT = 96.dp
 private const val STORY_ROWS = 5
 
 /**
- * The shape of a story card, everywhere. See [StoryFrame] for why it is fixed
- * rather than following the screen.
+ * The widest a story card is let get for its height: past it, on a tablet or a
+ * phone on its side, the card is a column of this shape. See [StoryFrame].
  */
 private const val STORY_ASPECT = 9f / 16f
 

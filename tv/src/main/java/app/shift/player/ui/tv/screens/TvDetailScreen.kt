@@ -37,6 +37,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.res.stringResource
+import app.shift.player.R
+import app.shift.player.ui.applemusic.AppleMusicPageInfo
+import app.shift.player.ui.applemusic.rememberAppleMusicInfo
 import androidx.media3.session.MediaController
 import app.shift.player.data.LocalGroups
 import app.shift.player.data.model.BrowseType
@@ -142,13 +148,23 @@ private fun TvReleaseContent(
     val songsState = page?.songs
     val songs = (songsState as? UiState.Success)?.data.orEmpty()
     val numbered = type == BrowseType.ALBUM
+    // What Apple Music says about this artist or album; nothing while off or unknown.
+    val appleInfo = page?.let {
+        rememberAppleMusicInfo(
+            page = it,
+            songs = songs,
+            nameSettled = songsState !is UiState.Loading,
+            artistPage = type == BrowseType.ARTIST || LocalGroups.isArtist(it.browseId),
+        )
+    } ?: AppleMusicPageInfo.NONE
+    val shownArtwork = artworkUrl ?: appleInfo.albumCover ?: appleInfo.artistImage
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     TvChromeScrollEffect(listState)
 
     // The cover's colour, washed down from the top of the page.
     val tint = animateColorAsState(
-        targetValue = rememberDominantCardColor(artworkUrl, Color.Transparent),
+        targetValue = rememberDominantCardColor(shownArtwork, Color.Transparent),
         animationSpec = tween(500),
         label = "releaseTint",
     )
@@ -172,7 +188,7 @@ private fun TvReleaseContent(
                 TvReleaseHeader(
                     title = title,
                     subtitle = subtitle,
-                    artworkUrl = artworkUrl,
+                    artworkUrl = shownArtwork,
                     summary = songs.summary(),
                     canPlay = songs.isNotEmpty(),
                     onPlay = { onPlay(songs.playableOrAll(), 0) },
@@ -227,7 +243,57 @@ private fun TvReleaseContent(
                     }
                 }
             }
+
+            val about = appleInfo.artist?.info?.bio ?: appleInfo.album?.notes
+            if (about != null) {
+                item(key = "am-about") { TvAppleAbout(about) }
+            }
         }
+    }
+}
+
+/**
+ * Apple Music's biography or album notes under the tracks: a focusable card so
+ * the remote can reach it, four lines until it is clicked open.
+ */
+@Composable
+private fun TvAppleAbout(text: String) {
+    var expanded by remember(text) { mutableStateOf(false) }
+    var focused by remember { mutableStateOf(false) }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = TvDimensions.SafeMarginHorizontal)
+            .padding(top = 28.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.apple_music_about),
+            style = TvType.Body.copy(fontSize = 20.sp, fontWeight = FontWeight.W700),
+            color = TvGlass.TextPrimary,
+        )
+        Spacer(Modifier.height(10.dp))
+        Text(
+            text = text,
+            style = TvType.Callout,
+            color = TvGlass.TextSecondary,
+            maxLines = if (expanded) Int.MAX_VALUE else 4,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    if (focused) TvGlass.Hairline else Color.Transparent,
+                    RoundedCornerShape(12.dp),
+                )
+                .onFocusChanged { focused = it.isFocused }
+                .clickable { expanded = !expanded }
+                .padding(12.dp),
+        )
+        Text(
+            text = stringResource(R.string.apple_music_source),
+            style = TvType.Callout,
+            color = TvGlass.TextSecondary,
+            modifier = Modifier.padding(top = 8.dp, start = 12.dp),
+        )
     }
 }
 

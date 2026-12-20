@@ -50,6 +50,8 @@ data class PartyMember(
     val connected: Boolean = false,
     val joinedAtMs: Long = 0,
     val lastSeenMs: Long = 0,
+    /** Optional iroh P2P endpoint ID for direct peer migration; null on Go relay servers. */
+    val irohEndpointId: String? = null,
 )
 
 /**
@@ -95,6 +97,10 @@ data class PartyPlayback(
     val startedByName: String? = null,
     /** Party-wide setting so a connected listener can refill AutoPlay on host loss. */
     val autoplayEnabled: Boolean = false,
+    /** P2P audio streaming mode (`fallback` or `host`); null on older servers. */
+    val streamMode: String? = null,
+    /** True when the current P2P host is offering live `shift-audio/1` audio streaming. */
+    val hostAudioAvailable: Boolean = false,
     val updatedAtMs: Long = 0,
 )
 

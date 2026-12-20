@@ -385,6 +385,19 @@ private fun PlayerMeshBackdrop(
 
 /** The legacy theme's backdrop, in a scope of its own for the same reason. */
 @Composable
+private fun AmoledBackdropGate(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val amoled by PlayerSettings.playerAmoledBlack.collectAsStateWithLifecycle()
+    Box(
+        modifier = if (amoled) modifier.background(Color.Black) else modifier,
+    ) {
+        if (!amoled) content()
+    }
+}
+
+@Composable
 private fun LegacyMeshBackdrop(
     imageUrl: String?,
     trackKey: String,
@@ -419,7 +432,7 @@ private fun Modifier.recordBackdrop(layer: GraphicsLayer): Modifier = drawWithCo
 }
 
 /** The player's side margin. Scrollable panels reach back across it. */
-internal val PLAYER_GUTTER = 30.dp
+internal val PLAYER_GUTTER = 24.dp
 /**
  * How wide the player's content is ever allowed to get. A sleeve and a volume
  * slider stretched right across a tablet aren't a bigger player, just a coarser
@@ -1128,7 +1141,9 @@ private fun rememberNowPlayingPrefs(args: NowPlayingArgs): NowPlayingPrefs {
         hideStatusBar = hideStatusBar,
         syncedLyricsEnabled = syncedLyricsEnabled,
         hideLyricsPreview = hideLyricsPreview,
-        lyricsOffsetMs = perSongOffsets[args.song.videoId] ?: 0,
+        lyricsOffsetMs = PlayerSettings.lyricsOffsetMs.collectAsStateWithLifecycle().value +
+            (perSongOffsets[args.song.videoId] ?: 0) +
+            PlayerPlatform.host.audioRouteLatencyMs.collectAsStateWithLifecycle().value,
         lyricsStyle = lyricsStyle,
         reduceAnimation = reduceAnimation,
         hideVolumeBar = args.previewHideVolume ?: savedHideVolumeBar,
@@ -1765,7 +1780,7 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
         if (layoutPreview) return@LaunchedEffect
         // Let the current track's transition animation finish before using CPU for neighbor prewarm.
         delay(350L)
-        val needFullBlur = layout == NowPlayingLayout.DEFAULT
+        val needFullBlur = layout == NowPlayingLayout.DEFAULT || layout == NowPlayingLayout.STAGE
         if (prewarmNextRawUrl != null) {
             prewarmTrackBackdrop(prewarmContext, prewarmNextRawUrl, artPx, includeFullBlur = needFullBlur)
         }
@@ -2054,7 +2069,7 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
         seed = blurSeed,
         currentSelectionOnly = ambient.direct != null,
         prepare = playerTheme == PlayerTheme.SIMPLE || landscape || tabletArtworkBackdrop ||
-            lyricsOpen || queueOpen || playerPrewarmStage >= 1,
+            lyricsOpen || queueOpen || playerPrewarmStage >= 1 || layout == NowPlayingLayout.STAGE,
     )
     val blurMix = ambient.mixFor(blurSeed != null)
     val heldBlurAvailable = remember(blurMix) {
@@ -2204,6 +2219,7 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                 status = lyricsTranslation.status,
                 onStatusClick = { showLyricsProviders = true },
                 picking = lyricPicker.picking,
+                controlsOpen = lyricsControlsOpen,
                 pickBar = {
                     LyricsPickBar(
                         shareEnabled = lyricPicker.picks.isNotEmpty() &&
@@ -2217,16 +2233,22 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                     RomanizationToggleButton(
                         state = lyricsTranslation.romanizationState,
                         showingRomanization = lyricsTranslation.showingRomanization,
-                        enabled = !lyrics.isNullOrEmpty(),
-                        onClick = lyricsTranslation.toggleRomanization,
+                        enabled = lyricsControlsOpen && !lyrics.isNullOrEmpty(),
+                        onClick = {
+                            lyricsControlsOpen = true
+                            lyricsTranslation.toggleRomanization()
+                        },
                     )
                 },
                 translationToggle = {
                     TranslationToggleButton(
                         state = lyricsTranslation.translationState,
                         showingTranslation = lyricsTranslation.showingTranslation,
-                        enabled = !lyrics.isNullOrEmpty(),
-                        onClick = lyricsTranslation.toggleTranslation,
+                        enabled = lyricsControlsOpen && !lyrics.isNullOrEmpty(),
+                        onClick = {
+                            lyricsControlsOpen = true
+                            lyricsTranslation.toggleTranslation()
+                        },
                     )
                 },
             ) { panelModifier ->
@@ -2244,9 +2266,9 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                         isPlaying = isPlaying && position.advancing,
                         active = active,
                         onSeekToLine = seekToLyric,
-                        controlsOpen = if (alternateLayout && !sideways) lyricsControlsOpen else true,
-                        onRevealControls = { if (alternateLayout && !sideways) lyricsControlsOpen = true },
-                        onHideControls = { if (alternateLayout && !sideways) lyricsControlsOpen = false },
+                        controlsOpen = lyricsControlsOpen,
+                        onRevealControls = { lyricsControlsOpen = true },
+                        onHideControls = { lyricsControlsOpen = false },
                         translationProgress = particleProgress,
                         canPick = lyricsShareEnabled,
                         picking = lyricPicker.picking,
@@ -2421,6 +2443,35 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                             )
                         }
                     },
+                    stageData = if (layout == NowPlayingLayout.STAGE) {
+                        StageNowPlayingData(
+                            shuffleEnabled = shuffleEnabled,
+                            repeatMode = repeatMode,
+                            onToggleShuffle = onToggleShuffle,
+                            onCycleRepeat = onCycleRepeat,
+                            onOpenOutput = openAudioOutput,
+                            onOpenFullLyrics = openLyrics,
+                            onSeekMs = { target -> if (durationMs > 0L && !controlsLocked) onSeek(target) },
+                            volumeLevel = { volume.level.value },
+                            onVolumeChange = onVolumeChange,
+                            onVolumeChangeFinished = onVolumeChangeFinished,
+                            showVolumeBar = !hideVolumeBar,
+                            lyricsLines = lyricsTranslation.displayedLyrics,
+                            lyricsSubLines = lyricsTranslation.subLines,
+                            lyricsPlayhead = lyricsPlayhead,
+                            lyricsAdvancing = isPlaying && position.advancing,
+                            lyricsUnavailable = lyricsUnavailable,
+                            lyricsLoadingText = lyricsLoadingText,
+                            showingTranslation = lyricsTranslation.showingTranslation,
+                            translationLoading = lyricsTranslation.translationState is LyricsTranslationUiState.Loading,
+                            onToggleTranslation = lyricsTranslation.toggleTranslation.takeIf {
+                                lyricsTranslation.displayedLyrics.isNotEmpty()
+                            },
+                            diffuseBackdrop = { fullArtworkBlurContent(Modifier.fillMaxSize()) },
+                        )
+                    } else {
+                        null
+                    },
                 )
             }
         } else if (landscape) {
@@ -2489,15 +2540,17 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                     background = { backgroundModifier ->
                         // The whole screen is the sheets' frost source: there is
                         // no full-bleed banner here to be it instead.
-                        fullArtworkBlurContent(
-                            backgroundModifier
-                                .recordBackdrop(backdropLayer)
-                                .then(
-                                    if (frostOff) Modifier else Modifier
-                                        .hazeSource(playerHaze)
-                                        .hazeSource(queueHaze, zIndex = -1f),
-                                ),
-                        )
+                        AmoledBackdropGate(backgroundModifier) {
+                            fullArtworkBlurContent(
+                                backgroundModifier
+                                    .recordBackdrop(backdropLayer)
+                                    .then(
+                                        if (frostOff) Modifier else Modifier
+                                            .hazeSource(playerHaze)
+                                            .hazeSource(queueHaze, zIndex = -1f),
+                                    ),
+                            )
+                        }
                         LyricsBackdrop(visible = lyricsOpen && !layoutPreview, reduceAnimation = reduceAnimation, still = null)
                     },
                     artwork = { artworkModifier ->
@@ -2505,6 +2558,7 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                             art = art,
                             autoMixFrames = autoMixFrames,
                             artLoaded = coverLoaded(),
+                            motionSong = song,
                             sleeveShape = landscapeArtShape,
                             // Let go of on the way to the mini player, whose
                             // cover sits flat in its bar.
@@ -2693,7 +2747,7 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                     animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
                     label = "fullArtworkBackdropCrossfade",
                 )
-                Box(
+                AmoledBackdropGate(
                     Modifier
                         .fillMaxSize()
                         .recordBackdrop(backdropLayer)
@@ -3160,7 +3214,7 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                         // it docks.
                         fun sleeveShown(): Float = bannerShown() * dockT()
                         fun sleeveCorner(): Dp {
-                            val corner = 8.dp * (1f - sleeveShown())
+                            val corner = 12.dp * (1f - sleeveShown())
                             val t = dockT()
                             return if (dock == null || t >= 1f) corner else lerp(dock.miniArtCorner(), corner, t)
                         }
@@ -3355,6 +3409,8 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                                 art = art,
                                 frames = autoMixFrames,
                                 alignment = if (heroMode) Alignment.TopCenter else Alignment.Center,
+                                motionSong = song,
+                                motionTall = heroMode,
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .onSizeChanged { defaultCoverSwipe.artworkWidthPx = it.width.toFloat() }
@@ -3710,7 +3766,10 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                                         state = lyricsTranslation.romanizationState,
                                         showingRomanization = lyricsTranslation.showingRomanization,
                                         enabled = translateShown && !lyrics.isNullOrEmpty(),
-                                        onClick = lyricsTranslation.toggleRomanization,
+                                        onClick = {
+                                            lyricsControlsOpen = true
+                                            lyricsTranslation.toggleRomanization()
+                                        },
                                     )
                                 }
                                 Box(
@@ -3724,7 +3783,10 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                                         // Not tappable on the way out: a disc at 20%
                                         // opacity is on its way to gone, not a target.
                                         enabled = translateShown && !lyrics.isNullOrEmpty(),
-                                        onClick = lyricsTranslation.toggleTranslation,
+                                        onClick = {
+                                            lyricsControlsOpen = true
+                                            lyricsTranslation.toggleTranslation()
+                                        },
                                     )
                                 }
                             }
@@ -3900,16 +3962,6 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                             text = "\u00A0",
                             style = MaterialTheme.typography.titleMedium,
                             maxLines = 1,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .offset(y = 6.dp)
-                                .padding(vertical = 4.dp),
-                        )
-                    }
-                    if (lyricsOpen) {
-                        LyricsStatusWithChange(
-                            status = lyricsTranslation.status,
-                            onStatusClick = { showLyricsProviders = true },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .offset(y = 6.dp)

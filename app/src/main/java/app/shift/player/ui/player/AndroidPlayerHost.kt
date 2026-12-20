@@ -23,6 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -36,6 +37,7 @@ import app.shift.player.data.listentogether.ListenTogether
 import app.shift.player.data.lyrics.LyricLine
 import app.shift.player.data.lyrics.LyricsTranslation
 import app.shift.player.data.model.Song
+import app.shift.player.ui.applemusic.SongMotionArt
 import app.shift.player.data.settings.AppSettings
 import app.shift.player.data.settings.NowPlayingLayout
 import app.shift.player.data.settings.LastPlayerScreen
@@ -48,6 +50,7 @@ import app.shift.player.playback.cast.CastController
 import app.shift.player.ui.components.backdrop.backdrops.SnapshotBackdrop
 import app.shift.player.ui.components.backdrop.backdrops.rememberSnapshotBackdrop
 import app.shift.player.ui.components.backdrop.backdrops.snapshotBackdropSource
+import app.shift.player.ui.components.PlayerQueueBridge
 import app.shift.player.ui.components.menuBackdropFrost
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.CoroutineScope
@@ -125,7 +128,16 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
             NowPlayingLayout.DEFAULT -> AppSettings.hideVolumeBar
             NowPlayingLayout.VINYL -> AppSettings.hideVinylVolumeBar
             NowPlayingLayout.POSTER -> AppSettings.hidePosterVolumeBar
+            NowPlayingLayout.STAGE -> AppSettings.hideStageVolumeBar
         }
+        override fun showAudioInfoFor(layout: NowPlayingLayout) = when (layout) {
+            NowPlayingLayout.DEFAULT -> AppSettings.showDefaultAudioInfo
+            NowPlayingLayout.VINYL -> AppSettings.showVinylAudioInfo
+            NowPlayingLayout.POSTER -> AppSettings.showPosterAudioInfo
+            NowPlayingLayout.STAGE -> AppSettings.showStageAudioInfo
+        }
+        override val playerAmoledBlack get() = AppSettings.playerAmoledBlack
+        override val stageDiffuseBackground get() = AppSettings.stageDiffuseBackground
         override val hideStatusBar get() = AppSettings.hideStatusBarInPlayer
         override val lastPlayerScreen get() = AppSettings.lastPlayerScreen
         override val lyricsStyle get() = AppSettings.lyricsStyle
@@ -136,6 +148,7 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override val playerTheme get() = AppSettings.playerTheme
         override val lyricsBlur get() = AppSettings.lyricsBlur
         override val lyricsOffsetMs get() = AppSettings.lyricsOffsetMs
+        override val winDiffuseLyrics get() = AppSettings.winDiffuseLyrics
         override val perSongLyricsOffsets get() = AppSettings.perSongLyricsOffsets
         override val lyricsSourceOrder get() = AppSettings.lyricsSourceOrder
         override val reduceAnimation get() = AppSettings.reduceAnimation
@@ -263,6 +276,22 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
             LyricsTranslation.RomanizationResult.Unavailable -> LyricsRomanizationResult.Unavailable
         }
 
+    override fun openPlayerQueue(): Boolean = PlayerQueueBridge.open()
+
+    override fun closePlayerQueue() = PlayerQueueBridge.close()
+
+    override fun dismissPlayer() = PlayerQueueBridge.dismissPlayer()
+
+    @Composable
+    override fun StageMotionWrap(content: @Composable () -> Unit) = PlayerQueueBridge.WrapWithAppMotion(content)
+
+    override val audioRouteLatencyMs: StateFlow<Int> by lazy {
+        AudioOutputStatus.current
+            .map { snap -> estimateAudioRouteLatencyMs(snap) }
+            .distinctUntilChanged()
+            .stateIn(scope, SharingStarted.Eagerly, 0)
+    }
+
     override fun showMessage(message: String) {
         main.post { Toast.makeText(app, message, Toast.LENGTH_SHORT).show() }
     }
@@ -309,6 +338,10 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
 
     @Composable
     override fun FluidBackdrop(modifier: Modifier) = DiffuseBackdrop(modifier)
+
+    @Composable
+    override fun CoverMotion(song: Song?, tall: Boolean, alignment: Alignment, modifier: Modifier) =
+        SongMotionArt(song, tall, alignment, modifier)
 
     @Composable
     override fun CastDialog(hazeState: HazeState, onDismiss: () -> Unit) =
@@ -487,3 +520,19 @@ private class BackdropPlayerFrost(private val backdrop: SnapshotBackdrop) : Play
 
     override fun Modifier.frostPanel(shape: Shape, fill: Color): Modifier = menuBackdropFrost(backdrop, shape, fill)
 }
+
+/**
+ * Safe output-route latency estimate (ms) so Bluetooth A2DP, HDMI, and buffered
+ * USB DAC paths stay visually aligned with synced lyrics without touching audio timing.
+ */
+private fun estimateAudioRouteLatencyMs(snapshot: AudioOutputStatus.Snapshot): Int =
+    when (snapshot.routeKind) {
+        AudioRouting.Kind.BLUETOOTH -> 180
+        AudioRouting.Kind.HDMI -> 80
+        AudioRouting.Kind.USB -> {
+            val frames = snapshot.bufferSize ?: return 40
+            val rate = snapshot.actualSampleRateHz?.takeIf { it > 0 } ?: 48_000
+            ((frames.toLong() * 1_000L) / rate).toInt().coerceIn(0, 160)
+        }
+        else -> 0
+    }

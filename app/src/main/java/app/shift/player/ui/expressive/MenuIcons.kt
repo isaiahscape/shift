@@ -41,6 +41,7 @@ import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.VisibilityOff
+import app.shift.player.ui.icons.ShiftIcons
 
 /** One set of rounded Material glyphs for every menu, so the same action looks the same in each. */
 internal object MenuIcons {
@@ -85,4 +86,5 @@ internal object MenuIcons {
     val ExcludeFolder get() = Icons.Rounded.FolderOff
     val Check get() = Icons.Rounded.Check
     val Close get() = Icons.Rounded.Close
+    val Lyrics get() = ShiftIcons.LyricsQuote
 }

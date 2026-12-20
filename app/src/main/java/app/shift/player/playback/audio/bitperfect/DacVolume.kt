@@ -62,18 +62,19 @@ internal object DacVolume {
         _level.value = value?.takeIf { it.available }?.let(::fractionOf)
     }
 
-    /** Sets the DAC to [fraction] of its travel. */
+    /** Sets the DAC to [fraction] of its travel. Pass [persist] = false for automated ramps. */
     @Synchronized
-    fun set(fraction: Float) {
+    fun set(fraction: Float, persist: Boolean = true) {
         val target = fraction.coerceIn(0f, 1f)
+        if (persist) BitPerfectOutput.onManualVolumeChange(target)
         if (_softwareLevel.value != null) {
-            BitPerfectOutput.setSoftwareVolume(target)
+            BitPerfectOutput.setSoftwareVolume(target, persist = persist)
             onSoftwareLevel(target)
             return
         }
         val volume = snapshot?.takeIf { it.available } ?: return
         _level.value = target
-        BitPerfectOutput.setHardwareVolume(dbOf(volume, target))
+        BitPerfectOutput.setHardwareVolume(dbOf(volume, target), persist = persist)
     }
 
     /**

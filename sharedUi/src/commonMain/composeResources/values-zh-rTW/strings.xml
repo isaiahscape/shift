@@ -142,6 +142,7 @@
     <string name="layout_default">預設</string>
     <string name="layout_vinyl">黑膠</string>
     <string name="layout_poster">海報</string>
+    <string name="layout_stage">舞台</string>
     <string name="apply_layout">套用</string>
     <string name="lyrics_style_default">Shift 預設</string>
     <string name="lyrics_style_motion">上浮與亮光</string>

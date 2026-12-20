@@ -1,6 +1,7 @@
 package app.shift.player.ui.player
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import app.shift.player.data.listentogether.PartyMember
@@ -11,6 +12,7 @@ import app.shift.player.data.settings.LastPlayerScreen
 import app.shift.player.data.settings.NowPlayingLayout
 import app.shift.player.data.settings.LyricsStyle
 import app.shift.player.data.settings.VinylAppearance
+import app.shift.player.data.settings.WinDiffuseLyricsConfig
 import app.shift.player.data.settings.PlayerTheme
 import app.shift.player.data.settings.SmartAnalysis
 import app.shift.player.data.settings.MixBlend
@@ -164,6 +166,14 @@ interface PlayerHost {
     fun FluidBackdrop(modifier: Modifier) = Unit
 
     /**
+     * An animated cover for [song]'s album, drawn over its still cover where
+     * this platform has one; nothing otherwise, or until its first frame.
+     * [tall] asks for the portrait variant, for the full-bleed banner.
+     */
+    @Composable
+    fun CoverMotion(song: Song?, tall: Boolean, alignment: Alignment, modifier: Modifier) = Unit
+
+    /**
      * Whether lines can be put on a share card here. False hides the pick mode
      * altogether rather than offering a mode with nowhere to put its result.
      */
@@ -175,6 +185,22 @@ interface PlayerHost {
      */
     @Composable
     fun LyricsShareSheet(hazeState: HazeState, request: LyricsShareRequest, onDismiss: () -> Unit) = Unit
+
+    /** Opens the shared pop-up queue sheet over the expanded player, where the host provides one. */
+    fun openPlayerQueue(): Boolean = false
+
+    /** Dismisses any open pop-up queue sheet that sits over the expanded player. */
+    fun closePlayerQueue() = Unit
+
+    /** Collapses the expanded player through the host's normal close curve. */
+    fun dismissPlayer() = Unit
+
+    /** Applies the host app's live motion scheme inside skins that opt into it. */
+    @Composable
+    fun StageMotionWrap(content: @Composable () -> Unit) = content()
+
+    /** Estimated output latency (Bluetooth / USB DAC / speaker) in ms for lyric sync. */
+    val audioRouteLatencyMs: StateFlow<Int> get() = DefaultZero
 }
 
 private val NoCast = MutableStateFlow(CastUi())
@@ -223,6 +249,9 @@ interface PlayerSettingsSource {
     val showQueueHistory: StateFlow<Boolean>
     val hideVolumeBar: StateFlow<Boolean>
     fun hideVolumeBarFor(layout: NowPlayingLayout): StateFlow<Boolean> = hideVolumeBar
+    fun showAudioInfoFor(layout: NowPlayingLayout): StateFlow<Boolean> = DefaultFalse
+    val playerAmoledBlack: StateFlow<Boolean> get() = DefaultFalse
+    val stageDiffuseBackground: StateFlow<Boolean> get() = DefaultFalse
     /** Hide the device status bar while the player is up. Always false where there is none. */
     val hideStatusBar: StateFlow<Boolean>
     val lastPlayerScreen: StateFlow<LastPlayerScreen>
@@ -235,6 +264,7 @@ interface PlayerSettingsSource {
     val lyricsBlur: StateFlow<Boolean>
     val lyricsOffsetMs: StateFlow<Int>
     val perSongLyricsOffsets: StateFlow<Map<String, Int>> get() = DefaultPerSongLyricsOffsets
+    val winDiffuseLyrics: StateFlow<WinDiffuseLyricsConfig> get() = DefaultWinDiffuseLyrics
     val lyricsSourceOrder: StateFlow<List<LyricsSource>>
     val reduceAnimation: StateFlow<Boolean>
     val reduceDynamicBlur: StateFlow<Boolean>
@@ -284,6 +314,8 @@ sealed interface LyricsAutoSyncState {
 }
 
 private val DefaultFalse = MutableStateFlow(false)
+private val DefaultZero = MutableStateFlow(0)
+private val DefaultWinDiffuseLyrics = MutableStateFlow(WinDiffuseLyricsConfig())
 private val DefaultTrue = MutableStateFlow(true)
 private val DefaultLyricsStyle = MutableStateFlow(LyricsStyle.DEFAULT)
 private val DefaultVinylAppearance = MutableStateFlow(VinylAppearance())

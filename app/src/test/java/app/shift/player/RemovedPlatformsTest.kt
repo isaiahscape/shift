@@ -60,9 +60,15 @@ class RemovedPlatformsTest {
             "newpipe",
             // Allowed for Plex sign-in and server discovery only, in PlexAuth.
             "plex.tv",
+            // Apple Music: read-only artist and album info and motion art, in
+            // the applemusic client and parser only; never played from.
+            "itunes.apple.com",
+            "music.apple.com",
+            "mvod.itunes.apple.com",
         )
 
         private const val APP = "app/src/main/java/app/shift/player"
+        private const val AM = "shared/src/jvmSharedMain/kotlin/app/shift/player/data/metadata/applemusic"
 
         val ALLOWED = setOf(
             // Clears the logins and cookies an earlier version stored.
@@ -72,6 +78,14 @@ class RemovedPlatformsTest {
             "$APP/data/sources/SourceRegistry.kt" to "saavn",
             // Plex sign-in and finding the account's servers; music never comes from it.
             "$APP/data/sources/server/plex/PlexAuth.kt" to "plex.tv",
+            // Apple Music metadata: the one client, and the parser that accepts
+            // only motion-art videos from Apple's video host.
+            "$AM/AppleMusicClient.kt" to "itunes.apple.com",
+            "$AM/AppleMusicClient.kt" to "music.apple.com",
+            "$AM/AppleMusicParser.kt" to "mvod.itunes.apple.com",
+            "$AM/AppleMusicParser.kt" to "itunes.apple.com",
+            // Album covers for the Discord status of songs whose own cover Discord can't fetch.
+            "$APP/data/discord/DiscordArtworkLookup.kt" to "itunes.apple.com",
             // Sizes the covers saved with older history and downloads.
             "shared/src/commonMain/kotlin/app/shift/player/data/model/Models.kt" to "youtube.com",
         )

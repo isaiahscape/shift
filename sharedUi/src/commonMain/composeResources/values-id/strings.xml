@@ -142,6 +142,7 @@
     <string name="layout_default">Bawaan</string>
     <string name="layout_vinyl">Vinil</string>
     <string name="layout_poster">Poster</string>
+    <string name="layout_stage">Panggung</string>
     <string name="apply_layout">Terapkan</string>
     <string name="lyrics_style_default">Bawaan Shift</string>
     <string name="lyrics_style_motion">Naik dan berpendar</string>

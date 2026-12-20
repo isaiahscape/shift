@@ -3,6 +3,7 @@ package app.shift.player.ui
 import app.shift.player.data.LocalGroups
 import app.shift.player.data.LocalLibraryIndex
 import app.shift.player.data.model.Song
+import app.shift.player.data.model.splitArtistCredits
 import app.shift.player.data.smb.SmbConfig
 import app.shift.player.data.sources.SourceRegistry
 import app.shift.player.data.stats.StoredBucket
@@ -28,6 +29,9 @@ internal object LocalPages {
             ?: return null
         library.firstOrNull { it.artist.trim().equals(wanted, ignoreCase = true) }
             ?.let { return LocalGroups.artistPageId(LIBRARY, it.artist) }
+        library.firstNotNullOfOrNull { song ->
+            splitArtistCredits(song.artist).firstOrNull { it.equals(wanted, ignoreCase = true) }
+        }?.let { return LocalGroups.artistPageId(LIBRARY, it) }
         return library.firstNotNullOfOrNull { song ->
             LocalGroups.normalizeAlbumArtist(song.localAlbumArtist)?.takeIf { it.equals(wanted, ignoreCase = true) }
         }?.let { LocalGroups.albumArtistPageId(LIBRARY, it) }

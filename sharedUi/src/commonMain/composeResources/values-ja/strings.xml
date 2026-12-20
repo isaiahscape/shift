@@ -142,6 +142,7 @@
     <string name="layout_default">標準</string>
     <string name="layout_vinyl">レコード</string>
     <string name="layout_poster">ポスター</string>
+    <string name="layout_stage">ステージ</string>
     <string name="apply_layout">適用</string>
     <string name="lyrics_style_default">Shift 標準</string>
     <string name="lyrics_style_motion">浮き上がりと発光</string>

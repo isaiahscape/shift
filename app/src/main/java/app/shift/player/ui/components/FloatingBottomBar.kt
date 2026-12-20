@@ -15,6 +15,8 @@ import androidx.compose.ui.unit.dp
 data class BottomTab(
     val label: String,
     val icon: ImageVector,
+    /** Rests on a disc of its own in the bar, as the way into Search does. */
+    val standsOut: Boolean = false,
 )
 
 /**

@@ -1448,7 +1448,7 @@ private fun LazyListScope.gridRowsIndexed(
     }
 }
 
-private fun <T> LazyListScope.gridRows(
+internal fun <T> LazyListScope.gridRows(
     items: List<T>,
     columns: Int,
     key: (T) -> Any,
@@ -1486,7 +1486,7 @@ private val CARD_SHAPE = RoundedCornerShape(12.dp)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun SongGridCard(
+internal fun SongGridCard(
     song: Song,
     selected: Boolean,
     selecting: Boolean,
@@ -1711,7 +1711,7 @@ private fun LocalGroup.placeholderIcon(): ImageVector = when {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun AlbumGridCard(
+internal fun AlbumGridCard(
     group: LocalGroup,
     palette: ArtworkPalette,
     selected: Boolean,

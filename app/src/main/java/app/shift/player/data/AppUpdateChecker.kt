@@ -87,12 +87,20 @@ object AppUpdateChecker {
     @Volatile
     private var downloadCancelled = false
 
+    private val PREVIEW_ASSET_PATTERN = Regex("""-v([0-9]+(?:\.[0-9]+)*(?:-[A-Za-z0-9.]+)?)-b([0-9]+)(?:_|$)""", RegexOption.IGNORE_CASE)
+
+    private val isPreviewFlavor: Boolean
+        get() = BuildConfig.FLAVOR == "dev"
+
     suspend fun check() = checkWith(
         currentVersion = BuildConfig.VERSION_NAME,
         supportedAbis = Build.SUPPORTED_ABIS.toList(),
         prefix = BuildConfig.UPDATE_APK_PREFIX,
+        currentBuildNumber = BuildConfig.BUILD_NUMBER.toIntOrNull(),
+        previewChannel = isPreviewFlavor,
     ) {
-        val request = Request.Builder().url(ProjectLinks.LATEST_RELEASE_API).build()
+        val apiUrl = if (isPreviewFlavor) ProjectLinks.PREVIEW_RELEASE_API else ProjectLinks.LATEST_RELEASE_API
+        val request = Request.Builder().url(apiUrl).build()
         Http.client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) null else response.body?.string()
         }
@@ -106,6 +114,8 @@ object AppUpdateChecker {
         currentVersion: String,
         supportedAbis: List<String>,
         prefix: String,
+        currentBuildNumber: Int? = null,
+        previewChannel: Boolean = false,
         fetch: suspend () -> String?,
     ) {
         // Atomic, so a tap and the launch check never run side by side.
@@ -124,20 +134,39 @@ object AppUpdateChecker {
                 val url = release["html_url"]?.jsonPrimitive?.contentOrNull ?: return@runCatching null
                 val asset = selectUpdateApk(release, supportedAbis, prefix)
                 val notes = release["body"]?.jsonPrimitive?.contentOrNull
-                val latest = tag.removePrefix("v")
-                if (isNewer(latest, currentVersion)) {
-                    UpdateStatus.Available(
-                        UpdateInfo(
-                            version = latest,
-                            releaseUrl = url,
-                            apkUrl = asset?.url,
-                            apkSha256 = asset?.sha256,
-                            apkSize = asset?.size,
-                            notes = notes,
-                        ),
-                    )
+                if (previewChannel) {
+                    val parsed = asset?.name?.let(::parsePreviewAssetVersion) ?: return@runCatching null
+                    val displayVersion = "${parsed.version}-b${parsed.buildNumber}"
+                    if (isNewerPreview(parsed.version, parsed.buildNumber, currentVersion, currentBuildNumber)) {
+                        UpdateStatus.Available(
+                            UpdateInfo(
+                                version = displayVersion,
+                                releaseUrl = url,
+                                apkUrl = asset.url,
+                                apkSha256 = asset.sha256,
+                                apkSize = asset.size,
+                                notes = notes,
+                            ),
+                        )
+                    } else {
+                        UpdateStatus.UpToDate
+                    }
                 } else {
-                    UpdateStatus.UpToDate
+                    val latest = tag.removePrefix("v")
+                    if (isNewer(latest, currentVersion)) {
+                        UpdateStatus.Available(
+                            UpdateInfo(
+                                version = latest,
+                                releaseUrl = url,
+                                apkUrl = asset?.url,
+                                apkSha256 = asset?.sha256,
+                                apkSize = asset?.size,
+                                notes = notes,
+                            ),
+                        )
+                    } else {
+                        UpdateStatus.UpToDate
+                    }
                 }
             }.getOrNull()
         }
@@ -357,6 +386,37 @@ object AppUpdateChecker {
         val dash = raw.indexOf('-')
         val base = if (dash >= 0) raw.substring(0, dash) else raw
         return ParsedVersion(base.split(".").map { it.toIntOrNull() ?: 0 }, dash >= 0)
+    }
+
+    /** Parsed version and CI build number from a Preview APK asset filename. */
+    internal data class PreviewAssetVersion(val version: String, val buildNumber: Int)
+
+    internal fun parsePreviewAssetVersion(assetName: String): PreviewAssetVersion? {
+        val match = PREVIEW_ASSET_PATTERN.find(assetName.substringBeforeLast('.')) ?: return null
+        val version = match.groupValues[1].takeIf { it.isNotBlank() } ?: return null
+        val build = match.groupValues[2].toIntOrNull()?.takeIf { it > 0 } ?: return null
+        return PreviewAssetVersion(version = version, buildNumber = build)
+    }
+
+    /**
+     * Compares Preview builds by numeric version first, then CI build number.
+     * Local builds without a CI build number compare as build 0 so newer CI
+     * previews are still offered.
+     */
+    internal fun isNewerPreview(
+        latestVersion: String,
+        latestBuildNumber: Int,
+        currentVersion: String,
+        currentBuildNumber: Int?,
+    ): Boolean {
+        val l = parseVersion(latestVersion)
+        val c = parseVersion(currentVersion)
+        for (i in 0 until maxOf(l.parts.size, c.parts.size)) {
+            val a = l.parts.getOrElse(i) { 0 }
+            val b = c.parts.getOrElse(i) { 0 }
+            if (a != b) return a > b
+        }
+        return latestBuildNumber > (currentBuildNumber ?: 0)
     }
 
     /**

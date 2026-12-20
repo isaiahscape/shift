@@ -189,11 +189,24 @@ object ShiftIcons {
         )
     }
 
+    /**
+     * The font's search glyph at a heavier weight: the same lens, in the same
+     * place and as large, with half as much again in its ring (54 units for the
+     * font's 36) and a handle to match. At the font's own weight it was the
+     * thinnest thing in the tab bar, beside a filled Library and a Home that is
+     * drawn with a pen. Arcs rather than the font's curves, so the two circles
+     * are true and the ring is one width all the way round.
+     */
     val TabSearch: ImageVector by lazy {
         fontGlyph(
             "bc_tab_search",
-            "M219 374.24Q151 374.24 102.5 325.74Q54 277.24 54 209.24Q54 141.24 102.5 92.74Q151 44.24 219 44.24Q287 44.24 335.5 92.74Q384 141.24 384 209.24Q384 264.24 350 309.24L451 410.24Q458 417.24 458 427.24Q458 438.24 451 445.24Q444 452.24 434 452.24Q423 452.24 416 445.24L315 343.24Q271 374.24 219 374.24Z" +
-                "M128 300.24Q166 338.24 219 338.24Q272 338.24 310 300.24Q348 262.24 348 209.24Q348 156.24 310 118.24Q272 80.24 219 80.24Q166 80.24 128 118.24Q90 156.24 90 209.24Q90 262.24 128 300.24Z",
+            // The lens, and the handle leaving it at the lower right.
+            "M219 374.24A165 165 0 0 1 54 209.24A165 165 0 0 1 219 44.24A165 165 0 0 1 384 209.24" +
+                "A165 165 0 0 1 354.3 303.64L455.95 405.29A31.8 31.8 0 0 1 411.05 450.19L308.63 347.77" +
+                "A165 165 0 0 1 219 374.24Z" +
+                // The glass, cut out of it the other way round.
+                "M219 320.24A111 111 0 0 0 330 209.24A111 111 0 0 0 219 98.24A111 111 0 0 0 108 209.24" +
+                "A111 111 0 0 0 219 320.24Z",
         )
     }
 

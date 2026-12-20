@@ -191,7 +191,7 @@ internal fun HomeDashboard(
                 onOpenSettings = {
                     viewModel.navigator.pushAll(
                         AppRoute.Settings,
-                        AppRoute.SettingsSection(SettingsCategory.PLAYBACK),
+                        AppRoute.SettingsSection(SettingsCategory.USB_DAC),
                     )
                 },
                 modifier = Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, top = 16.dp).fillMaxWidth(),
@@ -227,7 +227,7 @@ private fun LibraryCounts() {
  */
 @Composable
 private fun ShortcutRow(onOpen: (LocalFolderTab, String) -> Unit, onOpenLibrary: () -> Unit) {
-    val hidden by AppSettings.localHubHiddenCategories.collectAsStateWithLifecycle()
+    val hidden by AppSettings.localHubSwitchedOff.collectAsStateWithLifecycle()
     val scanMode by AppSettings.localMusicScanMode.collectAsStateWithLifecycle()
     val shortcuts = remember(hidden) { homeShortcuts(hidden) }
     val scanned = scanMode != LocalMusicScanMode.NOT_CONFIGURED

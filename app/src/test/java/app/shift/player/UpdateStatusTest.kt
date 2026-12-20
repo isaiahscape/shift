@@ -70,4 +70,43 @@ class UpdateStatusTest {
         check { null }
         assertEquals(UpdateStatus.UpToDate, check { release("v1.1.0") })
     }
+
+    private fun previewRelease(version: String, build: Int) = """
+        {"tag_name":"preview","prerelease":true,"html_url":"https://example.invalid/preview","body":"Preview b$build",
+         "assets":[{"name":"Shift-Preview-v$version-b${build}_arm64-v8a.apk","browser_download_url":"https://example.invalid/preview.apk","state":"uploaded"}]}
+    """.trimIndent()
+
+    private fun checkPreview(currentVersion: String, currentBuild: Int?, fetch: suspend () -> String?) = runBlocking {
+        AppUpdateChecker.checkWith(
+            currentVersion = currentVersion,
+            supportedAbis = listOf("arm64-v8a"),
+            prefix = "Shift-Preview-",
+            currentBuildNumber = currentBuild,
+            previewChannel = true,
+            fetch = fetch,
+        )
+        AppUpdateChecker.status.value
+    }
+
+    @Test
+    fun `a newer preview build on the same version is offered`() {
+        val status = checkPreview("1.2.0", 54) { previewRelease("1.2.0", 55) }
+        assertTrue(status is UpdateStatus.Available)
+        status as UpdateStatus.Available
+        assertEquals("1.2.0-b55", status.info.version)
+        assertEquals("https://example.invalid/preview.apk", status.info.apkUrl)
+    }
+
+    @Test
+    fun `the same or older preview build is up to date`() {
+        assertEquals(UpdateStatus.UpToDate, checkPreview("1.2.0", 55) { previewRelease("1.2.0", 55) })
+        assertEquals(UpdateStatus.UpToDate, checkPreview("1.2.0", 56) { previewRelease("1.2.0", 55) })
+    }
+
+    @Test
+    fun `a newer base version preview outranks a higher build number`() {
+        val status = checkPreview("1.2.0", 99) { previewRelease("1.2.1", 1) }
+        assertTrue(status is UpdateStatus.Available)
+        assertEquals("1.2.1-b1", (status as UpdateStatus.Available).info.version)
+    }
 }

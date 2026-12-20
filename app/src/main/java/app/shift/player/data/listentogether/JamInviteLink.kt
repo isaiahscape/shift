@@ -11,7 +11,12 @@ import java.net.URLEncoder
 data class ParsedJamInvite(
     val code: String,
     val serverUrl: String? = null,
-)
+    val nodeId: String? = null,
+    val relayUrl: String? = null,
+    val joinToken: String? = null,
+) {
+    val isP2p: Boolean get() = !nodeId.isNullOrBlank()
+}
 
 /** Relays a Shift party invite from [app.shift.player.MainActivity] to Compose. */
 object JamInviteLink {
@@ -41,7 +46,7 @@ object JamInviteLink {
         _pending.value = null
     }
 
-    /** Parses `shift://party/<CODE>?server=<SERVER>`, which the party server's invite page opens. */
+    /** Parses `shift://party/<CODE>?server=<SERVER>` or `shift://party/iroh?node=<ID>&token=<SECRET>&relay=<URL>&code=<CODE>`. */
     fun parseInvite(value: String?): ParsedJamInvite? {
         val uri = runCatching { URI(value ?: return null) }.getOrNull() ?: return null
         val scheme = uri.scheme?.lowercase() ?: return null
@@ -49,16 +54,50 @@ object JamInviteLink {
         val query = uri.rawQuery
         val server = extractQueryParam(query, "server")?.let { sanitizeServerUrl(it) }
 
-        // Or shift://party?code=<CODE>
         if (scheme == CUSTOM_SCHEME && host == CUSTOM_HOST) {
-            val pathPart = uri.path.orEmpty().trim('/').takeIf { it.isNotBlank() }
-            val candidate = pathPart ?: extractQueryParam(query, "code") ?: return null
+            val pathPart = uri.path.orEmpty().trim('/')
+            if (pathPart.equals(IROH_PATH, ignoreCase = true)) {
+                val node = extractQueryParam(query, "node")?.trim()?.takeIf { it.isNotBlank() } ?: return null
+                val token = extractQueryParam(query, "token")?.trim()?.takeIf { it.isNotBlank() } ?: return null
+                val rawRelay = extractQueryParam(query, "relay")?.trim()?.takeIf { it.isNotBlank() }
+                val relay = rawRelay?.let { candidate ->
+                    val sanitized = sanitizeServerUrl(candidate) ?: return null
+                    if (!sanitized.startsWith("https://", ignoreCase = true) &&
+                        !sanitized.startsWith("http://", ignoreCase = true)
+                    ) return null
+                    sanitized
+                }
+                val code = extractQueryParam(query, "code")?.let(::cleanCode) ?: IROH_FALLBACK_CODE
+                return ParsedJamInvite(
+                    code = code,
+                    nodeId = node,
+                    relayUrl = relay,
+                    joinToken = token,
+                )
+            }
+            val candidate = pathPart.takeIf { it.isNotBlank() } ?: extractQueryParam(query, "code") ?: return null
             val code = cleanCode(candidate) ?: return null
             return ParsedJamInvite(code = code, serverUrl = server)
         }
 
         return null
     }
+
+    /** Builds a shareable P2P party link for QR codes and messaging. */
+    fun irohUrl(nodeId: String, relayUrl: String?, token: String, code: String): String {
+        val enc = { s: String -> runCatching { URLEncoder.encode(s, "UTF-8") }.getOrDefault(s) }
+        val params = buildList {
+            add("node=${enc(nodeId.trim())}")
+            if (!relayUrl.isNullOrBlank()) add("relay=${enc(relayUrl.trim().trimEnd('/'))}")
+            add("token=${enc(token.trim())}")
+            val cleaned = cleanCode(code)
+            if (cleaned != null) add("code=$cleaned")
+        }
+        return "$CUSTOM_SCHEME://$CUSTOM_HOST/$IROH_PATH?${params.joinToString("&")}"
+    }
+
+    private const val IROH_PATH = "iroh"
+    private const val IROH_FALLBACK_CODE = "P2P000"
 
     /** The link to share: the invite page on [server], which holds the party, or the app's own link without one. */
     fun url(code: String, server: String?): String {

@@ -29,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -57,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import app.shift.player.data.LocalLibraryIndex
+import app.shift.player.data.lyrics.LyricsSource
 import app.shift.player.data.model.LikeStatus
 import app.shift.player.data.model.ROW_ART_PX
 import app.shift.player.data.model.Song
@@ -66,8 +68,12 @@ import app.shift.player.download.DownloadState
 import app.shift.player.download.Downloads
 import app.shift.player.playback.SleepTimer
 import app.shift.player.data.settings.AppSettings
+import app.shift.player.sharedui.resources.Res as SharedRes
+import app.shift.player.sharedui.resources.choose_lyrics_provider
 import app.shift.player.ui.LocalPages
+import app.shift.player.ui.LyricsProviderState
 import app.shift.player.ui.isUnavailable
+import org.jetbrains.compose.resources.stringResource as sharedStringResource
 import app.shift.player.ui.components.thumbnailBorder
 import app.shift.player.ui.expressive.ExpressiveMenuPopover
 import app.shift.player.ui.expressive.GroupInner
@@ -85,6 +91,14 @@ import app.shift.player.ui.expressive.menuColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
+
+/** State snapshot for the anchored lyrics provider page inside [SongActionsMenu]. */
+@Immutable
+internal data class LyricsProviderMenuState(
+    val currentSource: LyricsSource?,
+    val states: Map<LyricsSource, LyricsProviderState>,
+    val onSelect: (LyricsSource) -> Unit,
+)
 
 /**
  * Long-press menu for a track, in the shape music apps normally use.
@@ -163,6 +177,8 @@ internal fun SongActionsMenu(
     onCopyLog: (() -> Unit)? = null,
     /** Opens the timing control offered only by the main player's menu. */
     onLyricsOffset: (() -> Unit)? = null,
+    /** Anchored lyrics provider chooser page, offered only from the player's menu. */
+    lyricsProvider: LyricsProviderMenuState? = null,
     onNowPlayingLayout: (() -> Unit)? = null,
     /** Queue rows already belong to the queue, so hide its insertion actions. */
     fromQueue: Boolean = false,
@@ -194,6 +210,14 @@ internal fun SongActionsMenu(
     ) { shown ->
         when (shown) {
             SongMenuPage.SongInfo -> SongInfoPage(song, onBack = { page = SongMenuPage.Rows })
+            SongMenuPage.LyricsProvider -> lyricsProvider?.let {
+                LyricsProviderPage(
+                    currentSource = it.currentSource,
+                    states = it.states,
+                    onSelect = it.onSelect,
+                    onBack = { page = SongMenuPage.Rows },
+                )
+            }
             SongMenuPage.AddToPlaylist -> AddToPlaylistPage(song, onBack = { page = SongMenuPage.Rows }, onNotice = onPlaylistNotice)
             SongMenuPage.SleepTimer -> SleepTimerPicker(
                 onBack = { page = SongMenuPage.Rows },
@@ -228,6 +252,7 @@ internal fun SongActionsMenu(
                     quick = quick,
                     onCopyLog = onCopyLog,
                     onLyricsOffset = onLyricsOffset,
+                    lyricsProvider = lyricsProvider,
                     onNowPlayingLayout = onNowPlayingLayout,
                     fromQueue = fromQueue,
                     onSelectSongs = onSelectSongs,
@@ -282,6 +307,7 @@ private fun SongMenuRows(
     quick: PlayerQuickActions?,
     onCopyLog: (() -> Unit)?,
     onLyricsOffset: (() -> Unit)?,
+    lyricsProvider: LyricsProviderMenuState?,
     onNowPlayingLayout: (() -> Unit)?,
     fromQueue: Boolean,
     onSelectSongs: (() -> Unit)?,
@@ -362,6 +388,14 @@ private fun SongMenuRows(
             // Local files and completed downloads use the same player lyric
             // clock (including embedded synced lyrics), so they need this
             // control just as much as streamed songs do.
+            lyricsProvider?.let {
+                MenuRow(
+                    label = sharedStringResource(SharedRes.string.choose_lyrics_provider),
+                    icon = MenuIcons.Lyrics,
+                    value = it.currentSource?.label,
+                    onClick = { onPage(SongMenuPage.LyricsProvider) },
+                )
+            }
             onLyricsOffset?.let { MenuRow(stringResource(R.string.lyrics_offset), MenuIcons.Offset, it) }
             onEditTags?.let { MenuRow(stringResource(R.string.local_edit_tags), MenuIcons.Edit, it) }
             onChangeArtwork?.let { MenuRow(stringResource(R.string.change_artwork), MenuIcons.Image, it) }

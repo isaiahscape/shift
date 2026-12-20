@@ -142,6 +142,7 @@
     <string name="layout_default">Standard</string>
     <string name="layout_vinyl">Vinyl</string>
     <string name="layout_poster">Poster</string>
+    <string name="layout_stage">Bühne</string>
     <string name="apply_layout">Anwenden</string>
     <string name="lyrics_style_default">Shift-Standard</string>
     <string name="lyrics_style_motion">Anheben und Leuchten</string>

@@ -273,31 +273,23 @@ private data class Seed(
 )
 
 private fun seedOf(bitmap: ImageBitmap): Seed? {
-    fun swatches(clearFilters: Boolean) =
-        paletteSwatches(bitmap, SWATCH_COUNT, clearFilters)
-
-    // The default filter deliberately throws away near-black and near-white.
-    // That is useful while looking for an accent, but it is the wrong answer
-    // to "what colour is this page mostly made of?" A dark photograph would
-    // otherwise be reduced to whatever warm face or tiny coloured detail
-    // survived the filter, and a monochrome sleeve to an anti-aliased fringe.
-    // Both cases used to turn into the same maroon page.
-    val all = swatches(clearFilters = true)
+    // Score across the full unfiltered palette so black/white backgrounds are
+    // measured honestly instead of discarded (which used to turn B&W JPEG noise
+    // green and tiny logos on black covers into full-screen saturated themes).
+    val all = paletteSwatches(bitmap, SWATCH_COUNT, clearFilters = true)
     if (all.isEmpty()) return null
-    val accentCandidates = swatches(clearFilters = false).ifEmpty { all }
 
-    val dominant = all.maxBy { it.population }
-    // The accent has to earn its place twice over: a colour nobody sees enough
-    // of reads as arbitrary, and a grey one isn't an accent at all. Scoring on
-    // saturation against the *square root* of population is what stops a sleeve
-    // that is four-fifths black sky from accenting in black.
-    val vibrant = accentCandidates.maxBy { swatch ->
-        val hsl = FloatArray(3).also { ColorUtils.colorToHSL(swatch.rgb, it) }
-        hsl[1] * sqrt(swatch.population.toFloat())
+    val dominantSwatch = all.maxBy { it.population }
+    val monet = scoreMonetSeed(all)
+    val dominantRaw = Color(dominantSwatch.rgb)
+    val dominant = if (monet.isNeutral || isPerceptuallyNeutral(dominantRaw)) {
+        neutralGrayFor(dominantSwatch.rgb)
+    } else {
+        dominantRaw
     }
     return Seed(
-        dominant = Color(dominant.rgb),
-        vibrant = Color(vibrant.rgb),
+        dominant = dominant,
+        vibrant = monet.seedColor,
         edge = bitmap.bottomEdgeColor(),
         topBandLuminance = bitmap.topBandRelativeLuminance(),
     )

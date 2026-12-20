@@ -6,7 +6,12 @@
 package app.shift.player.ui.player
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import kotlin.math.roundToInt
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.text.style.TextAlign
@@ -67,7 +72,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.onConsumedWindowInsetsChanged
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -106,10 +110,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.geometry.Size
@@ -120,6 +124,7 @@ import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import kotlin.math.atan2
 import kotlin.math.PI
@@ -254,6 +259,8 @@ internal fun AlternateNowPlaying(
     lyricsBackdrop: @Composable () -> Unit = {},
     /** The header over the upright lyrics, given what its cover needs to dock; with null, the controls under them. */
     lyricsChrome: @Composable (headerCover: Modifier?) -> Unit = {},
+    /** Extra controls and inline lyrics data supplied only for [NowPlayingLayout.STAGE]. */
+    stageData: StageNowPlayingData? = null,
 ) {
     AlternateNowPlayingBody(
         AlternateNowPlayingArgs(
@@ -313,11 +320,12 @@ internal fun AlternateNowPlaying(
             artPx = artPx,
             lyricsBackdrop = lyricsBackdrop,
             lyricsChrome = lyricsChrome,
+            stageData = stageData,
         ),
     )
 }
 
-private class AlternateNowPlayingArgs(
+internal class AlternateNowPlayingArgs(
     val layout: NowPlayingLayout,
     val song: Song,
     val previousSong: Song?,
@@ -374,10 +382,15 @@ private class AlternateNowPlayingArgs(
     val artPx: Int,
     val lyricsBackdrop: @Composable () -> Unit,
     val lyricsChrome: @Composable (Modifier?) -> Unit,
+    val stageData: StageNowPlayingData?,
 )
 
 @Composable
 private fun AlternateNowPlayingBody(args: AlternateNowPlayingArgs): Unit = with(args) {
+    if (layout == NowPlayingLayout.STAGE && stageData != null) {
+        StageNowPlaying(args = args, data = stageData)
+        return
+    }
     val vinyl = layout == NowPlayingLayout.VINYL
     val haptics = rememberHaptics()
     val scope = rememberCoroutineScope()
@@ -556,74 +569,31 @@ private fun AlternateNowPlayingBody(args: AlternateNowPlayingArgs): Unit = with(
         Box(Modifier.fillMaxSize().graphicsLayer {
             val fraction = dock?.openFraction() ?: 1f
             alpha = ((fraction - 0.18f) / 0.82f).coerceIn(0f, 1f)
-        }.drawWithCache {
-            fun colors(tone: Color): Brush {
-                val tint = tone.takeUnless { it == Color.Unspecified || it == Color.White } ?: Color(0xFF3E4147)
-                return if (vinyl) {
-                    Brush.verticalGradient(listOf(lerp(base, tint, 0.30f), base))
-                } else {
-                    Brush.linearGradient(
-                        0f to lerp(base, tint, 0.26f),
-                        0.37f to lerp(base, tint, 0.49f),
-                        1f to lerp(base, tint, 0.12f),
-                    )
-                }
-            }
-            val currentTone = if (swipe.isSwipeCommittedPending(song.swipeIdentity)) backdropTarget else smoothBackdrop
-            val current = colors(currentTone)
-            val previous = colors(if (prevColor == Color.Unspecified && !prevAnalysis.unavailable) currentTone else prevColor)
-            val next = colors(if (nextColor == Color.Unspecified && !nextAnalysis.unavailable) currentTone else nextColor)
-            onDrawBehind {
-                drawRect(current)
-                val offset = swipe.artworkOffset(song)
-                val toward = if (offset > 0f) previous else next
-                val strength = kotlin.math.abs(offset)
-                if (strength > 0.001f) drawRect(toward, alpha = strength.coerceAtMost(1f))
-            }
         }) {
-            if (!vinyl) {
-                // Keep slot 0's ArtworkMeshBackdrop mounted and unkeyed so track changes
-                // crossfade directly from the previous mesh to the new mesh without unmounting.
-                val currentMesh = rememberArtworkMesh(artworkUrl, artPx = artPx)
-                var hadPosterMesh by remember { mutableStateOf(false) }
-                if (currentMesh != null) hadPosterMesh = true
-                ArtworkMeshBackdrop(
-                    currentMesh,
-                    Modifier.graphicsLayer {
-                        alpha = if (hadPosterMesh || currentMesh != null) {
-                            0.36f * (1f - abs(swipe.artworkOffset(song))).coerceIn(0f, 1f)
-                        } else 0f
-                    },
-                    fallback = Color.Transparent,
-                    hasArtwork = isArtworkMeshLoading(artworkUrl),
-                    snapImmediate = swipe.isSwipeCommittedPending(song.swipeIdentity),
-                )
-                if (swipingNow) {
-                    for ((slot, track) in tracks) {
-                        if (slot == 0) continue
-                        key(track.swipeIdentity) {
-                            val mesh = rememberArtworkMesh(if (slot == -1) prevArt else nextArt, artPx = artPx)
-                            if (mesh != null) {
-                                ArtworkMeshBackdrop(
-                                    mesh,
-                                    Modifier.graphicsLayer {
-                                        alpha = 0.36f * (1f - abs(slot + swipe.artworkOffset(song))).coerceIn(0f, 1f)
-                                    },
-                                )
-                            }
-                        }
-                    }
-                }
-            }
+            AlternateBackdropLayers(
+                vinyl = vinyl,
+                base = base,
+                artworkUrl = artworkUrl,
+                artPx = artPx,
+                song = song,
+                swipe = swipe,
+                backdropTarget = backdropTarget,
+                smoothBackdrop = smoothBackdrop,
+                prevColor = prevColor,
+                prevAnalysisUnavailable = prevAnalysis.unavailable,
+                nextColor = nextColor,
+                nextAnalysisUnavailable = nextAnalysis.unavailable,
+                swipingNow = swipingNow,
+                tracks = tracks,
+                prevArt = prevArt,
+                nextArt = nextArt,
+            )
             lyricsBackdrop()
             val playerSafeInsets = WindowInsets.navigationBars
                 .union(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
-            var inheritedInsets by remember { mutableStateOf(WindowInsets(0, 0, 0, 0)) }
             Column(
                 Modifier.fillMaxSize().then(
-                    if (preview) Modifier else Modifier
-                        .onConsumedWindowInsetsChanged { inheritedInsets = it }
-                        .windowInsetsPadding(playerSafeInsets),
+                    if (preview || landscape) Modifier else Modifier.windowInsetsPadding(playerSafeInsets),
                 ),
             ) {
                 BoxWithConstraints(Modifier.fillMaxSize().then(panelGestures)) {
@@ -749,6 +719,18 @@ private fun AlternateNowPlayingBody(args: AlternateNowPlayingArgs): Unit = with(
                                     Modifier
                                         .width(leftWidth)
                                         .fillMaxHeight()
+                                        .then(
+                                            if (pane != PlayerPane.Main) Modifier.drawWithContent {
+                                                clipRect(
+                                                    left = -size.width,
+                                                    top = -size.height,
+                                                    right = size.width,
+                                                    bottom = size.height * 2f,
+                                                ) {
+                                                    this@drawWithContent.drawContent()
+                                                }
+                                            } else Modifier,
+                                        )
                                         .onGloballyPositioned { if (pane == PlayerPane.Main) onArtworkBand(it.boundsInRoot()) },
                                     contentAlignment = Alignment.Center,
                                 ) {
@@ -812,14 +794,11 @@ private fun AlternateNowPlayingBody(args: AlternateNowPlayingArgs): Unit = with(
                                         }
                                     } else {
                                         val drag = onScrub.takeIf { canSeek && pane == PlayerPane.Main }
-                                        val layoutDirection = LocalLayoutDirection.current
-                                        val leftBleed = if (preview) 0 else (
-                                            playerSafeInsets.getLeft(density, layoutDirection) -
-                                                inheritedInsets.getLeft(density, layoutDirection)
-                                            ).coerceAtLeast(0)
+                                        val bottomInset = if (preview) 0 else playerSafeInsets.getBottom(density)
                                         Box(Modifier.fillMaxSize().then(gesture).then(artHold)) {
                                             PosterArtworkSideways(
-                                                leftBleed = leftBleed,
+                                                leftBleed = 0,
+                                                bottomInset = bottomInset,
                                                 shown = shown,
                                                 modifier = Modifier.fillMaxSize().onGloballyPositioned {
                                                     if (pane == PlayerPane.Main) reportArtwork(it)
@@ -862,18 +841,23 @@ private fun AlternateNowPlayingBody(args: AlternateNowPlayingArgs): Unit = with(
                                         .fillMaxHeight()
                                         .then(
                                             if (preview) Modifier else Modifier.windowInsetsPadding(
-                                                WindowInsets.safeDrawing.union(safeTop),
+                                                WindowInsets.safeDrawing.union(safeTop).only(
+                                                    WindowInsetsSides.Top + WindowInsetsSides.Bottom + WindowInsetsSides.End,
+                                                ),
                                             ),
                                         )
                                         .padding(
-                                            start = if (narrowLandscape) 8.dp else 14.dp,
+                                            start = if (narrowLandscape) 12.dp else 20.dp,
                                             end = if (narrowLandscape) 10.dp else 18.dp,
                                         ),
                                 ) {
                                     Column(
                                         Modifier.fillMaxSize().padding(
-                                            top = if (vinyl) alternatePlayerHandleHeight else 24.dp,
-                                            bottom = landscapeFooterBottomPadding(maxHeight),
+                                            top = if (pane == PlayerPane.Lyrics) 0.dp
+                                            else if (vinyl) alternatePlayerHandleHeight
+                                            else 24.dp,
+                                            bottom = if (pane == PlayerPane.Lyrics && !deckVisible) 0.dp
+                                            else landscapeFooterBottomPadding(maxHeight),
                                         ),
                                         verticalArrangement = Arrangement.spacedBy(controlsSpacing),
                                     ) {
@@ -924,7 +908,7 @@ private fun AlternateNowPlayingBody(args: AlternateNowPlayingArgs): Unit = with(
                                                             ) {
                                                                 previous(); play(); next(); favorite(); menu(); rotatePill?.invoke()
                                                             }
-                                                            if (!preview) SleeveNerdStats(song, Modifier.fillMaxWidth(), reserveSpace = false)
+                                                            if (!preview) SleeveNerdStats(song, Modifier.fillMaxWidth(), reserveSpace = false, layout = layout)
                                                             volume?.invoke()
                                                             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                                                                 quality()
@@ -979,13 +963,23 @@ private fun AlternateNowPlayingBody(args: AlternateNowPlayingArgs): Unit = with(
                                                     }
                                                 }
                                                 PlayerPane.Lyrics, PlayerPane.Queue -> Box(
-                                                    Modifier.fillMaxSize().clipToBounds(),
+                                                    Modifier.fillMaxSize().then(
+                                                        if (shownPane == PlayerPane.Queue) Modifier.clipToBounds() else Modifier,
+                                                    ),
                                                 ) {
                                                     if (shownPane == PlayerPane.Lyrics) lyricsPane(active) else queuePane(active)
                                                 }
                                             }
                                         }
-                                        actions(true)
+                                        AnimatedVisibility(
+                                            visible = pane != PlayerPane.Lyrics || deckVisible,
+                                            enter = if (reduceAnimation) EnterTransition.None
+                                            else fadeIn(tween(220)) + expandVertically(tween(220)),
+                                            exit = if (reduceAnimation) ExitTransition.None
+                                            else fadeOut(tween(160)) + shrinkVertically(tween(160)),
+                                        ) {
+                                            actions(true)
+                                        }
                                     }
                                 }
                             }
@@ -1347,7 +1341,7 @@ private fun AlternateNowPlayingBody(args: AlternateNowPlayingArgs): Unit = with(
                                                     .padding(horizontal = 20.dp),
                                                 horizontalAlignment = Alignment.CenterHorizontally,
                                             ) {
-                                                if (!preview) SleeveNerdStats(song, Modifier.fillMaxWidth(), reserveSpace = true)
+                                                if (!preview) SleeveNerdStats(song, Modifier.fillMaxWidth(), reserveSpace = true, layout = layout)
                                                 volume?.invoke()
                                                 quality()
                                                 actions(false)
@@ -1389,17 +1383,19 @@ private fun AlternateNowPlayingBody(args: AlternateNowPlayingArgs): Unit = with(
                 animationSpec = if (reduceAnimation) snap() else tween(280),
                 label = "alternateHandlePosition",
             )
-            Box(
-                Modifier
-                    .then(if (landscape) Modifier.align(Alignment.TopCenter).width(96.dp) else Modifier.fillMaxWidth())
-                    .then(if (preview) Modifier else Modifier.windowInsetsPadding(WindowInsets.statusBars))
-                    .height(alternatePlayerHandleHeight).then(topHold),
-            ) {
-                val handleShape = RoundedCornerShape(100)
-                Box(Modifier.align(Alignment.TopCenter)
-                    .offset { IntOffset(0, playerHandleTop(handlePanel).roundToPx()) }
-                    .size(32.dp, 3.5.dp)
-                    .background(Color.White.copy(alpha = 0.26f), handleShape))
+            if (!(landscape && pane == PlayerPane.Lyrics)) {
+                Box(
+                    Modifier
+                        .then(if (landscape) Modifier.align(Alignment.TopCenter).width(96.dp) else Modifier.fillMaxWidth())
+                        .then(if (preview) Modifier else Modifier.windowInsetsPadding(WindowInsets.statusBars))
+                        .height(alternatePlayerHandleHeight).then(topHold),
+                ) {
+                    val handleShape = RoundedCornerShape(100)
+                    Box(Modifier.align(Alignment.TopCenter)
+                        .offset { IntOffset(0, playerHandleTop(handlePanel).roundToPx()) }
+                        .size(32.dp, 3.5.dp)
+                        .background(Color.White.copy(alpha = 0.26f), handleShape))
+                }
             }
         }
     }
@@ -1944,9 +1940,10 @@ private fun Path.addPosterSidewaysMask(bounds: Size, gutter: Float, leftBleed: F
     close()
 }
 
-private class PosterSidewaysArc(size: Size, outward: Float, verticalInset: Float) {
+private class PosterSidewaysArc(size: Size, outward: Float, verticalInset: Float, bottomInset: Float = 0f) {
     private val points = Array(49) { index ->
-        val y = (size.height - verticalInset) - (size.height - verticalInset * 2f) * index / 48f
+        val startY = (size.height - verticalInset - bottomInset).coerceAtLeast(verticalInset)
+        val y = startY - (startY - verticalInset) * index / 48f
         posterSidewaysRimPoint(size, y / size.height.coerceAtLeast(1f)) + Offset(outward, 0f)
     }
     private val distance = FloatArray(points.size).apply {
@@ -1981,6 +1978,7 @@ private fun PosterArtworkSideways(
     shown: () -> Float,
     modifier: Modifier,
     leftBleed: Int,
+    bottomInset: Int = 0,
     onScrub: ((Float) -> Unit)? = null,
     onFinish: () -> Unit = {},
     onCancel: () -> Unit = {},
@@ -2012,7 +2010,7 @@ private fun PosterArtworkSideways(
             .coerceAtLeast(18f).coerceAtMost(cover.height * 0.22f)
         val labelClearance = (endpointLabel?.size?.height ?: 0) + labelMargin + labelGap
         val inset = maxOf(originalInset, labelClearance).coerceAtMost(cover.height * 0.45f)
-        return PosterSidewaysArc(cover, gap, inset)
+        return PosterSidewaysArc(cover, gap, inset, bottomInset.toFloat())
     }
     val expanded = rememberPosterRimExpand(
         seeking = seeking,
@@ -2098,6 +2096,7 @@ private fun PosterArtworkSideways(
                             val bottomPosition = posterTimeLabelPosition(
                                 Offset(botPt.x + gap * 0.35f, botPt.y + labelGap),
                                 size, elapsed.size.width, elapsed.size.height, labelMargin,
+                                bottomMargin = labelMargin + bottomInset,
                             )
                             val topPosition = posterTimeLabelPosition(
                                 Offset(topPt.x + gap * 0.35f, topPt.y - endpointLabel.size.height - labelGap),
@@ -2118,12 +2117,14 @@ private fun posterTimeLabelPosition(
     labelWidth: Int,
     labelHeight: Int,
     margin: Float,
+    bottomMargin: Float = margin,
 ): Offset {
     val horizontalMargin = margin.coerceAtMost(((bounds.width - labelWidth) / 2).coerceAtLeast(0f))
     val verticalMargin = margin.coerceAtMost(((bounds.height - labelHeight) / 2).coerceAtLeast(0f))
+    val maxBottomMargin = bottomMargin.coerceAtMost((bounds.height - labelHeight - verticalMargin).coerceAtLeast(verticalMargin))
     return Offset(
         preferred.x.coerceIn(horizontalMargin, (bounds.width - labelWidth - horizontalMargin).coerceAtLeast(horizontalMargin)),
-        preferred.y.coerceIn(verticalMargin, (bounds.height - labelHeight - verticalMargin).coerceAtLeast(verticalMargin)),
+        preferred.y.coerceIn(verticalMargin, (bounds.height - labelHeight - maxBottomMargin).coerceAtLeast(verticalMargin)),
     )
 }
 
@@ -2215,6 +2216,93 @@ internal fun Modifier.seekArtwork(
                 if (dragging) {
                     reportDragging(false)
                     if (!committed) cancel()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AlternateBackdropLayers(
+    vinyl: Boolean,
+    base: Color,
+    artworkUrl: String?,
+    artPx: Int,
+    song: Song,
+    swipe: AlternateTrackSwipe,
+    backdropTarget: Color,
+    smoothBackdrop: Color,
+    prevColor: Color,
+    prevAnalysisUnavailable: Boolean,
+    nextColor: Color,
+    nextAnalysisUnavailable: Boolean,
+    swipingNow: Boolean,
+    tracks: List<Pair<Int, Song>>,
+    prevArt: String?,
+    nextArt: String?,
+) {
+    val amoled by PlayerSettings.playerAmoledBlack.collectAsStateWithLifecycle()
+    if (amoled) {
+        Box(Modifier.fillMaxSize().background(Color.Black))
+        return
+    }
+    Box(
+        Modifier.fillMaxSize().drawWithCache {
+            fun colors(tone: Color): Brush {
+                val tint = tone.takeUnless { it == Color.Unspecified || it == Color.White } ?: Color(0xFF3E4147)
+                return if (vinyl) {
+                    Brush.verticalGradient(listOf(lerp(base, tint, 0.30f), base))
+                } else {
+                    Brush.linearGradient(
+                        0f to lerp(base, tint, 0.26f),
+                        0.37f to lerp(base, tint, 0.49f),
+                        1f to lerp(base, tint, 0.12f),
+                    )
+                }
+            }
+            val currentTone = if (swipe.isSwipeCommittedPending(song.swipeIdentity)) backdropTarget else smoothBackdrop
+            val current = colors(currentTone)
+            val previous = colors(if (prevColor == Color.Unspecified && !prevAnalysisUnavailable) currentTone else prevColor)
+            val next = colors(if (nextColor == Color.Unspecified && !nextAnalysisUnavailable) currentTone else nextColor)
+            onDrawBehind {
+                drawRect(current)
+                val offset = swipe.artworkOffset(song)
+                val toward = if (offset > 0f) previous else next
+                val strength = kotlin.math.abs(offset)
+                if (strength > 0.001f) drawRect(toward, alpha = strength.coerceAtMost(1f))
+            }
+        },
+    )
+    if (!vinyl) {
+        // Keep slot 0's ArtworkMeshBackdrop mounted and unkeyed so track changes
+        // crossfade directly from the previous mesh to the new mesh without unmounting.
+        val currentMesh = rememberArtworkMesh(artworkUrl, artPx = artPx)
+        var hadPosterMesh by remember { mutableStateOf(false) }
+        if (currentMesh != null) hadPosterMesh = true
+        ArtworkMeshBackdrop(
+            currentMesh,
+            Modifier.graphicsLayer {
+                alpha = if (hadPosterMesh || currentMesh != null) {
+                    0.36f * (1f - abs(swipe.artworkOffset(song))).coerceIn(0f, 1f)
+                } else 0f
+            },
+            fallback = Color.Transparent,
+            hasArtwork = isArtworkMeshLoading(artworkUrl),
+            snapImmediate = swipe.isSwipeCommittedPending(song.swipeIdentity),
+        )
+        if (swipingNow) {
+            for ((slot, track) in tracks) {
+                if (slot == 0) continue
+                key(track.swipeIdentity) {
+                    val mesh = rememberArtworkMesh(if (slot == -1) prevArt else nextArt, artPx = artPx)
+                    if (mesh != null) {
+                        ArtworkMeshBackdrop(
+                            mesh,
+                            Modifier.graphicsLayer {
+                                alpha = 0.36f * (1f - abs(slot + swipe.artworkOffset(song))).coerceIn(0f, 1f)
+                            },
+                        )
+                    }
                 }
             }
         }

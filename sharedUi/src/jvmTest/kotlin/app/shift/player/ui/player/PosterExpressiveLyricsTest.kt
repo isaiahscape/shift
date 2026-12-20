@@ -1,5 +1,9 @@
 package app.shift.player.ui.player
 
+import androidx.compose.ui.text.style.TextMotion
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import app.shift.player.data.lyrics.LyricAlignment
 import app.shift.player.data.lyrics.LyricLine
 import app.shift.player.data.lyrics.LyricWord
@@ -145,5 +149,24 @@ class PosterExpressiveLyricsTest {
         )
         val syncedWords = posterTimedWords(synced, nextStartMs = 3_000L)
         assertEquals(listOf("First", "Second"), syncedWords.map { it.text })
+    }
+
+    @Test
+    fun bengaliUsesNaturalShapingWithoutNegativeLetterSpacing() {
+        val line = LyricLine(timeMs = 1_000L, text = "আমার সোনার ময়না পাখি")
+        val words = posterTimedWords(line, nextStartMs = 5_000L).map { it.text }
+        assertEquals(listOf("আমার", "সোনার", "ময়না", "পাখি"), words)
+        assertTrue(words.all(::posterNeedsNaturalShaping))
+        assertFalse(posterNeedsNaturalShaping("Hello"))
+
+        val bengaliStyle = posterExpressiveType(32.sp, fontFamily = null, naturalShaping = true)
+        assertEquals(TextUnit.Unspecified, bengaliStyle.letterSpacing)
+        assertEquals(32.sp * 1.25f, bengaliStyle.lineHeight)
+        assertEquals(TextMotion.Static, bengaliStyle.textMotion)
+        assertNull(bengaliStyle.lineHeightStyle)
+
+        val latinStyle = posterExpressiveType(32.sp, fontFamily = null, naturalShaping = false)
+        assertEquals((-0.035).em, latinStyle.letterSpacing)
+        assertEquals(TextMotion.Animated, latinStyle.textMotion)
     }
 }

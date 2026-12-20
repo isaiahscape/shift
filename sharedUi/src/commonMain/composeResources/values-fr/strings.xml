@@ -142,6 +142,7 @@
     <string name="layout_default">Par défaut</string>
     <string name="layout_vinyl">Vinyle</string>
     <string name="layout_poster">Affiche</string>
+    <string name="layout_stage">Scène</string>
     <string name="apply_layout">Appliquer</string>
     <string name="lyrics_style_default">Style Shift</string>
     <string name="lyrics_style_motion">Élévation et halo</string>

@@ -233,31 +233,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
         _lyricsChecked.value = false
         lyricsJob = viewModelScope.launch {
-            // The file first, and without the duration gate below: a length is
-            // only needed to *match* a track against a stranger's database, and
-            // nothing is being matched here — these lyrics were written into
-            // this exact file, for this exact recording.
-            // Plain words from the file: shown at once, but they only stand in
-            // until a source answers with timing. Most taggers store lyrics
-            // untimed (an MP3's USLT nearly always is), and ending the lookup
-            // on them would cost every such file the synced lyrics it got
-            // before the file's own words were read at all.
-            // A media server's own lyrics for its track count as the file's.
-            var embeddedPlain: List<LyricLine>? = null
-            OwnLyrics.forTrack(getApplication(), videoId, localUri)?.let { embedded ->
-                _lyrics.value = embedded
-                // No source to name: what the file records is the lyrics,
-                // not which of the eight services they came from months ago.
-                _lyricsSource.value = null
-                _lyricsChecked.value = true
-                if (EmbeddedLyrics.isSynced(embedded)) return@launch
-                embeddedPlain = embedded
-            }
             if (durationMs <= 0L) {
-                // Duration arrives a beat after the track does; wait for it.
+                // Duration arrives a beat after the track does; wait for it so
+                // online providers (LyricsPlus, BetterLyrics, lrc.red, LRCLIB)
+                // can always match and update provider states cleanly.
                 lyricsFor = null
                 return@launch
             }
+            // Always query online providers first so word-to-word synced lyrics
+            // beat embedded tags and the provider menu stays up to date.
             val found = LyricsRepository.lyrics(
                 videoId, title, artist, durationMs, album, sources,
                 AppSettings.lyricsSourceOrder.value,
@@ -269,18 +253,29 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 onSourceError = { source -> providerErrored(generation, source) },
             )
             val picked = selectedLyricsSource?.let(lyricsProviderResults::get)
-            // The file's own words beat a stranger's untimed copy; only timing,
-            // or a provider the listener picked by hand, displaces them.
-            val selected = picked
-                ?: found?.takeIf { embeddedPlain == null || EmbeddedLyrics.isSynced(it.lines) }
-            if (selected == null && embeddedPlain != null) {
-                _lyrics.value = embeddedPlain
-                _lyricsSource.value = null
+            val online = picked ?: found
+            val onlineIsWordSynced = online?.lines?.any { it.isWordSynced } == true
+            val onlineIsSynced = online?.lines?.let(EmbeddedLyrics::isSynced) == true
+            val embeddedFallback = if (picked == null && !onlineIsWordSynced && !onlineIsSynced) {
+                OwnLyrics.forTrack(getApplication(), videoId, localUri)
             } else {
-                _lyrics.value = selected?.lines
-                _lyricsSource.value = selected?.source
+                null
             }
-            _lyricsChecked.value = true
+            when {
+                picked != null -> showLyricsResult(picked)
+                online != null && (onlineIsWordSynced || embeddedFallback == null || !EmbeddedLyrics.isSynced(embeddedFallback)) ->
+                    showLyricsResult(online)
+                embeddedFallback != null -> {
+                    _lyrics.value = embeddedFallback
+                    _lyricsSource.value = null
+                    _lyricsChecked.value = true
+                }
+                else -> {
+                    _lyrics.value = online?.lines
+                    _lyricsSource.value = online?.source
+                    _lyricsChecked.value = true
+                }
+            }
         }
     }
 
@@ -357,7 +352,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
         lyricsProviderResults[source] = result
         _lyricsProviderStates.update { it + (source to LyricsProviderState.FOUND) }
-        if (selectedLyricsSource == source) showLyricsResult(result)
+        val resultIsWordSynced = result.lines.any { it.isWordSynced }
+        val currentIsWordSynced = _lyrics.value?.any { it.isWordSynced } == true
+        when {
+            selectedLyricsSource == source -> showLyricsResult(result)
+            selectedLyricsSource == null && resultIsWordSynced && !currentIsWordSynced -> showLyricsResult(result)
+        }
     }
 
     private fun providerCancelled(generation: Long, source: LyricsSource) {

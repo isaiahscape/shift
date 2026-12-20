@@ -50,7 +50,35 @@ Author:    @ultraelectronica and contributors
 License:   MIT License
 
 Design inspiration for the dashboard on Shift's Home tab. Built independently
-from its appearance; no Flick source code is included.
+from its appearance.
+
+Shift's Apple Music artist and album info and motion-art lookup
+(shared/.../data/metadata/applemusic/) adapts the approach of Flick's
+apple_music_metadata_service.dart (public iTunes Search/Lookup endpoints and
+public music.apple.com pages, matching rules and cache lifetimes), rewritten in
+Kotlin. Flick's copyright and permission notice:
+
+  MIT License
+
+  Copyright (c) 2026 Flick Player Contributors
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in
+  all copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.
 
 ================================================================================
 Auris — GNU GPL-3.0 (Behavioral Inspiration & Adapted Utilities)
@@ -82,6 +110,21 @@ Bit-perfect USB DAC and exclusive AAudio output files adapted in:
   - app/src/main/java/app/shift/player/playback/audio/bitperfect/**
   - app/src/main/cpp/bitperfect/**
 Each adapted file preserves its upstream source reference and license header.
+
+Design inspiration for the Stage Now Playing layout
+(sharedUi/src/jvmSharedMain/kotlin/app/shift/player/ui/player/StageNowPlaying.kt),
+implemented independently in Jetpack Compose / Compose Multiplatform.
+
+================================================================================
+WinDiffuse — Synced Lyrics Rendering Concepts
+================================================================================
+Source:    https://github.com/isaiahscape/windiffuse
+Author:    @isaiahscape
+
+Chained critically-damped lyric springs, edge-melt blur, held-word glow swell,
+artwork light-palette tinting, call-and-response duet splitting, and waiting
+dots adapted in:
+  - sharedUi/src/jvmSharedMain/kotlin/app/shift/player/ui/player/WinDiffuseLyrics.kt
 
 ================================================================================
 Echo Music — GNU GPL-3.0
@@ -166,10 +209,14 @@ See native/third_party/README.md and app/src/main/cpp/dsd/dst/NOTICE.md:
     https://github.com/Signalsmith-Audio/linear
   - Oboe (v1.11.0, fetched at build time) — Apache-2.0
     https://github.com/google/oboe
-  - libusb (v1.0.30, fetched at build time) — LGPL-2.1-or-later
-    https://github.com/libusb/libusb
+  - usbdac (v0.2.6, vendored in third_party/maven/) — GPL-3.0-only
+    https://github.com/johnneerdael/usbdac
+    Copyright (c) John Neerdael and usbdac contributors (bundles libusb, LGPL-2.1-or-later)
   - DSD-Nexus / FFmpeg DST decoder — LGPL-2.1-or-later
     https://github.com/wichers/dsd-nexus (app/src/main/cpp/dsd/dst/COPYING.LGPL-2.1)
+  - iroh-ffi (computer.iroh:iroh-android 1.2.0, on-demand add-on pack) — MIT / Apache-2.0
+    https://github.com/n0-computer/iroh-ffi
+    Copyright (c) n0-computer and iroh contributors
 
 ================================================================================
 Fonts, Lyrics Animation & Community Providers

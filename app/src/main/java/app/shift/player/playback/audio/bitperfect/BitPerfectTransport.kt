@@ -50,6 +50,8 @@ internal interface BitPerfectTransport {
     val generation: Long
     val selectedVolumeMode: UsbVolumeMode? get() = null
     val appliedGain: Float get() = 1f
+    val bitPerfectVerified: Boolean get() = true
+    val bitPerfectBlocker: String? get() = null
 
     /**
      * Accepts a contiguous prefix of whole output frames without changing the caller's cursor.

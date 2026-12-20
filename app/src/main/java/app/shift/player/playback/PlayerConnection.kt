@@ -17,6 +17,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.core.os.bundleOf
@@ -41,10 +42,12 @@ import app.shift.player.data.sources.SourceResolver
 import app.shift.player.data.sources.TrackMatcher
 import app.shift.player.download.Downloads
 import app.shift.player.ui.rememberIsForeground
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.guava.await
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Locale
@@ -297,6 +300,27 @@ class PlayerReads internal constructor(private val snapshot: State<PlayerState>)
 @Composable
 fun rememberPlayerState(controller: MediaController?): PlayerState = rememberPlayerReads(controller).value
 
+/**
+ * Plays the row of [queue] at [index]. A row ahead of the playhead is a seek:
+ * the session applies the jump to its own player, and editing the queue from
+ * here would round-trip every item through the controller and lose their
+ * bounded-window metadata. A row of history plays again at the playhead, so
+ * what was played after it stays history rather than coming back as upcoming;
+ * the seek is the service's fallback for that.
+ */
+fun MediaController.jumpInQueue(index: Int, queue: List<Song>, scope: CoroutineScope) {
+    val historySong = queue.getOrNull(index)?.takeIf { index < currentMediaItemIndex }
+    if (historySong == null) {
+        seekTo(index, 0L)
+        play()
+    } else {
+        scope.launch {
+            if (!replayFromHistory(index, historySong)) seekTo(index, 0L)
+            play()
+        }
+    }
+}
+
 /** A queue-screen swipe moves this occurrence rather than adding a second copy. */
 suspend fun MediaController.moveQueueEntryToUser(index: Int, song: Song): Boolean =
     try {
@@ -508,10 +532,12 @@ fun rememberPlayerReads(controller: MediaController?): PlayerReads {
     // Nothing is lost by stopping: `sync` above runs on the controller's own
     // events, and the first thing that happens on the way back is a fresh read.
     val foreground = rememberIsForeground()
+    val fastLyricsPoll by app.shift.player.ui.player.LyricsClockDemand.active.collectAsStateWithLifecycle()
     // Watch play/pause inside the effect, so starting the poll does not invalidate the app root.
-    LaunchedEffect(controller, foreground) {
+    LaunchedEffect(controller, foreground, fastLyricsPoll) {
         if (controller == null || !foreground) return@LaunchedEffect
-        pollWhilePlaying(isPlaying = { state.isPlaying }, intervalMs = 500) {
+        val intervalMs = if (fastLyricsPoll) 250L else 500L
+        pollWhilePlaying(isPlaying = { state.isPlaying }, intervalMs = intervalMs) {
             position.report(
                 controller.currentPosition.coerceAtLeast(0L),
                 isPlaying = controller.isPlaying,

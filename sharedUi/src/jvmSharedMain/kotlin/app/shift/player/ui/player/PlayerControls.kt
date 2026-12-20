@@ -260,13 +260,13 @@ internal fun PlayerScrubber(
                     color = timeColor,
                 )
             }
-            // Pinned to the box's own centre rather than squeezed into the gap
-            // between the two timestamps: that gap's width changes by a digit's
-            // worth every time a minute rolls over. Cross-faded with "Mixing"
-            // for as long as a blend holds the bar.
+            // Pinned to the box's horizontal centre with unconstrained vertical
+            // height so descenders inside quality badges are never clipped to
+            // the digit-only timestamp row height.
             Box(
                 modifier = Modifier
-                    .matchParentSize()
+                    .fillMaxWidth()
+                    .align(Alignment.Center)
                     .graphicsLayer { alpha = 1f - mixPulse.cover },
             ) {
                 centerLabel()
@@ -360,14 +360,16 @@ internal fun SleeveNerdStats(
     song: Song,
     modifier: Modifier = Modifier,
     reserveSpace: Boolean = false,
+    layout: app.shift.player.data.settings.NowPlayingLayout = app.shift.player.data.settings.NowPlayingLayout.DEFAULT,
     bestPart: @Composable () -> Unit = {},
 ) {
     val showNerdStats by PlayerSettings.showNerdStats.collectAsStateWithLifecycle()
+    val showAudioInfo by remember(layout) { PlayerSettings.showAudioInfoFor(layout) }.collectAsStateWithLifecycle()
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier,
     ) {
-        if (showNerdStats) {
+        if (showAudioInfo || showNerdStats) {
             val nerdStats by NerdStats.current.collectAsStateWithLifecycle()
             val smartFadeOn by PlayerSettings.smartFadeEnabled.collectAsStateWithLifecycle()
             val smartAnalysis by PlayerSettings.smartAnalysis.collectAsStateWithLifecycle()
@@ -382,19 +384,21 @@ internal fun SleeveNerdStats(
                     blurRadius = 4f,
                 ),
             )
-            val stats = nerdStats?.describe()
-            if (stats != null || reserveSpace) {
-                Text(
-                    text = stats.orEmpty(),
-                    modifier = if (stats == null) Modifier.clearAndSetSemantics {} else Modifier,
-                    style = nerdStyle,
-                    color = Color.White.copy(alpha = 0.65f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center,
-                )
+            if (showAudioInfo) {
+                val stats = nerdStats?.describe()
+                if (stats != null || reserveSpace) {
+                    Text(
+                        text = stats.orEmpty(),
+                        modifier = if (stats == null) Modifier.clearAndSetSemantics {} else Modifier,
+                        style = nerdStyle,
+                        color = Color.White.copy(alpha = 0.65f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
-            if (smartFadeOn) {
+            if (showNerdStats && smartFadeOn) {
                 val summary = when {
                     inParty -> stringResource(Res.string.automix_stopped_in_party)
                     song.isVideoOrigin ->
@@ -1127,7 +1131,7 @@ private fun PillDivider() {
  * not where anybody is listening.
  */
 @Composable
-private fun rememberOutputGlyph(): OutputGlyph {
+internal fun rememberOutputGlyph(): OutputGlyph {
     val cast by PlayerPlatform.host.castState.collectAsStateWithLifecycle()
     val watch by PlayerPlatform.host.watchOutput.collectAsStateWithLifecycle()
     val active = rememberAudioOutputs().firstOrNull { it.isActive }
@@ -1155,7 +1159,7 @@ private fun rememberOutputGlyph(): OutputGlyph {
 }
 
 /** An output glyph and the size that makes it match the others — see [PILL_OUTPUT_SIZE]. */
-private data class OutputGlyph(val icon: ImageVector, val size: Dp = PILL_OUTPUT_SIZE)
+internal data class OutputGlyph(val icon: ImageVector, val size: Dp = PILL_OUTPUT_SIZE)
 
 /**
  * One control inside a [Pill] — [BottomGlyph]'s twin, squared off.
@@ -1776,17 +1780,7 @@ private fun QualityBadge(
             iconPainter = painterResource(Res.drawable.ic_dolby_atmos),
             modifier = modifier,
         )
-        // Lossy, but the good end of lossy. See [NerdStats.Snapshot.isHiQuality].
-        nerdStats?.isHiQuality == true -> LosslessLabel(
-            text = stringResource(Res.string.high_quality),
-            animated = false,
-            iconPainter = rememberVectorPainter(Icons.Rounded.Headphones),
-            // A Material glyph's own size is 24dp; the badge's are drawn small.
-            iconSize = 13.dp,
-            modifier = modifier,
-        )
-        // Below that, no badge: "Medium Quality" and "Data Saver" are gone.
-        // The space under the bar is kept for what is worth announcing.
+        // Lossy streams show no badge under the scrubber.
         else -> {}
     }
 }
@@ -1925,21 +1919,12 @@ private fun ShimmerText(
  * about the copy being played.
  */
 @Composable
-private fun NerdStats.Snapshot.describe(): String? {
+internal fun NerdStats.Snapshot.describe(): String? {
     val parts = buildList {
         codecLabel(mimeType)?.let(::add)
         bitDepth?.let { add(stringResource(Res.string.bit_depth, it)) }
         sampleRateHz?.let { add(NerdStats.megahertzLabel(it) ?: "%.1f kHz".format(Locale.ROOT, it / 1000f)) }
-        bitrateKbps?.let { add("$it kbps") }
-        channels?.let {
-            add(
-                when (it) {
-                    1 -> stringResource(Res.string.mono)
-                    2 -> stringResource(Res.string.stereo)
-                    else -> stringResource(Res.string.channel_count, it)
-                },
-            )
-        }
+        channels?.takeIf { it > 2 }?.let { add(stringResource(Res.string.channel_count, it)) }
     }
     return parts.joinToString(" · ").takeIf { it.isNotEmpty() }
 }

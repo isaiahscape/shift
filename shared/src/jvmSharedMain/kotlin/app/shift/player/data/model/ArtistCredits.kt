@@ -367,3 +367,76 @@ val CreditJoiner = JOINER
  * seeing it twice says which.
  */
 private const val JOINER_WORD_SIGHTINGS = 2
+
+/**
+ * Separators used to split multi-artist track credits into individual artists.
+ * Preserves spaces around word separators (`feat.`, `ft.`, `featuring`) and
+ * avoids splitting inside hyphenated/apostrophized names or words.
+ */
+private val ARTIST_SPLIT_REGEX = Regex(
+    """\s*(?:[,，、;]|•|·|・|\s+&\s+|\s+＆\s+|\s+/\s+|\s+(?:feat\.?|ft\.?|featuring)\s+)\s*""",
+    RegexOption.IGNORE_CASE,
+)
+
+/**
+ * Well-known group/artist names that contain `,`, `&`, or `/` so they are
+ * never torn apart when splitting multi-artist credits (longest first).
+ */
+private val PROTECTED_ARTIST_NAMES: List<String> = listOf(
+    "Crosby, Stills, Nash & Young",
+    "Bob Marley & The Wailers",
+    "Tom Petty & The Heartbreakers",
+    "Huey Lewis & The News",
+    "Daryl Hall & John Oates",
+    "Nick Cave & The Bad Seeds",
+    "Echo & the Bunnymen",
+    "Hootie & The Blowfish",
+    "Sly & The Family Stone",
+    "Angus & Julia Stone",
+    "Earth, Wind & Fire",
+    "Tyler, The Creator",
+    "Simon & Garfunkel",
+    "Belle & Sebastian",
+    "Orange & Lemons",
+    "Above & Beyond",
+    "Mumford & Sons",
+    "Kool & The Gang",
+    "Brooks & Dunn",
+    "Hall & Oates",
+    "She & Him",
+    "AC/DC",
+).sortedByDescending { it.length }
+
+/**
+ * Splits a raw artist credit string into individual deduplicated artist names,
+ * honoring `,`, `;`, `&`, `•`, `·`, ` / `, `feat.`, `ft.`, and `featuring` while
+ * keeping well-known band names containing punctuation intact.
+ */
+fun splitArtistCredits(raw: String): List<String> {
+    val trimmed = raw.trim()
+    if (trimmed.isEmpty()) return emptyList()
+    val saved = ArrayList<String>()
+    var masked = trimmed
+    for (name in PROTECTED_ARTIST_NAMES) {
+        val pattern = Regex("(?<!\\p{L})${Regex.escape(name)}(?!\\p{L})", RegexOption.IGNORE_CASE)
+        if (pattern.containsMatchIn(masked)) {
+            masked = pattern.replace(masked) { match ->
+                val token = "\u0000${saved.size}\u0000"
+                saved.add(match.value)
+                token
+            }
+        }
+    }
+    val seen = HashSet<String>()
+    return masked.split(ARTIST_SPLIT_REGEX)
+        .mapNotNull { part ->
+            var restored = part.trim()
+            if (restored.isEmpty()) return@mapNotNull null
+            for (i in saved.indices) {
+                val token = "\u0000$i\u0000"
+                if (restored.contains(token)) restored = restored.replace(token, saved[i])
+            }
+            restored.trim().takeIf { it.isNotEmpty() && seen.add(it.lowercase()) }
+        }
+        .ifEmpty { listOf(trimmed) }
+}

@@ -142,6 +142,7 @@
     <string name="layout_default">Domyślny</string>
     <string name="layout_vinyl">Winyl</string>
     <string name="layout_poster">Plakat</string>
+    <string name="layout_stage">Scena</string>
     <string name="apply_layout">Zastosuj</string>
     <string name="lyrics_style_default">Domyślny styl Shift</string>
     <string name="lyrics_style_motion">Unoszenie i poświata</string>

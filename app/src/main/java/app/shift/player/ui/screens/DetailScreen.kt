@@ -1,5 +1,7 @@
 package app.shift.player.ui.screens
 
+import app.shift.player.data.metadata.applemusic.AppleMusicParser
+import app.shift.player.data.metadata.applemusic.AmMotionArt
 import app.shift.player.ui.LocalPages
 import app.shift.player.ui.components.uniqueKeys
 
@@ -37,6 +39,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -176,6 +179,10 @@ import app.shift.player.data.canvas.ArtistSignature
 import app.shift.player.data.canvas.ArtistSignatureRepository
 import app.shift.player.data.canvas.SignatureInkTransformation
 import app.shift.player.data.model.BrowseType
+import app.shift.player.ui.applemusic.MotionArtVideo
+import app.shift.player.ui.applemusic.appleMusicInfoItems
+import app.shift.player.ui.applemusic.rememberAppleMusicInfo
+import app.shift.player.ui.applemusic.withAppleCover
 import app.shift.player.data.model.DetailPage
 import app.shift.player.data.model.CARD_ART_PX
 import app.shift.player.data.model.HEADER_ART_PX
@@ -610,7 +617,11 @@ fun DetailScreen(
     val localArtistFallbackCover = remember(localArtistPage, rawSongs) {
         if (localArtistPage) LocalGroups.bestCover(rawSongs) else null
     }
-    val effectiveLocalArtistHero = page.thumbnailUrl ?: localArtistFallbackCover
+    // Apple Music's artist and album info. One value here: its collectors and
+    // lookups live in rememberAppleMusicInfo (this composable is register-bound).
+    val appleInfo = rememberAppleMusicInfo(page, rawSongs, nameSettled, localArtistPage || page.type == BrowseType.ARTIST)
+    // An artist photo from Apple beats an album cover standing in for one.
+    val effectiveLocalArtistHero = appleInfo.artistImage ?: page.thumbnailUrl ?: localArtistFallbackCover
     val isLocalPlaylist = OfflinePlaylists.isOfflinePlaylist(page.browseId) && !OfflinePlaylists.isLikedPage(page.browseId)
     val isLocalDirectory = localDirectoryPath != null
     val hasCustomPlaylistCover = isLocalPlaylist && OfflinePlaylists.get(page.browseId)?.customCoverUrl() != null
@@ -620,15 +631,16 @@ fun DetailScreen(
             LocalGroups.latestUniqueCovers(src, newestFirst = false, byDateAdded = isLocalDirectory, limit = 4)
         } else emptyList()
     }
-    val localBestCover = remember(isLocalDeviceRoot, isLocalCategory, page.thumbnailUrl, rawSongs) {
-        if (isLocalDeviceRoot || isLocalCategory || page.thumbnailUrl != null) null
+    // Library's own lists show no sleeve, so none of their covers colours the page.
+    val localBestCover = remember(page.browseId, page.thumbnailUrl, rawSongs) {
+        if (page.isLibraryList() || page.thumbnailUrl != null) null
         else LocalGroups.bestCover(rawSongs)
     }
     val detailArtworkUrl = if (collageCovers.isNotEmpty()) collageCovers.first()
         else (effectiveLocalArtistHero ?: localBestCover)
     val paletteState = rememberDetailPalette(
         imageUrl = detailArtworkUrl,
-        canUseMesh = !isLocalHub && (localArtistPage || page.type == BrowseType.ALBUM || isLocalAlbum),
+        canUseMesh = !isLocalHub && (localArtistPage || page.type == BrowseType.ALBUM || page.type == BrowseType.ARTIST || isLocalAlbum),
         page = page,
     )
     val palette = paletteState.palette
@@ -702,6 +714,8 @@ fun DetailScreen(
             }
         }
     }
+    // The grid under Library's categories.
+    val hubRecent = rememberHubRecentlyAdded(isLocalHub, rawSongs)
     // What a tap plays: the filtered set of tracks currently standing in the
     // list. When no filter is active, use `songs` directly (zero wrapper allocations).
     val queue = remember(songs, matches, effectiveQuery) {
@@ -785,7 +799,8 @@ fun DetailScreen(
             focusSearch = true
             // A local page folds its Play and Shuffle away as the search opens:
             // let that finish, or the scroll chases a header still changing height.
-            if (localPage && !reduceAnimation) delay(HEADER_COLLAPSE_MS)
+            // Library's own lists keep theirs: their buttons fade where they stand.
+            if (localPage && !page.isLibraryList() && !reduceAnimation) delay(HEADER_COLLAPSE_MS)
             activeDetailListState.animateScrollToItem(SEARCH_ITEM_INDEX, -searchStop)
         } else {
             query = ""
@@ -1134,7 +1149,24 @@ fun DetailScreen(
                             contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
                         ) {
             item(key = "header") {
-                if (localArtistPage) {
+                if (page.isLibraryList()) {
+                    // Library's front page is a list of ways in and has only its
+                    // name. A list of songs under it says how many, with Shuffle
+                    // and Play beside the count; a search has both in its field.
+                    val trackList = !isLocalHub && folderState?.tab?.isTrackList == true
+                    val plays = trackList && songs.isNotEmpty() && !searching
+                    LibraryListHeader(
+                        title = page.title,
+                        palette = palette,
+                        compact = isCompactLandscape,
+                        // On a page with tabs the line stays on every one of them,
+                        // and it stands empty while the list is read, so the
+                        // header is as tall whichever is open and whenever.
+                        songs = songs.takeIf { !isLocalHub && (trackList || (folder?.tabs?.size ?: 0) > 1) },
+                        onPlay = if (plays) ({ onPlay(songs) }) else null,
+                        onShuffle = if (plays) ({ onShuffle(songs) }) else null,
+                    )
+                } else if (localArtistPage) {
                     ArtistHeader(
                         page = page,
                         palette = palette,
@@ -1143,11 +1175,11 @@ fun DetailScreen(
                     )
                 } else {
                     ReleaseHeader(
-                        page = page,
+                        page = page.withAppleCover(appleInfo, rawSongs),
+                        motion = appleInfo.album?.motion,
                         palette = palette,
                         sleeveSize = sleeveSize,
                         fullBleed = fullBleedSleeve,
-                        showSleeve = !isLocalDeviceRoot && !isLocalCategory,
                         compactLandscape = isCompactLandscape && folder != null,
                         collageCovers = collageCovers,
                         songs = folderTree?.allRecursiveSongs ?: songs,
@@ -1268,6 +1300,7 @@ fun DetailScreen(
                         isPlaying = isPlaying,
                         hiddenCategories = localHubHidden,
                         availableWidth = safeWidth,
+                        recent = hubRecent,
                         onSongClick = onSongClick,
                         onSongLongPress = onSongLongPress,
                         onSongSwipe = onSongSwipe,
@@ -1479,6 +1512,11 @@ fun DetailScreen(
             // server's page has its carousels above them instead.
             if (!ServerPages.isServerPage(page.browseId)) {
                 sectionCarousels(displayedSections, sectionKeys, palette, onActiveShelfChange, handleSectionItemClick, handleSectionItemLongPress)
+            }
+
+            // About, top songs and similar artists from Apple Music, last.
+            if (!searching) {
+                appleMusicInfoItems(appleInfo, rawSongs, palette, onSongClick)
             }
                         }
                         }
@@ -1747,6 +1785,101 @@ fun DetailScreen(
 }
 }
 
+/** Library's own lists: its front page, a category of it, and Downloads. None has a sleeve. */
+private fun DetailPage.isLibraryList(): Boolean =
+    browseId == "local:all" || browseId == "local:downloads" ||
+        LocalFolderTab.fromCategoryBrowseId(browseId) != null
+
+/** Shuffle and Play beside a list's count: a thumb's width, and no more of the line than that. */
+private val LIBRARY_ACTION_SIZE = 48.dp
+
+/**
+ * The head of one of Library's lists: its name, written as Home writes its
+ * greeting and in its place under the top bar. A list of songs says how many
+ * and how long under it, with Shuffle and Play at the end of that line; a list
+ * of albums or artists has nothing of its own to count or play.
+ */
+@Composable
+private fun LibraryListHeader(
+    title: String,
+    palette: ArtworkPalette,
+    /** A phone on its side: a smaller name, so the list under it keeps most of the little height there is. */
+    compact: Boolean,
+    /** What the line under the name counts; empty keeps the line's room and says nothing. Null leaves the line out. */
+    songs: List<Song>?,
+    /** Null on a list that is not of songs, and while a search has them in its field. */
+    onPlay: (() -> Unit)?,
+    onShuffle: (() -> Unit)?,
+) {
+    val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = topBarContentPadding())
+            .padding(horizontal = PAGE_GUTTER, vertical = if (compact) 2.dp else 8.dp),
+    ) {
+        Text(
+            text = title,
+            style = if (compact) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.displayLarge,
+            color = palette.onBackground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (songs != null) {
+            Row(
+                modifier = Modifier.fillMaxWidth().heightIn(min = LIBRARY_ACTION_SIZE),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    // Nothing counted is nothing said: "0 songs" is what a list
+                    // still being read would claim.
+                    text = if (songs.isEmpty()) {
+                        ""
+                    } else {
+                        listOfNotNull(
+                            pluralStringResource(R.plurals.song_count_plural, songs.size, songs.size),
+                            songs.playtime(),
+                        ).joinToString(" · ")
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = palette.onBackgroundVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                // Faded where they stand: the line is as tall without them, so
+                // nothing under it moves when a search takes them.
+                AnimatedVisibility(
+                    visible = onPlay != null && onShuffle != null,
+                    enter = if (reduceAnimation) EnterTransition.None else fadeIn(tween(180)),
+                    exit = if (reduceAnimation) ExitTransition.None else fadeOut(tween(140)),
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ActionPill(
+                            icon = ShiftIcons.Shuffle,
+                            label = stringResource(R.string.shuffle),
+                            onClick = { onShuffle?.invoke() },
+                            filled = false,
+                            palette = palette,
+                            size = LIBRARY_ACTION_SIZE,
+                            iconOnly = true,
+                        )
+                        ActionPill(
+                            icon = ShiftIcons.Play,
+                            label = stringResource(R.string.play),
+                            onClick = { onPlay?.invoke() },
+                            filled = true,
+                            palette = palette,
+                            size = LIBRARY_ACTION_SIZE,
+                            iconOnly = true,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
 /**
  * An album or playlist, laid out as Apple Music does: the sleeve framed in the
  * middle of the page, the title, credit and meta under it, then Shuffle, a
@@ -1761,6 +1894,8 @@ fun DetailScreen(
 private fun ReleaseHeader(
     page: DetailPage,
     palette: ArtworkPalette,
+    /** Apple Music motion art for this release, played over the sleeve where it may. */
+    motion: AmMotionArt? = null,
     sleeveSize: Dp,
     /**
      * Runs the sleeve the page's width off the top of the screen, dissolving
@@ -1768,7 +1903,6 @@ private fun ReleaseHeader(
      * one. Everything under it is unchanged.
      */
     fullBleed: Boolean,
-    showSleeve: Boolean,
     collageCovers: List<String> = emptyList(),
     songs: List<Song>,
     onPlay: () -> Unit,
@@ -1809,9 +1943,9 @@ private fun ReleaseHeader(
     var artFailed by remember(page.thumbnailUrl) { mutableStateOf(false) }
     // A placeholder is a sleeve or it is nothing, as on the player: blown out
     // to the page's width it would only tint the top of the screen.
-    val bleed = showSleeve && fullBleed && page.thumbnailUrl != null && !artFailed
+    val bleed = fullBleed && page.thumbnailUrl != null && !artFailed
 
-    if (compactLandscape && showSleeve && page.browseId.startsWith("local:")) {
+    if (compactLandscape && page.browseId.startsWith("local:")) {
         val sideSleeveSize = 96.dp
         val buttonSize = 42.dp
         Row(
@@ -1961,29 +2095,19 @@ private fun ReleaseHeader(
                     onState = { artFailed = it is AsyncImagePainter.State.Error },
                     modifier = Modifier
                         .matchParentSize()
-                        // The mask below erases part of what this layer drew,
-                        // which it can only do in a buffer of its own.
-                        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                        .drawWithContent {
-                            drawContent()
-                            // The player banner's dissolve, along smootherstep so
-                            // neither end of it shows as a line.
-                            drawRect(
-                                brush = Brush.verticalGradient(
-                                    colorStops = Array(FADE_CURVE_STOPS + 1) { i ->
-                                        val t = i / FADE_CURVE_STOPS.toFloat()
-                                        t to Color.Black.copy(alpha = 1f - smootherStep(t))
-                                    },
-                                    startY = size.height * (1f - FULL_BLEED_FADE_FRACTION),
-                                    endY = size.height,
-                                ),
-                                blendMode = BlendMode.DstIn,
-                            )
-                        }
+                        .fullBleedDissolve()
                         .background(palette.elevated),
                 )
+                if (motion != null) {
+                    MotionArtVideo(
+                        art = motion,
+                        tall = false,
+                        alignment = Alignment.Center,
+                        modifier = Modifier.matchParentSize().fullBleedDissolve(),
+                    )
+                }
             }
-        } else if (showSleeve) Box(
+        } else Box(
             Modifier
                 .size(sleeveSize)
                 .shadow(SLEEVE_SHADOW, SLEEVE_SHAPE)
@@ -2042,11 +2166,14 @@ private fun ReleaseHeader(
                             modifier = Modifier.matchParentSize(),
                         )
                     }
+                    if (motion != null) {
+                        MotionArtVideo(motion, tall = false, alignment = Alignment.Center, modifier = Modifier.matchParentSize())
+                    }
                 }
             }
         }
 
-        Spacer(Modifier.height(if (showSleeve) 20.dp else if (compactLandscape) 4.dp else 8.dp))
+        Spacer(Modifier.height(20.dp))
         Text(
             text = page.title,
             style = if (compactLandscape) MaterialTheme.typography.titleLargeEmphasized else MaterialTheme.typography.headlineMediumEmphasized,
@@ -2441,18 +2568,24 @@ private class DetailPaletteState(
 
 /**
  * Whether [page] is painted in its cover's colour. A black and white background
- * is one everywhere but on an album: its cover would only fade out into black,
- * so the album keeps one flat colour of the cover from top to bottom.
+ * is one everywhere except on an album or artist profile: their artwork would
+ * otherwise fade straight into black, so both keep the cover's colour.
  */
 internal fun coverTintsPage(background: AppBackground, page: DetailPage): Boolean =
-    background == AppBackground.COLOURFUL || page.type == BrowseType.ALBUM || LocalGroups.isAlbum(page.browseId)
+    background == AppBackground.COLOURFUL ||
+        page.type == BrowseType.ALBUM ||
+        page.type == BrowseType.ARTIST ||
+        LocalGroups.isAlbum(page.browseId) ||
+        LocalGroups.isArtist(page.browseId)
 
 /** The colours the bars over [page] fade into: the page's own, or the theme's where no cover tints it. */
 @Composable
 internal fun rememberDetailChromePalette(page: DetailPage?): ArtworkPalette {
     val background by AppSettings.appBackground.collectAsStateWithLifecycle()
-    val art = remember(page?.browseId, page?.thumbnailUrl, page?.songs) {
-        page?.thumbnailUrl?.takeIf(String::isNotBlank)
+    val artistPhoto = app.shift.player.ui.applemusic.rememberAppleArtistPhoto(page)
+    val art = remember(page?.browseId, page?.thumbnailUrl, page?.songs, artistPhoto) {
+        artistPhoto?.takeIf(String::isNotBlank)
+            ?: page?.thumbnailUrl?.takeIf(String::isNotBlank)
             ?: (page?.songs as? UiState.Success)?.data?.let(LocalGroups::bestCover)
     }
     return rememberArtworkPalette(imageUrl = art.takeIf { page != null && coverTintsPage(background, page) })
@@ -2706,6 +2839,8 @@ private fun ActionPill(
     modifier: Modifier = Modifier,
     size: Dp = 50.dp,
     horizontalPadding: Dp = 24.dp,
+    /** A circle of [size] holding the icon alone, with [label] read out in its place. */
+    iconOnly: Boolean = false,
 ) {
     // Resume rather than a flat tap: both start a queue, and the rising pair
     // says so.
@@ -2722,6 +2857,7 @@ private fun ActionPill(
     }
     Row(
         modifier = modifier
+            .then(if (iconOnly) Modifier.width(size) else Modifier)
             .height(size)
             .clip(pressShape(interaction, resting = size / 2, pressed = 14.dp))
             .background(fill)
@@ -2729,23 +2865,25 @@ private fun ActionPill(
                 haptics.play(Haptic.Resume)
                 onClick()
             }
-            .padding(horizontal = horizontalPadding),
+            .padding(horizontal = if (iconOnly) 0.dp else horizontalPadding),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
             imageVector = icon,
-            contentDescription = null,
+            contentDescription = label.takeIf { iconOnly },
             tint = content,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(if (iconOnly) 20.dp else 18.dp),
         )
-        Spacer(Modifier.width(8.dp))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.titleMedium,
-            color = content,
-            maxLines = 1,
-        )
+        if (!iconOnly) {
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.titleMedium,
+                color = content,
+                maxLines = 1,
+            )
+        }
     }
 }
 
@@ -3496,16 +3634,31 @@ private fun List<Song>.playtime(): String? {
     }
 }
 
-private val GENERIC_ARTIST_NAMES = setOf(
-    "unknown",
-    "unknown artist",
-    "various",
-    "various artists",
-    "va",
-    "v.a.",
-    "v.a",
-    "<unknown>",
-)
+/**
+ * The full-bleed sleeve's dissolve into the page, as the player banner's:
+ * along smootherstep so neither end of it shows as a line. Shared by the
+ * cover and the motion art drawn over it.
+ */
+private fun Modifier.fullBleedDissolve(): Modifier = this
+    // The mask below erases part of what this layer drew,
+    // which it can only do in a buffer of its own.
+    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        drawRect(
+            brush = Brush.verticalGradient(
+                colorStops = Array(FADE_CURVE_STOPS + 1) { i ->
+                    val t = i / FADE_CURVE_STOPS.toFloat()
+                    t to Color.Black.copy(alpha = 1f - smootherStep(t))
+                },
+                startY = size.height * (1f - FULL_BLEED_FADE_FRACTION),
+                endY = size.height,
+            ),
+            blendMode = BlendMode.DstIn,
+        )
+    }
+
+private val GENERIC_ARTIST_NAMES = AppleMusicParser.GENERIC_ARTIST_NAMES
 
 /**
  * Carousels of albums, artists or playlists, each a heading with "Show all"

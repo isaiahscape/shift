@@ -12,6 +12,11 @@ dependencyResolutionManagement {
         mavenCentral()
         // The SF Symbols port and libadb-android are published via JitPack.
         maven("https://jitpack.io")
+        // Vendored usbdac library (GPL-3.0-only, johnneerdael/usbdac v0.2.6).
+        exclusiveContent {
+            forRepository { maven { url = uri(rootDir.resolve("third_party/maven")) } }
+            filter { includeGroup("dev.usbdac") }
+        }
     }
 }
 

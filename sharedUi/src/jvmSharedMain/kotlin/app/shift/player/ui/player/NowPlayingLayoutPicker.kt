@@ -63,6 +63,7 @@ fun nowPlayingLayoutLabel(layout: NowPlayingLayout): String = stringResource(
         NowPlayingLayout.DEFAULT -> Res.string.layout_default
         NowPlayingLayout.VINYL -> Res.string.layout_vinyl
         NowPlayingLayout.POSTER -> Res.string.layout_poster
+        NowPlayingLayout.STAGE -> Res.string.layout_stage
     },
 )
 
@@ -360,6 +361,33 @@ private fun LayoutPreview(
                         actions = { Box(Modifier.height(44.dp)) },
                         preview = true,
                         landscape = landscape,
+                        stageData = if (layout == NowPlayingLayout.STAGE) {
+                            StageNowPlayingData(
+                                shuffleEnabled = false,
+                                repeatMode = 0,
+                                onToggleShuffle = {},
+                                onCycleRepeat = {},
+                                onOpenOutput = {},
+                                onOpenFullLyrics = {},
+                                onSeekMs = {},
+                                volumeLevel = { 0.5f },
+                                onVolumeChange = {},
+                                onVolumeChangeFinished = {},
+                                showVolumeBar = !volumeHidden,
+                                lyricsLines = emptyList(),
+                                lyricsSubLines = null,
+                                lyricsPlayhead = null,
+                                lyricsAdvancing = false,
+                                lyricsUnavailable = true,
+                                lyricsLoadingText = "",
+                                showingTranslation = false,
+                                translationLoading = false,
+                                onToggleTranslation = null,
+                                diffuseBackdrop = {},
+                            )
+                        } else {
+                            null
+                        },
                     )
                 }
                 // Keep the preview inert while leaving horizontal paging to its parent.

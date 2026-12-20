@@ -82,13 +82,14 @@ object SourceResolver {
      * @param uri a `shift://source?...` URI as built by [SourceRegistry.trackUri].
      * @return the stream, or null when nothing enabled could serve the track.
      */
-    suspend fun resolve(uri: Uri): SourceStream? {
+    suspend fun resolve(uri: Uri, requestOverride: StreamRequest? = null): SourceStream? {
         val configId = uri.getQueryParameter("s") ?: return null
         val trackId = uri.getQueryParameter("t") ?: return null
         return resolve(
             configId = configId,
             trackId = trackId,
             target = targetIn(uri),
+            requestOverride = requestOverride,
         )
     }
 
@@ -142,8 +143,9 @@ object SourceResolver {
         configId: String,
         trackId: String,
         target: TrackMatcher.Target,
+        requestOverride: StreamRequest? = null,
     ): SourceStream? {
-        val request = requestForNow()
+        val request = requestOverride ?: requestForNow()
         val active = SourceRegistry.active()
         // Resolved from the enabled list, so a source switched off stays off
         // for rows already sitting in the queue too.

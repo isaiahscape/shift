@@ -142,6 +142,7 @@
     <string name="layout_default">По умолчанию</string>
     <string name="layout_vinyl">Винил</string>
     <string name="layout_poster">Постер</string>
+    <string name="layout_stage">Сцена</string>
     <string name="apply_layout">Применить</string>
     <string name="lyrics_style_default">Стиль Shift</string>
     <string name="lyrics_style_motion">Подъём и свечение</string>
