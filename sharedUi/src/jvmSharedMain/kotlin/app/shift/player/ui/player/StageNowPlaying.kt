@@ -391,7 +391,7 @@ internal fun StageNowPlaying(
     }
     fun liveCoverAlpha(): Float {
         if (dock == null || !dock.hasMiniArt() || artworkSource?.isAttached != true) return 1f
-        return ((dock.openFraction() - 0.96f) / 0.04f).coerceIn(0f, 1f)
+        return if (dock.openFraction() >= 0.999f) 1f else 0f
     }
 
     // Respect full-screen queue pane when opened from Shift controls.
@@ -623,10 +623,11 @@ private fun StageDockFlyingCover(
         }
         .graphicsLayer {
             val fraction = dock.openFraction()
-            val midFlightRound = if (isFullLyrics) 0.dp else (sin(fraction * PI).toFloat().coerceAtLeast(0f) * 20f).dp
+            val roundRamp = ((1f - fraction) / 0.14f).coerceIn(0f, 1f)
+            val midFlightRound = if (isFullLyrics) 0.dp else (sin(fraction * PI).toFloat().coerceAtLeast(0f) * 20f * roundRamp).dp
             shape = RoundedCornerShape(androidx.compose.ui.unit.lerp(dock.miniArtCorner(), endCorner, fraction) + midFlightRound)
             clip = true
-            alpha = 1f - liveCoverAlpha()
+            alpha = if (fraction < 0.999f) 1f else 0f
         }
 
     if (isFullLyrics) {
@@ -637,9 +638,43 @@ private fun StageDockFlyingCover(
             trackId = songId,
         )
     } else {
-        // Match StageSwipeableArtwork's TopCenter crop, top scrim, and edge fade so
-        // starting a pull-down never causes a vertical jump or slices the title text.
-        Box(coverModifier.background(baseColor)) {
+        // Match StageSwipeableArtwork's TopCenter crop, top scrim, and alpha-mask
+        // edge fade with zero per-frame recomposition or Brush allocations using
+        // DstOut (transparent at top stays 100% opaque at every mask strength).
+        val fadeOutMask = remember(isLandscape) {
+            if (isLandscape) {
+                Brush.horizontalGradient(
+                    0.0f to Color.Transparent,
+                    0.50f to Color.Transparent,
+                    0.68f to Color.Black.copy(alpha = 0.24f),
+                    0.82f to Color.Black.copy(alpha = 0.64f),
+                    0.92f to Color.Black.copy(alpha = 0.90f),
+                    0.97f to Color.Black,
+                    1.0f to Color.Black,
+                )
+            } else {
+                Brush.verticalGradient(
+                    0.0f to Color.Transparent,
+                    0.44f to Color.Transparent,
+                    0.62f to Color.Black.copy(alpha = 0.22f),
+                    0.78f to Color.Black.copy(alpha = 0.60f),
+                    0.90f to Color.Black.copy(alpha = 0.88f),
+                    0.97f to Color.Black,
+                    1.0f to Color.Black,
+                )
+            }
+        }
+        Box(
+            coverModifier
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    val maskStrength = ((dock.openFraction() - 0.50f) / 0.50f).coerceIn(0f, 1f)
+                    if (maskStrength > 0.001f) {
+                        drawRect(brush = fadeOutMask, alpha = maskStrength, blendMode = BlendMode.DstOut)
+                    }
+                },
+        ) {
             AsyncImage(
                 model = artwork,
                 contentDescription = null,
@@ -650,51 +685,21 @@ private fun StageDockFlyingCover(
             )
             Box(
                 Modifier
-                    .fillMaxSize()
+                    .fillMaxWidth()
+                    .height(136.dp)
+                    .align(Alignment.TopCenter)
                     .graphicsLayer {
-                        alpha = ((dock.openFraction() - 0.55f) / 0.45f).coerceIn(0f, 1f)
-                    },
-            ) {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(136.dp)
-                        .align(Alignment.TopCenter)
-                        .background(
-                            Brush.verticalGradient(
-                                0f to Color.Black.copy(alpha = 0.60f),
-                                0.48f to Color.Black.copy(alpha = 0.42f),
-                                0.80f to Color.Black.copy(alpha = 0.14f),
-                                1f to Color.Transparent,
-                            ),
+                        alpha = ((dock.openFraction() - 0.50f) / 0.50f).coerceIn(0f, 1f)
+                    }
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color.Black.copy(alpha = 0.60f),
+                            0.48f to Color.Black.copy(alpha = 0.42f),
+                            0.80f to Color.Black.copy(alpha = 0.14f),
+                            1f to Color.Transparent,
                         ),
-                )
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .background(
-                            if (isLandscape) {
-                                Brush.horizontalGradient(
-                                    0.50f to Color.Transparent,
-                                    0.68f to baseColor.copy(alpha = 0.24f),
-                                    0.82f to baseColor.copy(alpha = 0.64f),
-                                    0.92f to baseColor.copy(alpha = 0.90f),
-                                    0.97f to baseColor,
-                                    1.0f to baseColor,
-                                )
-                            } else {
-                                Brush.verticalGradient(
-                                    0.44f to Color.Transparent,
-                                    0.62f to baseColor.copy(alpha = 0.22f),
-                                    0.78f to baseColor.copy(alpha = 0.60f),
-                                    0.90f to baseColor.copy(alpha = 0.88f),
-                                    0.97f to baseColor,
-                                    1.0f to baseColor,
-                                )
-                            },
-                        ),
-                )
-            }
+                    ),
+            )
         }
     }
 }
