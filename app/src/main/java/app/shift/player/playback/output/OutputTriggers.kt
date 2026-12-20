@@ -179,6 +179,7 @@ internal class OutputTriggers(
         UsbDirectDevices.init(context)
         BitPerfectOutput.watch(context)
         var usbAccess = BitPerfectOutput.usbAccessSignature(context)
+        var lastIdleRebuildAccess: String? = null
         UsbDirectDevices.onChanged = {
             // A DAC plugged in or out while its interface is claimed shows only here.
             val arrived = router.syncArrivals()
@@ -193,6 +194,9 @@ internal class OutputTriggers(
                 val previous = usbAccess
                 val changed = access != previous
                 usbAccess = access
+                if (changed || access == null || BitPerfectOutput.hasActiveDirectUsb) {
+                    lastIdleRebuildAccess = null
+                }
                 val directMode = AppSettings.effectiveBitPerfectMode() == BitPerfectMode.USB_DIRECT
                 val newOrChangedDevice = changed && access != null && (
                     previous == null ||
@@ -202,17 +206,25 @@ internal class OutputTriggers(
                 if (newOrChangedDevice) {
                     listener.forgetOutputFailures()
                 }
+                val hasPermission = UsbDirectDevices.manager(context)?.let { mgr ->
+                    UsbDirectDevices.audioDevice(mgr)?.let(mgr::hasPermission) == true
+                } == true
                 val permittedDacIdle = directMode &&
                     BitPerfectOutput.targetsDirectUsb &&
                     !BitPerfectOutput.systemOutputOnly &&
                     !BitPerfectOutput.hasActiveDirectUsb && !BitPerfectOutput.status.value.active &&
-                    UsbDirectDevices.manager(context)?.let { mgr ->
-                        UsbDirectDevices.audioDevice(mgr)?.let(mgr::hasPermission) == true
-                    } == true
+                    hasPermission
                 if (directMode) {
-                    UsbDirectDevices.schedulePermissionRequest(context)
-                    // A grant, re-attach, or permitted DAC while on normal output moves onto Direct USB at once.
-                    if (changed || permittedDacIdle) listener.request(rebuild = true)
+                    if (!hasPermission) {
+                        UsbDirectDevices.schedulePermissionRequest(context)
+                    }
+                    // A grant, re-attach, or first idle transition onto Direct USB rebuilds once
+                    // instead of tearing down an idle player on every repeated USB callback.
+                    val idleNeedsRebuild = permittedDacIdle && access != null && access != lastIdleRebuildAccess
+                    if (changed || idleNeedsRebuild) {
+                        if (idleNeedsRebuild) lastIdleRebuildAccess = access
+                        listener.request(rebuild = true)
+                    }
                 }
             }
         }

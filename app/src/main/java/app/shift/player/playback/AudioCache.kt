@@ -809,6 +809,7 @@ object AudioCache {
                 val uri = dataSpec.uri
                 activeDs = when {
                     uri.scheme == "file" || uri.scheme == "content" -> upstreamDs
+                    uri.scheme == "http" && uri.host == "127.0.0.1" -> upstreamDs
                     uri.scheme == "shift" && uri.authority != "source" -> {
                         if (!isFullyCached(uri)) throw TrackUnavailableException(mediaIdIn(uri))
                         diskOnlyDs

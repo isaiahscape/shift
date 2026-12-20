@@ -20,6 +20,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.Request
 
 /**
@@ -42,34 +43,40 @@ internal class P2pAudioStreamer(
 
     suspend fun handleConnection(conn: Connection) = withContext(Dispatchers.IO) {
         var counted = false
+        var gracefulFinish = false
         try {
             val bi = conn.acceptBi()
             val send = bi.send()
             val recv = bi.recv()
             val request = readHeader(recv, P2pAudioRequest.serializer()) ?: run {
-                writeResponse(send, P2pAudioResponse(ok = false, error = "bad_request"))
+                writeErrorAndFinish(send, "bad_request")
+                gracefulFinish = true
                 return@withContext
             }
 
             if (!isSharingEnabled()) {
-                writeResponse(send, P2pAudioResponse(ok = false, error = "sharing_disabled"))
+                writeErrorAndFinish(send, "sharing_disabled")
+                gracefulFinish = true
                 return@withContext
             }
             if (!authenticateToken(request.token)) {
-                writeResponse(send, P2pAudioResponse(ok = false, error = "bad_token"))
+                writeErrorAndFinish(send, "bad_token")
+                gracefulFinish = true
                 return@withContext
             }
             val limit = maxConcurrentStreams().coerceAtLeast(1)
             if (activeStreams.incrementAndGet() > limit) {
                 activeStreams.decrementAndGet()
-                writeResponse(send, P2pAudioResponse(ok = false, error = "busy"))
+                writeErrorAndFinish(send, "busy")
+                gracefulFinish = true
                 return@withContext
             }
             counted = true
 
             val rawUri = resolveTrackUri(request.videoId)
             if (rawUri.isNullOrBlank()) {
-                writeResponse(send, P2pAudioResponse(ok = false, error = "track_unavailable"))
+                writeErrorAndFinish(send, "track_unavailable")
+                gracefulFinish = true
                 return@withContext
             }
 
@@ -77,7 +84,8 @@ internal class P2pAudioStreamer(
             val offset = request.offsetBytes.coerceAtLeast(0L)
             val opened = openTrack(rawUri, quality, offset)
             if (opened == null) {
-                writeResponse(send, P2pAudioResponse(ok = false, error = "open_failed"))
+                writeErrorAndFinish(send, "open_failed")
+                gracefulFinish = true
                 return@withContext
             }
 
@@ -100,6 +108,7 @@ internal class P2pAudioStreamer(
                     send.writeAll(chunk)
                 }
                 runCatching { send.finish() }
+                gracefulFinish = true
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -107,7 +116,15 @@ internal class P2pAudioStreamer(
             Log.w(TAG, "P2P audio stream ended: ${e.message}")
         } finally {
             if (counted) activeStreams.decrementAndGet()
-            runCatching { conn.close(0L, ByteArray(0)) }
+            if (gracefulFinish) {
+                // Let the guest finish reading EOF or the error response before closing.
+                val closedByPeer = withTimeoutOrNull(CLIENT_CLOSE_WAIT_MS) {
+                    runCatching { conn.closed() }.isSuccess
+                } ?: false
+                if (!closedByPeer) runCatching { conn.close(0L, ByteArray(0)) }
+            } else {
+                runCatching { conn.close(0L, ByteArray(0)) }
+            }
         }
     }
 
@@ -268,6 +285,11 @@ internal class P2pAudioStreamer(
         return runCatching { json.decodeFromString(serializer, String(payload, Charsets.UTF_8)) }.getOrNull()
     }
 
+    private suspend fun writeErrorAndFinish(send: SendStream, error: String) {
+        writeResponse(send, P2pAudioResponse(ok = false, error = error))
+        runCatching { send.finish() }
+    }
+
     private suspend fun writeResponse(send: SendStream, response: P2pAudioResponse) {
         val body = json.encodeToString(P2pAudioResponse.serializer(), response).toByteArray(Charsets.UTF_8)
         val frame = ByteBuffer.allocate(4 + body.size).putInt(body.size).put(body).array()
@@ -276,5 +298,6 @@ internal class P2pAudioStreamer(
 
     private companion object {
         const val TAG = "P2pAudioStreamer"
+        const val CLIENT_CLOSE_WAIT_MS = 10_000L
     }
 }

@@ -241,6 +241,8 @@ class PartySync(
     /** The party track [load] last put on the player, and the item it used for it. */
     private var loadedTrackId: String? = null
     private var loadedMediaId: String? = null
+    private var loadedStreamMode: String? = null
+    private var loadedHostAudioAvailable: Boolean? = null
 
     /** Whether anything but this class has moved playback since that load. */
     private var movedSinceLoad = false
@@ -590,10 +592,28 @@ class PartySync(
             return
         }
         loadingVideoId = null
+        if (ListenTogether.isP2pActive &&
+            party.you?.isHost != true &&
+            (target.streamMode != loadedStreamMode || target.hostAudioAvailable != loadedHostAudioAvailable)
+        ) {
+            val isStreamed = current.isHostStreamed()
+            val hasLocalCopy = if (isStreamed) {
+                !PartyTracks.isPlaceholder(PartyTracks.songFor(track).videoId, track)
+            } else {
+                !PartyTracks.isPlaceholder(current.mediaId, track)
+            }
+            val wantStream = ListenTogether.shouldStreamFromHost(hasLocalCopy = hasLocalCopy)
+            loadedStreamMode = target.streamMode
+            loadedHostAudioAvailable = target.hostAudioAvailable
+            if (wantStream != isStreamed) {
+                load(party)
+                return
+            }
+        }
         reconcileQueue(party, exo)
         fillInCurrent(exo, track)
         findCopies(party)
-        if (exo.currentMediaItem?.mediaId?.let { PartyTracks.isPlaceholder(it, track) } == true) {
+        if (exo.currentMediaItem?.let { !it.isHostStreamed() && PartyTracks.isPlaceholder(it.mediaId, track) } == true) {
             followHeld(party, exo, track)
             return
         }
@@ -790,7 +810,12 @@ class PartySync(
 
     /** The current item may have changed by some other hand: hold it or let it go, whichever fits. */
     private fun settleAfterMove(party: ListenTogether.State, exo: Player) {
-        val mediaId = exo.currentMediaItem?.mediaId ?: return
+        val current = exo.currentMediaItem ?: return
+        if (current.isHostStreamed()) {
+            release(exo)
+            return
+        }
+        val mediaId = current.mediaId
         val tracks = listOfNotNull(party.playback.track) + party.queue.items
         if (tracks.any { PartyTracks.isPlaceholder(mediaId, it) }) hold(exo) else release(exo)
     }
@@ -835,6 +860,7 @@ class PartySync(
     /** Puts this device's copy in place of the current stand-in, once there is one. */
     private fun fillInCurrent(exo: Player, track: PartyTrack) {
         val item = exo.currentMediaItem ?: return
+        if (item.isHostStreamed()) return
         val filled = item.filledIn(track) ?: return
         val index = exo.currentMediaItemIndex
         exo.replaceMediaItem(index, filled)
@@ -898,15 +924,19 @@ class PartySync(
         return true
     }
 
-    private fun noteLoaded(track: PartyTrack, item: MediaItem) {
+    private fun noteLoaded(track: PartyTrack, item: MediaItem, playback: PartyPlayback? = null) {
         loadedTrackId = track.videoId
         loadedMediaId = item.mediaId
+        loadedStreamMode = playback?.streamMode
+        loadedHostAudioAvailable = playback?.hostAudioAvailable
         movedSinceLoad = false
     }
 
     private fun forgetLoaded() {
         loadedTrackId = null
         loadedMediaId = null
+        loadedStreamMode = null
+        loadedHostAudioAvailable = null
         held = false
         heldOverSinceMs = 0L
         failedSinceMs = 0L
@@ -914,6 +944,9 @@ class PartySync(
         copiesJob = null
         lookingFor = null
     }
+
+    private fun MediaItem.isHostStreamed(): Boolean =
+        localConfiguration?.uri?.let { it.scheme == "http" && it.host == "127.0.0.1" } == true
 
     private fun MediaItem.isPartyTrack(track: PartyTrack): Boolean =
         PartyTracks.isSame(mediaId, track) { toSong() }
@@ -977,7 +1010,7 @@ class PartySync(
                     .setMediaId(track.videoId)
                     .build()
                 val updatedItems = items.toMutableList().also { it[startIndex] = streamedItem }
-                noteLoaded(track, streamedItem)
+                noteLoaded(track, streamedItem, party.playback)
                 held = false
                 exo.setMediaItems(updatedItems, startIndex, startAt)
                 exo.prepare()
@@ -990,7 +1023,7 @@ class PartySync(
                 reconcile()
                 return@launch
             }
-            noteLoaded(track, currentItem)
+            noteLoaded(track, currentItem, party.playback)
             if (isMissingLocally) {
                 // Silenced first: the old track must not carry on under the
                 // title of the new one.
