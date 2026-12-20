@@ -1784,4 +1784,16 @@
     <string name="listen_together_p2p_custom_relay_invalid">Gib eine gültige https://- oder http://-Relay-URL ein</string>
     <string name="listen_together_p2p_host_migrated">Host geändert — mit dem neuen Host verbunden</string>
     <string name="listen_together_p2p_pack_error_detail">P2P-Engine konnte nicht geladen werden (%1$s)</string>
+    <string name="listen_together_stream_section">Stream</string>
+    <string name="listen_together_stream_footer">Choose whether guests play their own copy first or always stream audio directly from the host.</string>
+    <string name="listen_together_stream_fallback">Fallback only</string>
+    <string name="listen_together_stream_fallback_subtitle">Play local copies first; stream from host if missing</string>
+    <string name="listen_together_stream_host">Always from host</string>
+    <string name="listen_together_stream_host_subtitle">Stream the host’s audio directly to every listener</string>
+    <string name="listen_together_additional_options">Additional options</string>
+    <string name="listen_together_share_audio">Share host audio</string>
+    <string name="listen_together_share_audio_subtitle">Allow guests to stream your playing track over P2P (including Jellyfin &amp; Plex)</string>
+    <string name="listen_together_stream_quality">Data saver streaming</string>
+    <string name="listen_together_stream_quality_original">Original quality · raw source audio</string>
+    <string name="listen_together_stream_quality_saver">Data saver · caps Jellyfin &amp; Plex streams to 160 kbps</string>
 </resources>

@@ -1617,4 +1617,16 @@
     <string name="listen_together_p2p_custom_relay_invalid">올바른 https:// 또는 http:// 릴레이 URL을 입력하세요</string>
     <string name="listen_together_p2p_host_migrated">호스트가 변경됨 — 새 호스트에 다시 연결했습니다</string>
     <string name="listen_together_p2p_pack_error_detail">P2P 엔진을 불러올 수 없습니다 (%1$s)</string>
+    <string name="listen_together_stream_section">Stream</string>
+    <string name="listen_together_stream_footer">Choose whether guests play their own copy first or always stream audio directly from the host.</string>
+    <string name="listen_together_stream_fallback">Fallback only</string>
+    <string name="listen_together_stream_fallback_subtitle">Play local copies first; stream from host if missing</string>
+    <string name="listen_together_stream_host">Always from host</string>
+    <string name="listen_together_stream_host_subtitle">Stream the host’s audio directly to every listener</string>
+    <string name="listen_together_additional_options">Additional options</string>
+    <string name="listen_together_share_audio">Share host audio</string>
+    <string name="listen_together_share_audio_subtitle">Allow guests to stream your playing track over P2P (including Jellyfin &amp; Plex)</string>
+    <string name="listen_together_stream_quality">Data saver streaming</string>
+    <string name="listen_together_stream_quality_original">Original quality · raw source audio</string>
+    <string name="listen_together_stream_quality_saver">Data saver · caps Jellyfin &amp; Plex streams to 160 kbps</string>
 </resources>

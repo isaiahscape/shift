@@ -151,6 +151,8 @@ internal class IrohPartyHostState(
     private var startedBy: String? = null
     private var startedByName: String? = null
     private var autoplayEnabled: Boolean = autoplayEnabled
+    private var streamMode: String = P2pStreamMode.FALLBACK_ONLY.wire
+    private var hostAudioAvailable: Boolean = false
     private var updatedAtMs: Long = createdAtMs
 
     private class StoredMember(
@@ -450,6 +452,11 @@ internal class IrohPartyHostState(
 
     fun snapshot(): PartySnapshot = synchronized(lock) { snapshotLocked(clockMs()) }
 
+    fun authenticateToken(presentedToken: String): Boolean = synchronized(lock) {
+        if (presentedToken.isBlank()) return false
+        tokens.keys.any { IrohPartyProtocol.constantTimeEquals(it, presentedToken) }
+    }
+
     fun hostByeFrame(reason: String = "host_ended"): String =
         buildJsonObject {
             put("type", "bye")
@@ -614,6 +621,24 @@ internal class IrohPartyHostState(
                 HostDispatchResult(broadcasts = listOf(stateFrameLocked(now)))
             }
 
+            "setStreamMode" -> {
+                if (!member.isHost) return HostDispatchResult(directReply = errorFrame("host_only", "Only the host can change P2P audio streaming mode."))
+                val requestedMode = frame["streamMode"]?.jsonPrimitive?.contentOrNull?.let(P2pStreamMode::fromWire)
+                val available = frame["hostAudioAvailable"]?.jsonPrimitive?.booleanOrNull
+                var changed = false
+                if (requestedMode != null && requestedMode.wire != streamMode) {
+                    streamMode = requestedMode.wire
+                    changed = true
+                }
+                if (available != null && available != hostAudioAvailable) {
+                    hostAudioAvailable = available
+                    changed = true
+                }
+                if (!changed) return HostDispatchResult()
+                touchLocked(member.memberId, now)
+                HostDispatchResult(broadcasts = listOf(stateFrameLocked(now)))
+            }
+
             "kick" -> {
                 if (!member.isHost) return HostDispatchResult(directReply = errorFrame("host_only", "Only the host can remove listeners."))
                 val targetId = frame["memberId"]?.jsonPrimitive?.contentOrNull ?: return HostDispatchResult()
@@ -760,6 +785,8 @@ internal class IrohPartyHostState(
         startedBy = startedBy,
         startedByName = startedByName,
         autoplayEnabled = autoplayEnabled,
+        streamMode = streamMode,
+        hostAudioAvailable = hostAudioAvailable,
         updatedAtMs = updatedAtMs,
     )
 

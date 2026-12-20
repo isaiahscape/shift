@@ -964,8 +964,34 @@ class PartySync(
             // much. Taken beforehand, every track change would start this device
             // a little behind and then be hauled forward by a correcting seek.
             val startAt = ListenTogether.partyPositionMs() ?: party.playback.positionMs
-            noteLoaded(track, items[startIndex])
-            if (PartyTracks.isPlaceholder(items[startIndex].mediaId, track)) {
+            val currentItem = items[startIndex]
+            val isMissingLocally = PartyTracks.isPlaceholder(currentItem.mediaId, track)
+            val streamProxyUrl = if (ListenTogether.shouldStreamFromHost(hasLocalCopy = !isMissingLocally)) {
+                ListenTogether.p2pAudioProxyUrl(track.videoId)
+            } else {
+                null
+            }
+            if (streamProxyUrl != null) {
+                val streamedItem = currentItem.buildUpon()
+                    .setUri(streamProxyUrl)
+                    .setMediaId(track.videoId)
+                    .build()
+                val updatedItems = items.toMutableList().also { it[startIndex] = streamedItem }
+                noteLoaded(track, streamedItem)
+                held = false
+                exo.setMediaItems(updatedItems, startIndex, startAt)
+                exo.prepare()
+                if (party.playback.isPlaying &&
+                    party.clockSynced &&
+                    ListenTogether.msUntilStart() <= 0L
+                ) {
+                    exo.play()
+                }
+                reconcile()
+                return@launch
+            }
+            noteLoaded(track, currentItem)
+            if (isMissingLocally) {
                 // Silenced first: the old track must not carry on under the
                 // title of the new one.
                 hold(exo)
@@ -1014,6 +1040,7 @@ class PartySync(
         }
         val exo = player() ?: return
         val song = exo.currentMediaItem?.toSong() ?: return
+        val hostUri = exo.currentMediaItem?.localConfiguration?.uri?.toString()
         settleAfterMove(party, exo)
         // What the user asked for, which during a deferred resume is not what
         // the player is doing yet — that is the whole point of the deferral.
@@ -1046,6 +1073,9 @@ class PartySync(
         }
         val known = listOfNotNull(playing) + party.queue.items
         val track = PartyTracks.toPartyTrack(song, exo.duration, known, localIds[trackIndex])
+        if (party.you?.isHost == true) {
+            ListenTogether.updateHostTrackUri(track.videoId, hostUri)
+        }
         val trackChanged = playing?.videoId != track.videoId
         // A player with nothing to play on the party's track has no position of
         // its own; saying zero would pull everybody back to the start.

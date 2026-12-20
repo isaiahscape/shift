@@ -38,6 +38,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.shift.player.R
+import app.shift.player.data.listentogether.ListenTogether
+import app.shift.player.data.listentogether.P2pStreamMode
 import app.shift.player.playback.cast.CastController
 import app.shift.player.ui.haptics.Haptic
 import app.shift.player.ui.haptics.rememberHaptics
@@ -59,6 +61,8 @@ fun CastDialog(
     modifier: Modifier = Modifier,
 ) {
     val cast by CastController.state.collectAsStateWithLifecycle()
+    val party by ListenTogether.state.collectAsStateWithLifecycle()
+    val streamMode by ListenTogether.streamMode.collectAsStateWithLifecycle()
     val haptics = rememberHaptics()
     // Set by tapping a receiver, so the popup closes itself when that receiver
     // connects — but not when somebody opens it while already casting.
@@ -111,6 +115,68 @@ fun CastDialog(
                     },
                 )
             }
+            if (ListenTogether.isP2pActive && party.you?.isHost == true) {
+                PipelineRule(Modifier)
+                Text(
+                    text = stringResource(R.string.listen_together_stream_section),
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.W600),
+                    color = Color.White.copy(alpha = 0.6f),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+                CastStreamModeRow(
+                    title = stringResource(R.string.listen_together_stream_fallback),
+                    selected = streamMode == P2pStreamMode.FALLBACK_ONLY,
+                    onClick = {
+                        haptics.play(Haptic.Select)
+                        ListenTogether.setStreamMode(P2pStreamMode.FALLBACK_ONLY)
+                    },
+                )
+                PipelineRule(Modifier.padding(start = 56.dp))
+                CastStreamModeRow(
+                    title = stringResource(R.string.listen_together_stream_host),
+                    selected = streamMode == P2pStreamMode.ALWAYS_FROM_HOST,
+                    onClick = {
+                        haptics.play(Haptic.Select)
+                        ListenTogether.setStreamMode(P2pStreamMode.ALWAYS_FROM_HOST)
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CastStreamModeRow(
+    title: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(if (pressed) Color.White.copy(alpha = 0.09f) else Color.Transparent)
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodyLarge.copy(
+                fontSize = 15.sp,
+                fontWeight = if (selected) FontWeight.W600 else FontWeight.Normal,
+            ),
+            color = Color.White,
+            modifier = Modifier.weight(1f),
+        )
+        if (selected) {
+            Icon(
+                imageVector = Icons.Rounded.Check,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(18.dp),
+            )
         }
     }
 }

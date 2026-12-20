@@ -65,6 +65,9 @@ internal class IrohPartyTransport(
     private val getIsPlaying: () -> Boolean,
     private val getClockNowMs: () -> Long,
     private val onInviteLinkChanged: (String) -> Unit = {},
+    private val isAudioSharingEnabled: () -> Boolean = { true },
+    private val resolveHostTrackUri: (String) -> String? = { null },
+    private val getStreamQuality: () -> P2pStreamQuality = { P2pStreamQuality.ORIGINAL },
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val json = IrohPartyProtocol.json
@@ -88,6 +91,9 @@ internal class IrohPartyTransport(
     @Volatile private var networkCallback: ConnectivityManager.NetworkCallback? = null
     @Volatile private var latestSnapshot: PartySnapshot? = null
     @Volatile private var myMemberId: String? = null
+    @Volatile private var currentRemoteAddr: EndpointAddr? = null
+    @Volatile private var audioStreamer: P2pAudioStreamer? = null
+    @Volatile private var audioProxy: P2pAudioProxy? = null
     private val snapshotLock = Any()
     private val guestWriteMutex = Mutex()
     private val reconnectWakeup = Channel<Unit>(Channel.CONFLATED)
@@ -183,6 +189,7 @@ internal class IrohPartyTransport(
         }
         val relayHint = customRelayUrl?.trim()?.takeIf { it.isNotBlank() } ?: invite.relayUrl
         val remoteAddr = EndpointAddr(remoteId, relayHint, emptyList())
+        currentRemoteAddr = remoteAddr
         val firstJoin = connectAndJoinGuest(ep, remoteAddr, secret, request, rejoinToken = null)
         guestToken = firstJoin.membership.token
         myMemberId = firstJoin.membership.you.memberId
@@ -230,10 +237,31 @@ internal class IrohPartyTransport(
         }
     }
 
+    /** Returns a localhost HTTP loopback URL streaming [videoId] from the active P2P host. */
+    fun audioProxyUrl(videoId: String): String? {
+        if (isHosting || endpoint == null || currentRemoteAddr == null) return null
+        val proxy = audioProxy ?: synchronized(this) {
+            audioProxy ?: P2pAudioProxy(
+                openHostAudioConnection = {
+                    val ep = endpoint ?: throw ListenTogether.PartyException("offline", "Not connected to P2P host.")
+                    val addr = currentRemoteAddr ?: throw ListenTogether.PartyException("offline", "No P2P host address.")
+                    ep.connect(addr, P2pAudioProtocol.ALPN.toByteArray(Charsets.UTF_8))
+                },
+                getMemberToken = { guestToken },
+                getQuality = getStreamQuality,
+            ).also { audioProxy = it }
+        }
+        return proxy.urlFor(videoId)
+    }
+
     /** Cleanly shuts down the active host or guest session and releases the iroh endpoint. */
     suspend fun stop() {
         unregisterNetworkCallback()
         stopPathWatch()
+        audioProxy?.stop()
+        audioProxy = null
+        audioStreamer = null
+        currentRemoteAddr = null
         _pathKind.value = P2pPathKind.UNKNOWN
         _activeRttMs.value = 0L
 
@@ -285,7 +313,10 @@ internal class IrohPartyTransport(
         val options = EndpointOptions(
             preset = presetN0(),
             secretKey = secretKeyBytes,
-            alpns = listOf(IrohPartyProtocol.ALPN.toByteArray(Charsets.UTF_8)),
+            alpns = listOf(
+                IrohPartyProtocol.ALPN.toByteArray(Charsets.UTF_8),
+                P2pAudioProtocol.ALPN.toByteArray(Charsets.UTF_8),
+            ),
             relayMode = buildRelayMode(customRelayUrl),
         )
         return Endpoint.bind(options)
@@ -347,6 +378,13 @@ internal class IrohPartyTransport(
     }
 
     private suspend fun runHostAcceptLoop(ep: Endpoint, state: IrohPartyHostState) {
+        val streamer = P2pAudioStreamer(
+            context = context,
+            authenticateToken = state::authenticateToken,
+            isSharingEnabled = isAudioSharingEnabled,
+            maxConcurrentStreams = { (state.snapshot().maxMembers - 1).coerceAtLeast(1) },
+            resolveTrackUri = resolveHostTrackUri,
+        ).also { audioStreamer = it }
         while (kotlin.coroutines.coroutineContext.isActive && hostState === state) {
             val incoming = try {
                 ep.acceptNext() ?: break
@@ -362,11 +400,14 @@ internal class IrohPartyTransport(
                     Log.w(TAG, "P2P handshake failed: ${it.message}")
                     return@launch
                 }
-                if (!conn.alpn().contentEquals(IrohPartyProtocol.ALPN.toByteArray(Charsets.UTF_8))) {
-                    runCatching { conn.close(1L, ByteArray(0)) }
-                    return@launch
+                val negotiated = conn.alpn()
+                when {
+                    negotiated.contentEquals(IrohPartyProtocol.ALPN.toByteArray(Charsets.UTF_8)) ->
+                        handleHostConnection(conn, state)
+                    negotiated.contentEquals(P2pAudioProtocol.ALPN.toByteArray(Charsets.UTF_8)) ->
+                        streamer.handleConnection(conn)
+                    else -> runCatching { conn.close(1L, ByteArray(0)) }
                 }
-                handleHostConnection(conn, state)
             }
         }
     }
@@ -662,6 +703,7 @@ internal class IrohPartyTransport(
                         migratedHostIds.add(migration.newHostEndpointId)
                         activeHostNodeId = migration.newHostEndpointId
                         activeRemoteAddr = EndpointAddr(nextId, fallbackRelayUrl, emptyList())
+                    currentRemoteAddr = activeRemoteAddr
                         activeSecret = migration.newJoinSecret
                         guestToken = null
                         rejoinMemberIdForNextAttempt = myMemberId
@@ -699,6 +741,7 @@ internal class IrohPartyTransport(
                             Log.i(TAG, "Migrating P2P guest to promoted host ${winner.displayName}")
                             activeHostNodeId = nextNodeId
                             activeRemoteAddr = EndpointAddr(nextRemoteId, fallbackRelayUrl, emptyList())
+                    currentRemoteAddr = activeRemoteAddr
                             guestToken = null
                             rejoinMemberIdForNextAttempt = myId
                             disconnectedAtMs = null

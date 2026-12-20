@@ -97,6 +97,10 @@ data class PartyPlayback(
     val startedByName: String? = null,
     /** Party-wide setting so a connected listener can refill AutoPlay on host loss. */
     val autoplayEnabled: Boolean = false,
+    /** P2P audio streaming mode (`fallback` or `host`); null on older servers. */
+    val streamMode: String? = null,
+    /** True when the current P2P host is offering live `shift-audio/1` audio streaming. */
+    val hostAudioAvailable: Boolean = false,
     val updatedAtMs: Long = 0,
 )
 

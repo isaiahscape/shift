@@ -93,6 +93,8 @@ import app.shift.player.data.listentogether.IrohPack
 import app.shift.player.data.listentogether.JamInviteLink
 import app.shift.player.data.listentogether.ListenTogether
 import app.shift.player.data.listentogether.P2pPathKind
+import app.shift.player.data.listentogether.P2pStreamMode
+import app.shift.player.data.listentogether.P2pStreamQuality
 import app.shift.player.data.listentogether.ParsedJamInvite
 import app.shift.player.data.listentogether.PartyActivity
 import app.shift.player.data.listentogether.PartyIdentity
@@ -159,6 +161,9 @@ fun ListenTogetherScreen(
     val p2pPathKind by ListenTogether.p2pPathKind.collectAsStateWithLifecycle()
     val p2pRttMs by ListenTogether.p2pRttMs.collectAsStateWithLifecycle()
     val customRelayUrl by ListenTogether.customRelayUrl.collectAsStateWithLifecycle()
+    val streamMode by ListenTogether.streamMode.collectAsStateWithLifecycle()
+    val streamQuality by ListenTogether.streamQuality.collectAsStateWithLifecycle()
+    val shareAudioEnabled by ListenTogether.shareAudioEnabled.collectAsStateWithLifecycle()
     val irohPackState by IrohPack.state.collectAsStateWithLifecycle()
     val irohLastError by IrohPack.lastError.collectAsStateWithLifecycle()
     val incomingJamInvite by JamInviteLink.pending.collectAsStateWithLifecycle()
@@ -759,6 +764,93 @@ fun ListenTogetherScreen(
                     },
                     enabled = !state.inParty && !busy,
                     onClick = { showRelayDialog = true },
+                )
+            }
+        }
+
+        if (isP2p) {
+            val canEditHostStream = !state.inParty || state.you?.isHost == true
+            SettingsGroup(
+                header = stringResource(R.string.listen_together_stream_section),
+                footer = stringResource(R.string.listen_together_stream_footer),
+            ) {
+                SettingsRow(
+                    icon = SfIcons.MusicNote,
+                    title = stringResource(R.string.listen_together_stream_fallback),
+                    subtitle = stringResource(R.string.listen_together_stream_fallback_subtitle),
+                    enabled = canEditHostStream,
+                    onClick = { ListenTogether.setStreamMode(P2pStreamMode.FALLBACK_ONLY) },
+                    trailing = {
+                        ExpressiveSwitch(
+                            checked = streamMode == P2pStreamMode.FALLBACK_ONLY,
+                            onCheckedChange = { if (it) ListenTogether.setStreamMode(P2pStreamMode.FALLBACK_ONLY) },
+                            enabled = canEditHostStream,
+                        )
+                    },
+                )
+                CardGap()
+                SettingsRow(
+                    icon = SfIcons.Cloud,
+                    title = stringResource(R.string.listen_together_stream_host),
+                    subtitle = stringResource(R.string.listen_together_stream_host_subtitle),
+                    enabled = canEditHostStream,
+                    onClick = { ListenTogether.setStreamMode(P2pStreamMode.ALWAYS_FROM_HOST) },
+                    trailing = {
+                        ExpressiveSwitch(
+                            checked = streamMode == P2pStreamMode.ALWAYS_FROM_HOST,
+                            onCheckedChange = { if (it) ListenTogether.setStreamMode(P2pStreamMode.ALWAYS_FROM_HOST) },
+                            enabled = canEditHostStream,
+                        )
+                    },
+                )
+            }
+
+            SettingsGroup(
+                header = stringResource(R.string.listen_together_additional_options),
+            ) {
+                SettingsRow(
+                    icon = SfIcons.CloudDone,
+                    title = stringResource(R.string.listen_together_share_audio),
+                    subtitle = stringResource(R.string.listen_together_share_audio_subtitle),
+                    onClick = { ListenTogether.setShareAudioEnabled(!shareAudioEnabled) },
+                    trailing = {
+                        ExpressiveSwitch(
+                            checked = shareAudioEnabled,
+                            onCheckedChange = ListenTogether::setShareAudioEnabled,
+                        )
+                    },
+                )
+                CardGap()
+                SettingsRow(
+                    icon = SfIcons.MusicNote,
+                    title = stringResource(R.string.listen_together_stream_quality),
+                    subtitle = stringResource(
+                        if (streamQuality == P2pStreamQuality.ORIGINAL) {
+                            R.string.listen_together_stream_quality_original
+                        } else {
+                            R.string.listen_together_stream_quality_saver
+                        },
+                    ),
+                    onClick = {
+                        ListenTogether.setStreamQuality(
+                            if (streamQuality == P2pStreamQuality.ORIGINAL) {
+                                P2pStreamQuality.DATA_SAVER
+                            } else {
+                                P2pStreamQuality.ORIGINAL
+                            },
+                        )
+                    },
+                    trailing = {
+                        ExpressiveSwitch(
+                            checked = streamQuality == P2pStreamQuality.DATA_SAVER,
+                            onCheckedChange = { saver ->
+                                ListenTogether.setStreamQuality(
+                                    if (saver) P2pStreamQuality.DATA_SAVER
+                                    else P2pStreamQuality.ORIGINAL,
+                                )
+                            },
+                        )
+                    },
                 )
             }
         }

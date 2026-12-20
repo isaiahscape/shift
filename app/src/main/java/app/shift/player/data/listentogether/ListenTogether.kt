@@ -277,6 +277,75 @@ object ListenTogether {
     /** Optional user-configured relay URL overriding preset public relays for P2P. */
     val customRelayUrl: StateFlow<String> = _customRelayUrl.asStateFlow()
 
+    private val _streamMode = MutableStateFlow(P2pStreamMode.FALLBACK_ONLY)
+    /** Host preference: fallback only (default) or always stream from host. */
+    val streamMode: StateFlow<P2pStreamMode> = _streamMode.asStateFlow()
+
+    private val _streamQuality = MutableStateFlow(P2pStreamQuality.ORIGINAL)
+    /** Host/guest audio streaming bandwidth preference (`Original` or `Data saver`). */
+    val streamQuality: StateFlow<P2pStreamQuality> = _streamQuality.asStateFlow()
+
+    private val _shareAudioEnabled = MutableStateFlow(true)
+    /** Host permission toggle for streaming audio bytes over `shift-audio/1` (on by default). */
+    val shareAudioEnabled: StateFlow<Boolean> = _shareAudioEnabled.asStateFlow()
+
+    @Volatile private var hostTrackUriMap: Pair<String, String>? = null
+
+    fun setStreamMode(mode: P2pStreamMode) {
+        _streamMode.value = mode
+        if (::prefs.isInitialized) {
+            prefs.edit().putString(KEY_STREAM_MODE, mode.wire).apply()
+        }
+        if (irohTransport?.isHosting == true) {
+            control("setStreamMode") {
+                put("streamMode", mode.wire)
+                put("hostAudioAvailable", _shareAudioEnabled.value)
+            }
+        }
+    }
+
+    fun setStreamQuality(quality: P2pStreamQuality) {
+        _streamQuality.value = quality
+        if (::prefs.isInitialized) {
+            prefs.edit().putString(KEY_STREAM_QUALITY, quality.wire).apply()
+        }
+    }
+
+    fun setShareAudioEnabled(enabled: Boolean) {
+        _shareAudioEnabled.value = enabled
+        if (::prefs.isInitialized) {
+            prefs.edit().putBoolean(KEY_SHARE_AUDIO, enabled).apply()
+        }
+        if (irohTransport?.isHosting == true) {
+            control("setStreamMode") {
+                put("streamMode", _streamMode.value.wire)
+                put("hostAudioAvailable", enabled)
+            }
+        }
+    }
+
+    /** Records the host's playable URI for [videoId] so `shift-audio/1` can stream it. */
+    fun updateHostTrackUri(videoId: String, uri: String?) {
+        if (videoId.isBlank() || uri.isNullOrBlank()) return
+        if (uri.startsWith("http://127.0.0.1:", ignoreCase = true)) return
+        hostTrackUriMap = videoId to uri
+    }
+
+    /** Whether a P2P guest should stream [videoId] from the host instead of locally. */
+    fun shouldStreamFromHost(hasLocalCopy: Boolean): Boolean {
+        val transport = irohTransport ?: return false
+        if (!transport.isActive || transport.isHosting) return false
+        val playback = _state.value.playback
+        if (!playback.hostAudioAvailable) return false
+        return when (P2pStreamMode.fromWire(playback.streamMode)) {
+            P2pStreamMode.ALWAYS_FROM_HOST -> true
+            P2pStreamMode.FALLBACK_ONLY -> !hasLocalCopy
+        }
+    }
+
+    /** Returns the guest's localhost proxy URL for streaming [videoId] from the P2P host. */
+    fun p2pAudioProxyUrl(videoId: String): String? = irohTransport?.audioProxyUrl(videoId)
+
     @Volatile private var irohTransport: IrohPartyTransport? = null
 
     val isP2pActive: Boolean get() = irohTransport?.isActive == true
@@ -323,6 +392,12 @@ object ListenTogether {
                 getIsPlaying = { _state.value.playback.isPlaying },
                 getClockNowMs = System::currentTimeMillis,
                 onInviteLinkChanged = { _p2pInviteLink.value = it },
+                isAudioSharingEnabled = { _shareAudioEnabled.value },
+                resolveHostTrackUri = { requestedId ->
+                    val current = hostTrackUriMap
+                    if (current != null && current.first == requestedId) current.second else null
+                },
+                getStreamQuality = { _streamQuality.value },
             ).also { created ->
                 irohTransport = created
                 scope.launch { created.pathKind.collect { _p2pPathKind.value = it } }
@@ -776,6 +851,9 @@ object ListenTogether {
         val savedMode = prefs.getString(KEY_PARTY_MODE, null)
         _mode.value = PartyMode.entries.firstOrNull { it.name == savedMode } ?: PartyMode.SERVER
         _customRelayUrl.value = prefs.getString(KEY_CUSTOM_RELAY, null).orEmpty()
+        _streamMode.value = P2pStreamMode.fromWire(prefs.getString(KEY_STREAM_MODE, null))
+        _streamQuality.value = P2pStreamQuality.fromWire(prefs.getString(KEY_STREAM_QUALITY, null))
+        _shareAudioEnabled.value = prefs.getBoolean(KEY_SHARE_AUDIO, true)
         val rawSaved = prefs.getString(KEY_SERVER, null)?.trim().orEmpty()
         val normalizedSaved = when (val res = parseAndNormalizeServerUrl(rawSaved)) {
             is ServerUrlValidationResult.Valid -> res.normalizedUrl
@@ -1223,6 +1301,12 @@ object ListenTogether {
                 roundTripMs = 0,
             )
         }
+        if (irohTransport?.isHosting == true) {
+            control("setStreamMode") {
+                put("streamMode", _streamMode.value.wire)
+                put("hostAudioAvailable", _shareAudioEnabled.value)
+            }
+        }
         return membership.code
     }
 
@@ -1242,24 +1326,25 @@ object ListenTogether {
             transport.startGuest(
                 invite = invite,
                 request = request,
+                onJoined = { membership ->
+                    joinedCode = membership.code
+                    activePartyServerBase = null
+                    token = membership.token
+                    clock.reset()
+                    PartyTracks.clear()
+                    _state.value = State(
+                        code = membership.code,
+                        you = membership.you,
+                        members = membership.party.members,
+                        maxMembers = membership.party.maxMembers,
+                        hostOnlyControl = membership.party.hostOnlyControl,
+                        playback = PartyTracks.received(membership.party.playback),
+                        queue = PartyTracks.received(membership.party.queue),
+                        connection = Connection.CONNECTING,
+                    )
+                },
                 customRelayUrl = _customRelayUrl.value.ifBlank { null },
-            ) { membership ->
-                joinedCode = membership.code
-                activePartyServerBase = null
-                token = membership.token
-                clock.reset()
-                PartyTracks.clear()
-                _state.value = State(
-                    code = membership.code,
-                    you = membership.you,
-                    members = membership.party.members,
-                    maxMembers = membership.party.maxMembers,
-                    hostOnlyControl = membership.party.hostOnlyControl,
-                    playback = PartyTracks.received(membership.party.playback),
-                    queue = PartyTracks.received(membership.party.queue),
-                    connection = Connection.CONNECTING,
-                )
-            }
+            )
             joinedCode
         }.onFailure { failure ->
             Log.w(TAG, "could not join P2P party: ${redact(failure.message)}")
@@ -1294,6 +1379,7 @@ object ListenTogether {
             _p2pInviteLink.value = null
             _p2pPathKind.value = P2pPathKind.UNKNOWN
             _p2pRttMs.value = 0L
+            hostTrackUriMap = null
             clock.reset()
             token = null
             activePartyServerBase = null
@@ -1985,6 +2071,9 @@ object ListenTogether {
     private const val KEY_KICKED = "party_kicked_until"
     private const val KEY_PARTY_MODE = "party_mode"
     private const val KEY_CUSTOM_RELAY = "iroh_custom_relay"
+    private const val KEY_STREAM_MODE = "iroh_stream_mode"
+    private const val KEY_STREAM_QUALITY = "iroh_stream_quality"
+    private const val KEY_SHARE_AUDIO = "iroh_share_audio"
 
     /** How long a removal keeps this device out of that party. */
     private const val KICK_BLOCK_MS = 24L * 60 * 60 * 1000
