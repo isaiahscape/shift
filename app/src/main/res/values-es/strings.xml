@@ -1728,4 +1728,20 @@
     <string name="usb_allow_unverified_clock_subtitle">Direct USB only · Play on DACs with broken rate readback (not bit-perfect)</string>
     <string name="stage_diffuse_background">Diffuse background</string>
     <string name="stage_diffuse_background_subtitle">Show blurred artwork glow behind Stage even without lyrics; blends into AMOLED black when enabled</string>
+    <string name="listen_together_p2p_title">Punto a punto directo</string>
+    <string name="listen_together_p2p_footer">Crea una fiesta directamente desde tu teléfono sin servidor. Usa retransmisión pública automáticamente si se bloquea la conexión directa.</string>
+    <string name="listen_together_p2p_toggle">Usar P2P directo</string>
+    <string name="listen_together_p2p_toggle_subtitle">Aloja directamente con el complemento opcional iroh</string>
+    <string name="listen_together_p2p_join_hint">Únete a una fiesta P2P abriendo su enlace de invitación o escaneando su código QR.</string>
+    <string name="listen_together_p2p_join_title">¿Unirse a fiesta P2P?</string>
+    <string name="listen_together_p2p_join_message">¿Conectar directamente a la fiesta %1$s por P2P?</string>
+    <string name="listen_together_p2p_download_needed">Descarga el complemento opcional P2P (%1$d MB) para unirte.</string>
+    <string name="listen_together_p2p_download_action">Descargar complemento P2P</string>
+    <string name="listen_together_p2p_pack_missing">Necesario para fiestas P2P · %1$d MB</string>
+    <string name="listen_together_p2p_pack_failed">Descarga fallida · toca para reintentar</string>
+    <string name="listen_together_p2p_pack_space">Necesita al menos %1$d MB libres</string>
+    <string name="listen_together_p2p_pack_downloading">Descargando complemento P2P · %1$d%%</string>
+    <string name="listen_together_p2p_pack_ready">Complemento P2P listo</string>
+    <string name="listen_together_p2p_pack_ready_subtitle">Instalado localmente · %1$d MB</string>
+    <string name="listen_together_p2p_pack_unsupported">El P2P directo no es compatible con este dispositivo</string>
 </resources>

@@ -1695,4 +1695,20 @@
     <string name="usb_allow_unverified_clock_subtitle">Direct USB only · Play on DACs with broken rate readback (not bit-perfect)</string>
     <string name="stage_diffuse_background">Diffuse background</string>
     <string name="stage_diffuse_background_subtitle">Show blurred artwork glow behind Stage even without lyrics; blends into AMOLED black when enabled</string>
+    <string name="listen_together_p2p_title">Peer-to-peer diretto</string>
+    <string name="listen_together_p2p_footer">Ospita una festa direttamente dal telefono senza server. Usa automaticamente un relay pubblico se la connessione diretta è bloccata.</string>
+    <string name="listen_together_p2p_toggle">Usa P2P diretto</string>
+    <string name="listen_together_p2p_toggle_subtitle">Ospita direttamente con il componente opzionale iroh</string>
+    <string name="listen_together_p2p_join_hint">Partecipa a una festa P2P aprendo il link di invito o scansionando il codice QR.</string>
+    <string name="listen_together_p2p_join_title">Unirti alla festa P2P?</string>
+    <string name="listen_together_p2p_join_message">Connetterti direttamente alla festa %1$s in P2P?</string>
+    <string name="listen_together_p2p_download_needed">Scarica il componente P2P (%1$d MB) per unirti.</string>
+    <string name="listen_together_p2p_download_action">Scarica componente P2P</string>
+    <string name="listen_together_p2p_pack_missing">Richiesto per feste P2P · %1$d MB</string>
+    <string name="listen_together_p2p_pack_failed">Download non riuscito · tocca per riprovare</string>
+    <string name="listen_together_p2p_pack_space">Richiede almeno %1$d MB liberi</string>
+    <string name="listen_together_p2p_pack_downloading">Download componente P2P · %1$d%%</string>
+    <string name="listen_together_p2p_pack_ready">Componente P2P pronto</string>
+    <string name="listen_together_p2p_pack_ready_subtitle">Installato localmente · %1$d MB</string>
+    <string name="listen_together_p2p_pack_unsupported">Il P2P diretto non è supportato su questo dispositivo</string>
 </resources>

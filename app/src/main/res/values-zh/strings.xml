@@ -1727,4 +1727,20 @@
     <string name="usb_allow_unverified_clock_subtitle">Direct USB only · Play on DACs with broken rate readback (not bit-perfect)</string>
     <string name="stage_diffuse_background">Diffuse background</string>
     <string name="stage_diffuse_background_subtitle">Show blurred artwork glow behind Stage even without lyrics; blends into AMOLED black when enabled</string>
+    <string name="listen_together_p2p_title">点对点直连</string>
+    <string name="listen_together_p2p_footer">无需派对服务器，直接从手机发起派对。直连受阻时自动使用公共中继回退。</string>
+    <string name="listen_together_p2p_toggle">使用点对点直连</string>
+    <string name="listen_together_p2p_toggle_subtitle">通过可选的 iroh 组件直接主持派对</string>
+    <string name="listen_together_p2p_join_hint">打开邀请链接或扫描二维码即可加入点对点派对。</string>
+    <string name="listen_together_p2p_join_title">加入点对点派对？</string>
+    <string name="listen_together_p2p_join_message">通过点对点直接连接到派对 %1$s？</string>
+    <string name="listen_together_p2p_download_needed">下载可选的 P2P 组件（%1$d MB）以加入此派对。</string>
+    <string name="listen_together_p2p_download_action">下载 P2P 组件</string>
+    <string name="listen_together_p2p_pack_missing">点对点派对所需 · 约 %1$d MB</string>
+    <string name="listen_together_p2p_pack_failed">下载失败 · 点击重试</string>
+    <string name="listen_together_p2p_pack_space">至少需要 %1$d MB 可用空间</string>
+    <string name="listen_together_p2p_pack_downloading">正在下载 P2P 组件 · %1$d%%</string>
+    <string name="listen_together_p2p_pack_ready">P2P 组件已就绪</string>
+    <string name="listen_together_p2p_pack_ready_subtitle">已安装到本地 · %1$d MB</string>
+    <string name="listen_together_p2p_pack_unsupported">此设备不支持点对点直连</string>
 </resources>

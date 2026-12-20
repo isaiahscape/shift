@@ -1760,4 +1760,20 @@
     <string name="usb_allow_unverified_clock_subtitle">Direct USB only · Play on DACs with broken rate readback (not bit-perfect)</string>
     <string name="stage_diffuse_background">Diffuse background</string>
     <string name="stage_diffuse_background_subtitle">Show blurred artwork glow behind Stage even without lyrics; blends into AMOLED black when enabled</string>
+    <string name="listen_together_p2p_title">Direct peer-to-peer</string>
+    <string name="listen_together_p2p_footer">Host a party directly from your phone with no party server. Uses public relay fallback automatically when direct connections are blocked.</string>
+    <string name="listen_together_p2p_toggle">Use direct P2P</string>
+    <string name="listen_together_p2p_toggle_subtitle">Host directly using the optional iroh add-on</string>
+    <string name="listen_together_p2p_join_hint">Join a direct P2P party by opening its invite link or scanning its QR code.</string>
+    <string name="listen_together_p2p_join_title">Join direct P2P party?</string>
+    <string name="listen_together_p2p_join_message">Connect directly to party %1$s over peer-to-peer?</string>
+    <string name="listen_together_p2p_download_needed">Download the optional P2P add-on (%1$d MB) to join this party.</string>
+    <string name="listen_together_p2p_download_action">Download P2P add-on</string>
+    <string name="listen_together_p2p_pack_missing">Required for direct P2P parties · %1$d MB download</string>
+    <string name="listen_together_p2p_pack_failed">Download failed · tap to try again</string>
+    <string name="listen_together_p2p_pack_space">Needs at least %1$d MB of free space</string>
+    <string name="listen_together_p2p_pack_downloading">Downloading P2P add-on · %1$d%%</string>
+    <string name="listen_together_p2p_pack_ready">P2P add-on ready</string>
+    <string name="listen_together_p2p_pack_ready_subtitle">Installed locally · %1$d MB</string>
+    <string name="listen_together_p2p_pack_unsupported">Direct P2P isn’t supported on this device</string>
 </resources>

@@ -1757,4 +1757,20 @@
     <string name="usb_allow_unverified_clock_subtitle">Direct USB only · Play on DACs with broken rate readback (not bit-perfect)</string>
     <string name="stage_diffuse_background">Diffuse background</string>
     <string name="stage_diffuse_background_subtitle">Show blurred artwork glow behind Stage even without lyrics; blends into AMOLED black when enabled</string>
+    <string name="listen_together_p2p_title">Pair-à-pair direct</string>
+    <string name="listen_together_p2p_footer">Hébergez une session directement depuis votre téléphone sans serveur. Utilise un relais public automatiquement si la connexion directe est bloquée.</string>
+    <string name="listen_together_p2p_toggle">Utiliser le P2P direct</string>
+    <string name="listen_together_p2p_toggle_subtitle">Héberger directement avec le module optionnel iroh</string>
+    <string name="listen_together_p2p_join_hint">Rejoignez une session P2P via son lien d’invitation ou son code QR.</string>
+    <string name="listen_together_p2p_join_title">Rejoindre la session P2P ?</string>
+    <string name="listen_together_p2p_join_message">Se connecter directement à la session %1$s en P2P ?</string>
+    <string name="listen_together_p2p_download_needed">Téléchargez le module P2P (%1$d Mo) pour rejoindre cette session.</string>
+    <string name="listen_together_p2p_download_action">Télécharger le module P2P</string>
+    <string name="listen_together_p2p_pack_missing">Requis pour les sessions P2P · %1$d Mo</string>
+    <string name="listen_together_p2p_pack_failed">Échec du téléchargement · appuyer pour réessayer</string>
+    <string name="listen_together_p2p_pack_space">Nécessite au moins %1$d Mo d’espace libre</string>
+    <string name="listen_together_p2p_pack_downloading">Téléchargement du module P2P · %1$d%%</string>
+    <string name="listen_together_p2p_pack_ready">Module P2P prêt</string>
+    <string name="listen_together_p2p_pack_ready_subtitle">Installé localement · %1$d Mo</string>
+    <string name="listen_together_p2p_pack_unsupported">Le P2P direct n’est pas pris en charge sur cet appareil</string>
 </resources>

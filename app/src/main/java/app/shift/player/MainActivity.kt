@@ -711,6 +711,15 @@ private fun ShiftApp(
     // and let that page join.
     LaunchedEffect(incomingJamInvite) {
         val invite = incomingJamInvite ?: return@LaunchedEffect
+        if (invite.isP2p) {
+            // Leave the P2P invite in JamInviteLink.pending so ListenTogetherScreen consumes it
+            // without adding extra locals or collectors to ShiftApp.
+            dismissPlayer()
+            replayStory = null
+            showReplayShare = false
+            navigator.reset(AppRoute.Settings, AppRoute.ListenTogether)
+            return@LaunchedEffect
+        }
         activeJamInviteCode = invite.code
         activeJamInviteServer = invite.serverUrl
         dismissPlayer()

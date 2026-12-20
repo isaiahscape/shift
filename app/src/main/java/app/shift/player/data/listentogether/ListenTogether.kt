@@ -163,6 +163,7 @@ val ServerConnectionState.health: ListenTogether.Health
 object ListenTogether {
 
     enum class Connection { OFFLINE, CONNECTING, LIVE }
+    enum class PartyMode { SERVER, P2P }
 
     data class State(
         val code: String? = null,
@@ -255,6 +256,44 @@ object ListenTogether {
     private val _activity = MutableStateFlow<List<PartyActivity>>(emptyList())
     /** Last 100 actions for this app session only. */
     val activity: StateFlow<List<PartyActivity>> = _activity.asStateFlow()
+
+    private val _mode = MutableStateFlow(PartyMode.SERVER)
+    /** Selected Listen Together transport: Go WebSocket server (default) or direct iroh P2P. */
+    val mode: StateFlow<PartyMode> = _mode.asStateFlow()
+
+    private val _p2pInviteLink = MutableStateFlow<String?>(null)
+    /** Shareable `shift://party/iroh?...` invite link while hosting a P2P party. */
+    val p2pInviteLink: StateFlow<String?> = _p2pInviteLink.asStateFlow()
+
+    @Volatile private var irohTransport: IrohPartyTransport? = null
+
+    val isP2pActive: Boolean get() = irohTransport?.isActive == true
+
+    fun setMode(newMode: PartyMode) {
+        if (_state.value.inParty) return
+        _mode.value = newMode
+        if (::prefs.isInitialized) {
+            prefs.edit().putString(KEY_PARTY_MODE, newMode.name).apply()
+        }
+    }
+
+    private fun ensureIrohTransport(): IrohPartyTransport =
+        irohTransport ?: synchronized(this) {
+            irohTransport ?: IrohPartyTransport(
+                context = appContext,
+                onFrame = ::onFrame,
+                onConnectionState = { conn, err ->
+                    _state.update { it.copy(connection = conn, error = err ?: if (conn == Connection.LIVE) null else it.error) }
+                },
+                onClockReset = {
+                    clock.reset()
+                    _state.update { it.copy(clockSynced = false) }
+                },
+                getPartyPositionMs = ::partyPositionMs,
+                getIsPlaying = { _state.value.playback.isPlaying },
+                getClockNowMs = System::currentTimeMillis,
+            ).also { irohTransport = it }
+        }
 
     /**
      * A server the user has pointed this install at instead of the built-in one.
@@ -699,6 +738,8 @@ object ListenTogether {
         appContext = context.applicationContext
         PartyTracks.init(appContext)
         prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val savedMode = prefs.getString(KEY_PARTY_MODE, null)
+        _mode.value = PartyMode.entries.firstOrNull { it.name == savedMode } ?: PartyMode.SERVER
         val rawSaved = prefs.getString(KEY_SERVER, null)?.trim().orEmpty()
         val normalizedSaved = when (val res = parseAndNormalizeServerUrl(rawSaved)) {
             is ServerUrlValidationResult.Valid -> res.normalizedUrl
@@ -812,6 +853,7 @@ object ListenTogether {
      * Opens the socket for a membership that was restored from storage.
      */
     fun ensureConnected() {
+        if (irohTransport?.isActive == true) return
         if (_state.value.code == null || token == null) return
         if (socketJob?.isActive == true) return
         connect()
@@ -820,6 +862,12 @@ object ListenTogether {
     // ------------------------------------------------------------ joining --
 
     suspend fun createParty(nickname: String = nickname(), maxMembers: Int = 5): Result<String> = switchMutex.withLock {
+        if (_mode.value == PartyMode.P2P) {
+            return@withLock runCatching { doCreateP2p(nickname, maxMembers) }.onFailure { failure ->
+                Log.w(TAG, "could not start P2P party: ${redact(failure.message)}")
+                _state.update { it.copy(error = failure.displayMessage()) }
+            }
+        }
         val primary = effectiveIdleServerBase()
         val primaryNormalized = resolveHttpBase(primary)
         val attempt = runCatching {
@@ -1044,10 +1092,12 @@ object ListenTogether {
                     releaseStaleSlotOnServer(oldServerBase, oldCode, oldToken)
                 }
 
-                // Stop old socket
+                // Stop old socket or P2P transport
                 socketJob?.cancel()
                 socketJob = null
                 session = null
+                irohTransport?.stop()
+                _p2pInviteLink.value = null
 
                 // Commit active party server authority
                 activePartyServerBase = targetBase
@@ -1079,15 +1129,95 @@ object ListenTogether {
         }
     }
 
+    private suspend fun doCreateP2p(nickname: String, maxMembers: Int): String {
+        val who = identity(nickname, "iroh-p2p") ?: throw PartyException("no_secure_storage", NO_SECURE_STORAGE)
+        val request = JoinRequest(
+            userId = who.userId,
+            deviceId = who.deviceId,
+            displayName = who.name,
+            maxMembers = maxMembers.coerceIn(2, 10),
+            autoplayEnabled = AppSettings.autoplay.value,
+        )
+        socketJob?.cancel()
+        socketJob = null
+        session = null
+        val transport = ensureIrohTransport()
+        val (membership, inviteLink) = transport.startHost(
+            hostRequest = request,
+            maxMembers = maxMembers,
+            autoplayEnabled = AppSettings.autoplay.value,
+        )
+        withContext(NonCancellable) {
+            activePartyServerBase = null
+            token = membership.token
+            clock.reset()
+            PartyTracks.clear()
+            _p2pInviteLink.value = inviteLink
+            _state.value = State(
+                code = membership.code,
+                you = membership.you,
+                members = membership.party.members,
+                maxMembers = membership.party.maxMembers,
+                hostOnlyControl = membership.party.hostOnlyControl,
+                playback = PartyTracks.received(membership.party.playback),
+                queue = PartyTracks.received(membership.party.queue),
+                connection = Connection.LIVE,
+                clockSynced = true,
+                roundTripMs = 0,
+            )
+        }
+        return membership.code
+    }
+
+    /** Joins a peer-to-peer party hosted by another Shift device over iroh QUIC. */
+    suspend fun joinP2pParty(invite: ParsedJamInvite, nickname: String = nickname()): Result<String> = switchMutex.withLock {
+        runCatching {
+            if (!invite.isP2p) throw PartyException("bad_invite", "Not a valid P2P party invite.")
+            val who = identity(nickname, "iroh-p2p") ?: throw PartyException("no_secure_storage", NO_SECURE_STORAGE)
+            refuseIfRecentlyKicked(invite.code)
+            socketJob?.cancel()
+            socketJob = null
+            session = null
+            _p2pInviteLink.value = null
+            val request = JoinRequest(who.userId, who.deviceId, who.name)
+            val transport = ensureIrohTransport()
+            var joinedCode = invite.code
+            transport.startGuest(invite, request) { membership ->
+                joinedCode = membership.code
+                activePartyServerBase = null
+                token = membership.token
+                clock.reset()
+                PartyTracks.clear()
+                _state.value = State(
+                    code = membership.code,
+                    you = membership.you,
+                    members = membership.party.members,
+                    maxMembers = membership.party.maxMembers,
+                    hostOnlyControl = membership.party.hostOnlyControl,
+                    playback = PartyTracks.received(membership.party.playback),
+                    queue = PartyTracks.received(membership.party.queue),
+                    connection = Connection.CONNECTING,
+                )
+            }
+            joinedCode
+        }.onFailure { failure ->
+            Log.w(TAG, "could not join P2P party: ${redact(failure.message)}")
+            _state.update { it.copy(error = failure.displayMessage()) }
+        }
+    }
+
     /** Give up this device's slot. The party carries on without it. */
     suspend fun leaveParty() = switchMutex.withLock {
         withContext(Dispatchers.IO) {
+            val wasP2p = irohTransport?.isActive == true
             val code = _state.value.code
             val held = token
             val currentServer = activePartyServerBase ?: resolveHttpBase(effectiveIdleServerBase())
             socketJob?.cancel()
             socketJob = null
             session = null
+            irohTransport?.stop()
+            _p2pInviteLink.value = null
             clock.reset()
             token = null
             activePartyServerBase = null
@@ -1095,7 +1225,7 @@ object ListenTogether {
             writeStoredToken(null)
             _state.value = State()
             PartyTracks.clear()
-            if (code != null && held != null) {
+            if (!wasP2p && code != null && held != null) {
                 releaseStaleSlotOnServer(currentServer, code, held)
             }
         }
@@ -1167,6 +1297,11 @@ object ListenTogether {
     }
 
     private fun send(frame: JsonObject) {
+        val p2p = irohTransport
+        if (p2p?.isActive == true) {
+            p2p.sendFrame(frame)
+            return
+        }
         val live = session ?: return
         scope.launch {
             runCatching { live.send(Frame.Text(frame.toString())) }
@@ -1213,7 +1348,11 @@ object ListenTogether {
         val playback = _state.value.playback
         val track = playback.track ?: return null
         if (!playback.isPlaying) return playback.positionMs
-        val serverNow = clock.serverNowMs() ?: return playback.effectivePositionMs
+        val serverNow = if (irohTransport?.isHosting == true) {
+            System.currentTimeMillis()
+        } else {
+            clock.serverNowMs() ?: return playback.effectivePositionMs
+        }
         val elapsed = (serverNow - playback.anchorMs).coerceAtLeast(0)
         val position = playback.positionMs + elapsed
         val duration = track.durationMs
@@ -1228,7 +1367,11 @@ object ListenTogether {
     fun msUntilStart(): Long {
         val playback = _state.value.playback
         if (!playback.isPlaying) return 0
-        val serverNow = clock.serverNowMs() ?: return 0
+        val serverNow = if (irohTransport?.isHosting == true) {
+            System.currentTimeMillis()
+        } else {
+            clock.serverNowMs() ?: return 0
+        }
         return (playback.anchorMs - serverNow).coerceAtLeast(0)
     }
 
@@ -1759,6 +1902,7 @@ object ListenTogether {
     private const val SECRET_PREFS = "shift_party_secret"
     private const val KEY_NICKNAME = "party_nickname"
     private const val KEY_KICKED = "party_kicked_until"
+    private const val KEY_PARTY_MODE = "party_mode"
 
     /** How long a removal keeps this device out of that party. */
     private const val KICK_BLOCK_MS = 24L * 60 * 60 * 1000

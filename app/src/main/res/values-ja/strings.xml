@@ -1728,4 +1728,20 @@
     <string name="usb_allow_unverified_clock_subtitle">Direct USB only · Play on DACs with broken rate readback (not bit-perfect)</string>
     <string name="stage_diffuse_background">Diffuse background</string>
     <string name="stage_diffuse_background_subtitle">Show blurred artwork glow behind Stage even without lyrics; blends into AMOLED black when enabled</string>
+    <string name="listen_together_p2p_title">ダイレクト P2P</string>
+    <string name="listen_together_p2p_footer">サーバーなしでスマホから直接パーティーを主催できます。直接接続できない場合は公開リレーへ自動フォールバックします。</string>
+    <string name="listen_together_p2p_toggle">ダイレクト P2P を使用</string>
+    <string name="listen_together_p2p_toggle_subtitle">オプションの iroh アドオンで直接ホスト</string>
+    <string name="listen_together_p2p_join_hint">招待リンクを開くか QR コードをスキャンして P2P パーティーに参加します。</string>
+    <string name="listen_together_p2p_join_title">P2P パーティーに参加しますか？</string>
+    <string name="listen_together_p2p_join_message">パーティー %1$s に P2P で直接接続しますか？</string>
+    <string name="listen_together_p2p_download_needed">参加するにはオプションの P2P アドオン（%1$d MB）をダウンロードしてください。</string>
+    <string name="listen_together_p2p_download_action">P2P アドオンをダウンロード</string>
+    <string name="listen_together_p2p_pack_missing">P2P パーティーに必要 · %1$d MB</string>
+    <string name="listen_together_p2p_pack_failed">ダウンロード失敗 · タップして再試行</string>
+    <string name="listen_together_p2p_pack_space">空き容量が %1$d MB 以上必要です</string>
+    <string name="listen_together_p2p_pack_downloading">P2P アドオンをダウンロード中 · %1$d%%</string>
+    <string name="listen_together_p2p_pack_ready">P2P アドオン準備完了</string>
+    <string name="listen_together_p2p_pack_ready_subtitle">ローカルにインストール済み · %1$d MB</string>
+    <string name="listen_together_p2p_pack_unsupported">この端末はダイレクト P2P に対応していません</string>
 </resources>

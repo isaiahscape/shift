@@ -1756,4 +1756,20 @@
     <string name="usb_allow_unverified_clock_subtitle">Direct USB only · Play on DACs with broken rate readback (not bit-perfect)</string>
     <string name="stage_diffuse_background">Diffuse background</string>
     <string name="stage_diffuse_background_subtitle">Show blurred artwork glow behind Stage even without lyrics; blends into AMOLED black when enabled</string>
+    <string name="listen_together_p2p_title">Direktes Peer-to-Peer</string>
+    <string name="listen_together_p2p_footer">Hoste eine Party direkt vom Handy ohne Party-Server. Nutzt automatisch öffentliche Relays, wenn Direktverbindungen blockiert sind.</string>
+    <string name="listen_together_p2p_toggle">Direktes P2P nutzen</string>
+    <string name="listen_together_p2p_toggle_subtitle">Direkt mit dem optionalen iroh-Add-on hosten</string>
+    <string name="listen_together_p2p_join_hint">Tritt einer P2P-Party über ihren Einladungslink oder QR-Code bei.</string>
+    <string name="listen_together_p2p_join_title">P2P-Party beitreten?</string>
+    <string name="listen_together_p2p_join_message">Direkt per Peer-to-Peer mit Party %1$s verbinden?</string>
+    <string name="listen_together_p2p_download_needed">Lade das optionale P2P-Add-on (%1$d MB) herunter, um beizutreten.</string>
+    <string name="listen_together_p2p_download_action">P2P-Add-on herunterladen</string>
+    <string name="listen_together_p2p_pack_missing">Erforderlich für P2P-Partys · %1$d MB Download</string>
+    <string name="listen_together_p2p_pack_failed">Download fehlgeschlagen · tippen zum Wiederholen</string>
+    <string name="listen_together_p2p_pack_space">Benötigt mindestens %1$d MB freien Speicher</string>
+    <string name="listen_together_p2p_pack_downloading">P2P-Add-on wird geladen · %1$d%%</string>
+    <string name="listen_together_p2p_pack_ready">P2P-Add-on bereit</string>
+    <string name="listen_together_p2p_pack_ready_subtitle">Lokal installiert · %1$d MB</string>
+    <string name="listen_together_p2p_pack_unsupported">Direktes P2P wird auf diesem Gerät nicht unterstützt</string>
 </resources>

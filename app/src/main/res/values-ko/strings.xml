@@ -1589,4 +1589,20 @@
     <string name="usb_allow_unverified_clock_subtitle">Direct USB only · Play on DACs with broken rate readback (not bit-perfect)</string>
     <string name="stage_diffuse_background">Diffuse background</string>
     <string name="stage_diffuse_background_subtitle">Show blurred artwork glow behind Stage even without lyrics; blends into AMOLED black when enabled</string>
+    <string name="listen_together_p2p_title">직접 P2P 연결</string>
+    <string name="listen_together_p2p_footer">파티 서버 없이 휴대폰에서 바로 파티를 엽니다. 직접 연결이 차단되면 공용 릴레이로 자동 전환됩니다.</string>
+    <string name="listen_together_p2p_toggle">직접 P2P 사용</string>
+    <string name="listen_together_p2p_toggle_subtitle">선택 사항인 iroh 추가 기능으로 직접 호스트</string>
+    <string name="listen_together_p2p_join_hint">초대 링크를 열거나 QR 코드를 스캔해 P2P 파티에 참가하세요.</string>
+    <string name="listen_together_p2p_join_title">P2P 파티에 참가할까요?</string>
+    <string name="listen_together_p2p_join_message">파티 %1$s에 P2P로 직접 연결할까요?</string>
+    <string name="listen_together_p2p_download_needed">참가하려면 선택 사항인 P2P 추가 기능(%1$d MB)을 다운로드하세요.</string>
+    <string name="listen_together_p2p_download_action">P2P 추가 기능 다운로드</string>
+    <string name="listen_together_p2p_pack_missing">P2P 파티에 필요 · %1$d MB</string>
+    <string name="listen_together_p2p_pack_failed">다운로드 실패 · 탭하여 다시 시도</string>
+    <string name="listen_together_p2p_pack_space">최소 %1$d MB의 여유 공간이 필요합니다</string>
+    <string name="listen_together_p2p_pack_downloading">P2P 추가 기능 다운로드 중 · %1$d%%</string>
+    <string name="listen_together_p2p_pack_ready">P2P 추가 기능 준비됨</string>
+    <string name="listen_together_p2p_pack_ready_subtitle">기기에 설치됨 · %1$d MB</string>
+    <string name="listen_together_p2p_pack_unsupported">이 기기에서는 직접 P2P를 지원하지 않습니다</string>
 </resources>

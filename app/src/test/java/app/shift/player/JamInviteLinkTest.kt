@@ -557,5 +557,31 @@ class JamInviteLinkTest {
         assertEquals("Job A's late publication must be dropped", "https://server-b.example.com", currentEffective)
         assertEquals(ServerConnectionState.CustomOnline(25L), currentState)
     }
+
+    @Test
+    fun `parses and builds iroh p2p invite links`() {
+        val url = JamInviteLink.irohUrl(
+            nodeId = "abc123endpointid",
+            relayUrl = "https://relay.example.com/",
+            token = "secret-hex-token",
+            code = "ab12cd",
+        )
+        val parsed = JamInviteLink.parseInvite(url)
+        assertTrue(parsed?.isP2p == true)
+        assertEquals("abc123endpointid", parsed?.nodeId)
+        assertEquals("https://relay.example.com", parsed?.relayUrl)
+        assertEquals("secret-hex-token", parsed?.joinToken)
+        assertEquals("AB12CD", parsed?.code)
+
+        // Without relay or code falls back safely
+        val minimal = JamInviteLink.parseInvite("shift://party/iroh?node=node1&token=tok1")
+        assertTrue(minimal?.isP2p == true)
+        assertNull(minimal?.relayUrl)
+        assertEquals("P2P000", minimal?.code)
+
+        // Missing node or token is rejected
+        assertNull(JamInviteLink.parseInvite("shift://party/iroh?node=node1"))
+        assertNull(JamInviteLink.parseInvite("shift://party/iroh?token=tok1"))
+    }
 }
 
