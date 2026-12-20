@@ -16,7 +16,14 @@ class NativeNamesTest {
         .first { File(it, "settings.gradle.kts").isFile }
 
     private val kotlin: List<File> = listOf("app", "shared", "sharedUi", "tv", "wearos")
-        .flatMap { File(root, "$it/src").walkTopDown().filter { f -> f.extension == "kt" && "est/" !in f.invariantSeparatorsPath } }
+        .flatMap {
+            File(root, "$it/src").walkTopDown().filter { f ->
+                f.extension == "kt" &&
+                    "est/" !in f.invariantSeparatorsPath &&
+                    // External JNI wrapper whose native symbol lives in the on-demand libiroh_ffi.so add-on.
+                    !f.invariantSeparatorsPath.endsWith("computer/iroh/IrohAndroid.kt")
+            }
+        }
 
     private val cpp = File(root, "app/src/main/cpp")
 
