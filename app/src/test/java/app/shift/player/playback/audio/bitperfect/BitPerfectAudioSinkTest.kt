@@ -1597,6 +1597,22 @@ class BitPerfectAudioSinkTest {
     }
 
     @Test
+    fun directUsbDoesNotWriteOrPlayPcmWhilePausedThenPumpsOnPlay() {
+        val fake = FakeOutputs().apply { driver = BitPerfectDriver.USB_DIRECT }
+        val sink = BitPerfectAudioSink(fake)
+        sink.configure(config(format()))
+        // Prepare feeds decoded PCM before play() is ever called.
+        assertTrue(sink.handleBuffer(pcm16(480), 0, 1))
+        val active = fake.opened.single()
+        assertFalse(active.playing)
+        assertEquals(0L, active.written)
+
+        sink.play()
+        assertTrue(active.playing)
+        assertTrue(active.written > 0L)
+    }
+
+    @Test
     fun shortFiveSecondPauseKeepsUsbDacOpenWhileFocusLossStillReleasesAtHalfSecond() {
         var now = 0L
         var taken = false

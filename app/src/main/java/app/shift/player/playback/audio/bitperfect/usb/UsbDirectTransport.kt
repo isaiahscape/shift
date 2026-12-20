@@ -651,7 +651,10 @@ internal class UsbDirectTransport private constructor(
 
             val requests = candidates.map { it.toStreamRequest() }
             val openedStream = try {
-                session.open(requests)
+                session.open(requests).also { opened ->
+                    // Ensure a newly opened stream stays paused until playback actually starts.
+                    runCatching { opened.output.pause() }
+                }
             } catch (error: Throwable) {
                 runCatching { session.close(restoreOriginal = true) }
                 leasedDevices.remove(deviceId)
@@ -717,7 +720,9 @@ internal class UsbDirectTransport private constructor(
             clockNs: () -> Long = System::nanoTime,
         ): UsbDirectTransport {
             val stream = try {
-                session.open(requests)
+                session.open(requests).also { opened ->
+                    runCatching { opened.output.pause() }
+                }
             } catch (error: DacException) {
                 runCatching { session.close(restoreOriginal = true) }
                 throw mapDacError(error, isOpen = true, isRetune = false, claimed = true)
