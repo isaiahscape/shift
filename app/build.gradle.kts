@@ -392,10 +392,16 @@ dependencies {
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.28.0")
 
     // ---- iroh P2P Listen Together: Kotlin/JNA bindings (MIT / Apache-2.0) ----
-    // libiroh_ffi.so is excluded from the APK and delivered as an on-demand
-    // add-on pack (see irohPacks); desktop native blobs in computer.iroh:iroh
-    // are excluded in packaging.resources.
-    implementation("computer.iroh:iroh-android:1.2.0")
+    // Use computer.iroh:iroh (excluding desktop JNA) + jna Android AAR instead
+    // of iroh-android so our own computer.iroh.IrohAndroid skips loadLibrary()
+    // and binds directly to the on-demand libiroh_ffi.so loaded via System.load.
+    // The full iroh-android AAR is still fetched by irohEngine for irohPacks.
+    implementation("computer.iroh:iroh:1.2.0") {
+        exclude(group = "net.java.dev.jna", module = "jna")
+    }
+    implementation("net.java.dev.jna:jna:5.15.0@aar") {
+        isTransitive = false
+    }
 
     // ---- Casting: Google Cast sender + the route discovery it sits on ----
     // The framework and the router only. media3-cast is left out on purpose:

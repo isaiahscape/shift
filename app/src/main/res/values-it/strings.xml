@@ -1711,4 +1711,16 @@
     <string name="listen_together_p2p_pack_ready">Componente P2P pronto</string>
     <string name="listen_together_p2p_pack_ready_subtitle">Installato localmente · %1$d MB</string>
     <string name="listen_together_p2p_pack_unsupported">Il P2P diretto non è supportato su questo dispositivo</string>
+    <string name="listen_together_p2p_path_direct">Connessione diretta · %1$d ms</string>
+    <string name="listen_together_p2p_path_relay">Tramite relay · %1$d ms</string>
+    <string name="listen_together_p2p_path_direct_short">P2P diretto</string>
+    <string name="listen_together_p2p_path_relay_short">P2P tramite relay</string>
+    <string name="listen_together_p2p_remove_pack">Rimuovi componente P2P</string>
+    <string name="listen_together_p2p_remove_pack_subtitle">Libera %1$d MB di spazio (verrà riscaricato se necessario)</string>
+    <string name="listen_together_p2p_custom_relay">URL relay personalizzato</string>
+    <string name="listen_together_p2p_custom_relay_subtitle">Relay https:// facoltativo · lascia vuoto per i relay pubblici automatici</string>
+    <string name="listen_together_p2p_custom_relay_hint">https://relay.example.com</string>
+    <string name="listen_together_p2p_custom_relay_invalid">Inserisci un URL relay https:// o http:// valido</string>
+    <string name="listen_together_p2p_host_migrated">Host cambiato — riconnesso al nuovo host</string>
+    <string name="listen_together_p2p_pack_error_detail">Impossibile caricare il motore P2P (%1$s)</string>
 </resources>

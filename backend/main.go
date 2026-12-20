@@ -63,6 +63,10 @@ func main() {
 	mux.HandleFunc("GET /api/parties/{code}/preview", handlePreviewParty)
 	mux.HandleFunc("POST /api/parties/{code}/leave", handleLeaveParty)
 
+	// Iroh short-code broker
+	mux.HandleFunc("POST /api/iroh-codes", handleRegisterIrohCode)
+	mux.HandleFunc("GET /api/iroh-codes/{code}", handleGetIrohCode)
+
 	// Open-app counter
 	mux.HandleFunc("POST /api/presence", handlePresence)
 	mux.HandleFunc("GET /api/stats/live", handleLiveStats)

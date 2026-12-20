@@ -8,6 +8,7 @@ import app.shift.player.data.Http
 import app.shift.player.data.addon.ProgressCountingInputStream
 import app.shift.player.data.addon.processAbiCandidates
 import computer.iroh.IrohAndroid
+import computer.iroh.SecretKey
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
@@ -46,6 +47,10 @@ object IrohPack {
     private val _state = MutableStateFlow<State>(State.Missing())
     val state = _state.asStateFlow()
     val ready: Boolean get() = _state.value == State.Ready
+
+    private val _lastError = MutableStateFlow<String?>(null)
+    /** Short diagnostic detail from the most recent load failure, if any. */
+    val lastError = _lastError.asStateFlow()
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val lock = Any()
@@ -125,7 +130,11 @@ object IrohPack {
             if (!coming.renameTo(home)) throw IOException("Could not put the iroh add-on in place")
             try {
                 loadEngine(home)
+                _lastError.value = null
             } catch (failed: Throwable) {
+                val detail = "${failed.javaClass.simpleName}: ${failed.message.orEmpty()}"
+                Log.e(TAG, "iroh engine failed to load: $detail", failed)
+                _lastError.value = detail
                 home.deleteRecursively()
                 throw EngineFailed(failed)
             }
@@ -182,6 +191,8 @@ object IrohPack {
             System.setProperty("jna.library.path", home.absolutePath)
             System.load(enginePath)
             IrohAndroid.installAndroidContext(app)
+            // Smoke-test JNA/UniFFI binding immediately so missing native bridges fail loudly on install.
+            SecretKey.generate().close()
             engineLoaded = true
         }
     }

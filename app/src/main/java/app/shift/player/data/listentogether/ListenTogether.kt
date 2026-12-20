@@ -265,6 +265,18 @@ object ListenTogether {
     /** Shareable `shift://party/iroh?...` invite link while hosting a P2P party. */
     val p2pInviteLink: StateFlow<String?> = _p2pInviteLink.asStateFlow()
 
+    private val _p2pPathKind = MutableStateFlow(P2pPathKind.UNKNOWN)
+    /** Live transport path for an active P2P connection (direct IP vs relay). */
+    val p2pPathKind: StateFlow<P2pPathKind> = _p2pPathKind.asStateFlow()
+
+    private val _p2pRttMs = MutableStateFlow(0L)
+    /** Live QUIC path RTT reported by iroh when available. */
+    val p2pRttMs: StateFlow<Long> = _p2pRttMs.asStateFlow()
+
+    private val _customRelayUrl = MutableStateFlow("")
+    /** Optional user-configured relay URL overriding preset public relays for P2P. */
+    val customRelayUrl: StateFlow<String> = _customRelayUrl.asStateFlow()
+
     @Volatile private var irohTransport: IrohPartyTransport? = null
 
     val isP2pActive: Boolean get() = irohTransport?.isActive == true
@@ -275,6 +287,24 @@ object ListenTogether {
         if (::prefs.isInitialized) {
             prefs.edit().putString(KEY_PARTY_MODE, newMode.name).apply()
         }
+    }
+
+    /** Saves an optional custom `https://` or `http://` relay URL (blank resets to public relays). */
+    fun setCustomRelayUrl(raw: String): Boolean {
+        val trimmed = raw.trim().trimEnd('/')
+        if (trimmed.isNotEmpty()) {
+            val validScheme = trimmed.startsWith("https://", ignoreCase = true) ||
+                trimmed.startsWith("http://", ignoreCase = true)
+            val host = runCatching { URI(trimmed).host }.getOrNull()
+            if (!validScheme || host.isNullOrBlank() || trimmed.any { it.isWhitespace() }) {
+                return false
+            }
+        }
+        _customRelayUrl.value = trimmed
+        if (::prefs.isInitialized) {
+            prefs.edit().putString(KEY_CUSTOM_RELAY, trimmed).apply()
+        }
+        return true
     }
 
     private fun ensureIrohTransport(): IrohPartyTransport =
@@ -292,7 +322,12 @@ object ListenTogether {
                 getPartyPositionMs = ::partyPositionMs,
                 getIsPlaying = { _state.value.playback.isPlaying },
                 getClockNowMs = System::currentTimeMillis,
-            ).also { irohTransport = it }
+                onInviteLinkChanged = { _p2pInviteLink.value = it },
+            ).also { created ->
+                irohTransport = created
+                scope.launch { created.pathKind.collect { _p2pPathKind.value = it } }
+                scope.launch { created.activeRttMs.collect { _p2pRttMs.value = it } }
+            }
         }
 
     /**
@@ -740,6 +775,7 @@ object ListenTogether {
         prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val savedMode = prefs.getString(KEY_PARTY_MODE, null)
         _mode.value = PartyMode.entries.firstOrNull { it.name == savedMode } ?: PartyMode.SERVER
+        _customRelayUrl.value = prefs.getString(KEY_CUSTOM_RELAY, null).orEmpty()
         val rawSaved = prefs.getString(KEY_SERVER, null)?.trim().orEmpty()
         val normalizedSaved = when (val res = parseAndNormalizeServerUrl(rawSaved)) {
             is ServerUrlValidationResult.Valid -> res.normalizedUrl
@@ -1098,6 +1134,8 @@ object ListenTogether {
                 session = null
                 irohTransport?.stop()
                 _p2pInviteLink.value = null
+                _p2pPathKind.value = P2pPathKind.UNKNOWN
+                _p2pRttMs.value = 0L
 
                 // Commit active party server authority
                 activePartyServerBase = targetBase
@@ -1146,7 +1184,26 @@ object ListenTogether {
             hostRequest = request,
             maxMembers = maxMembers,
             autoplayEnabled = AppSettings.autoplay.value,
+            customRelayUrl = _customRelayUrl.value.ifBlank { null },
         )
+        // Best-effort short-code registration when a party server is configured.
+        val brokerBase = effectiveIdleServerBase()
+        if (brokerBase.isNotBlank()) {
+            val parsed = JamInviteLink.parseInvite(inviteLink)
+            val nodeId = parsed?.nodeId
+            val joinToken = parsed?.joinToken
+            if (nodeId != null && joinToken != null) {
+                scope.launch {
+                    IrohCodeBroker.register(
+                        serverBase = brokerBase,
+                        nodeId = nodeId,
+                        relayUrl = parsed.relayUrl,
+                        token = joinToken,
+                        preferredCode = membership.code,
+                    )
+                }
+            }
+        }
         withContext(NonCancellable) {
             activePartyServerBase = null
             token = membership.token
@@ -1182,7 +1239,11 @@ object ListenTogether {
             val request = JoinRequest(who.userId, who.deviceId, who.name)
             val transport = ensureIrohTransport()
             var joinedCode = invite.code
-            transport.startGuest(invite, request) { membership ->
+            transport.startGuest(
+                invite = invite,
+                request = request,
+                customRelayUrl = _customRelayUrl.value.ifBlank { null },
+            ) { membership ->
                 joinedCode = membership.code
                 activePartyServerBase = null
                 token = membership.token
@@ -1206,6 +1267,19 @@ object ListenTogether {
         }
     }
 
+    /** Resolves a 6-character P2P code via the configured broker server and joins over iroh. */
+    suspend fun joinP2pByCode(code: String, nickname: String = nickname()): Result<String> {
+        val brokerBase = effectiveIdleServerBase()
+        if (brokerBase.isBlank()) {
+            return Result.failure(PartyException("no_server", "Open the invite link or QR code to join a P2P party."))
+        }
+        val invite = IrohCodeBroker.resolve(brokerBase, code).getOrElse { failure ->
+            _state.update { it.copy(error = failure.displayMessage()) }
+            return Result.failure(failure)
+        }
+        return joinP2pParty(invite, nickname)
+    }
+
     /** Give up this device's slot. The party carries on without it. */
     suspend fun leaveParty() = switchMutex.withLock {
         withContext(Dispatchers.IO) {
@@ -1218,6 +1292,8 @@ object ListenTogether {
             session = null
             irohTransport?.stop()
             _p2pInviteLink.value = null
+            _p2pPathKind.value = P2pPathKind.UNKNOWN
+            _p2pRttMs.value = 0L
             clock.reset()
             token = null
             activePartyServerBase = null
@@ -1608,6 +1684,11 @@ object ListenTogether {
                 }
             }
 
+            "hostMigration" -> {
+                val by = frame["newHostEndpointId"]?.jsonPrimitive?.content?.take(8).orEmpty()
+                recordActivity(PartyActivity("hostMigration", by.ifBlank { "host" }, received, ""))
+            }
+
             "bye" -> {
                 // The server has let this membership go — the slot was swept, or
                 // the party ended. Reconnecting would be answered with 4401
@@ -1903,6 +1984,7 @@ object ListenTogether {
     private const val KEY_NICKNAME = "party_nickname"
     private const val KEY_KICKED = "party_kicked_until"
     private const val KEY_PARTY_MODE = "party_mode"
+    private const val KEY_CUSTOM_RELAY = "iroh_custom_relay"
 
     /** How long a removal keeps this device out of that party. */
     private const val KICK_BLOCK_MS = 24L * 60 * 60 * 1000

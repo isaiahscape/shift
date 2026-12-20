@@ -1744,4 +1744,16 @@
     <string name="listen_together_p2p_pack_ready">P2P アドオン準備完了</string>
     <string name="listen_together_p2p_pack_ready_subtitle">ローカルにインストール済み · %1$d MB</string>
     <string name="listen_together_p2p_pack_unsupported">この端末はダイレクト P2P に対応していません</string>
+    <string name="listen_together_p2p_path_direct">直接接続 · %1$d ms</string>
+    <string name="listen_together_p2p_path_relay">リレー経由 · %1$d ms</string>
+    <string name="listen_together_p2p_path_direct_short">ダイレクト P2P</string>
+    <string name="listen_together_p2p_path_relay_short">リレー P2P</string>
+    <string name="listen_together_p2p_remove_pack">P2P アドオンを削除</string>
+    <string name="listen_together_p2p_remove_pack_subtitle">%1$d MB の容量を解放（必要時に再ダウンロードされます）</string>
+    <string name="listen_together_p2p_custom_relay">カスタムリレー URL</string>
+    <string name="listen_together_p2p_custom_relay_subtitle">任意の https:// リレー · 空欄にすると公開リレーを自動使用します</string>
+    <string name="listen_together_p2p_custom_relay_hint">https://relay.example.com</string>
+    <string name="listen_together_p2p_custom_relay_invalid">有効な https:// または http:// のリレー URL を入力してください</string>
+    <string name="listen_together_p2p_host_migrated">ホストが変更されました — 新しいホストに再接続しました</string>
+    <string name="listen_together_p2p_pack_error_detail">P2P エンジンを読み込めませんでした（%1$s）</string>
 </resources>

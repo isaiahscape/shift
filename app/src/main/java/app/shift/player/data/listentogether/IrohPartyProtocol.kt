@@ -24,6 +24,11 @@ internal object IrohPartyProtocol {
     const val MAX_UPCOMING_QUEUE = 100
     const val HEARTBEAT_INTERVAL_MS = 5_000L
     const val HOST_GRACE_MS = 45_000L
+    const val SWEEP_INTERVAL_MS = 15_000L
+    const val CONTROL_BUDGET_BURST = 6.0
+    const val CONTROL_BUDGET_REFILL_PER_SEC = 3.0
+    const val FRAME_BUDGET_BURST = 40.0
+    const val FRAME_BUDGET_REFILL_PER_SEC = 20.0
 
     // Excludes ambiguous O and I to match the server party-code alphabet.
     private const val CODE_ALPHABET = "0123456789ABCDEFGHJKLMNPQRSTUVWXYZ"
@@ -66,17 +71,39 @@ internal object IrohPartyProtocol {
         require(len in 1..MAX_FRAME_BYTES) { "Invalid frame length: $len" }
         return len
     }
+
+    /**
+     * Deterministically selects the next host from [members]:
+     * picks the connected member with a non-blank [PartyMember.irohEndpointId]
+     * having the lowest [PartyMember.joinedAtMs], tie-breaking lexicographically
+     * by [PartyMember.memberId].
+     */
+    fun electNextHost(members: List<PartyMember>): PartyMember? =
+        members
+            .filter { it.connected && !it.irohEndpointId.isNullOrBlank() }
+            .minWithOrNull(compareBy<PartyMember> { it.joinedAtMs }.thenBy { it.memberId })
+
+    /** Builds a `hostMigration` frame announcing the promoted host endpoint and rotated secret. */
+    fun hostMigrationFrame(newHostEndpointId: String, newJoinSecret: String, code: String): String =
+        buildJsonObject {
+            put("type", "hostMigration")
+            put("newHostEndpointId", newHostEndpointId)
+            put("newJoinSecret", newJoinSecret)
+            put("code", code)
+        }.toString()
 }
 
 /**
  * Result of applying a join, control, or protocol message to [IrohPartyHostState].
  *
  * [directReply] goes only to the acting member (null for in-process host calls).
+ * [postWelcomeFrames] are sent directly to a newly admitted peer right after [directReply].
  * [broadcasts] are pushed to every connected member.
- * [kickedMember] receives a `bye{reason:"kicked"}` frame and is disconnected.
+ * [kickedMemberId] receives a `bye{reason:"kicked"}` frame and is disconnected.
  */
 internal data class HostDispatchResult(
     val directReply: String? = null,
+    val postWelcomeFrames: List<String> = emptyList(),
     val broadcasts: List<String> = emptyList(),
     val kickedMemberId: String? = null,
     val welcomeMember: Pair<PartyMember, String>? = null, // member, issued token
@@ -91,13 +118,19 @@ internal data class HostDispatchResult(
  */
 internal class IrohPartyHostState(
     val code: String,
-    val joinSecret: String,
+    joinSecret: String,
     maxMembers: Int = 5,
     autoplayEnabled: Boolean = false,
     private val clockMs: () -> Long = System::currentTimeMillis,
 ) {
     private val lock = Any()
     private val json = IrohPartyProtocol.json
+
+    @Volatile private var _joinSecret: String = joinSecret
+    val joinSecret: String get() = _joinSecret
+
+    private var graceSecret: String? = null
+    private var graceSecretExpiresAtMs: Long = 0L
 
     private var createdAtMs: Long = clockMs()
     private var maxMembers: Int = maxMembers.coerceIn(2, 10)
@@ -123,7 +156,7 @@ internal class IrohPartyHostState(
     private class StoredMember(
         val memberId: String,
         val userId: String,
-        val deviceId: String,
+        var deviceId: String,
         var displayName: String,
         val avatarUrl: String?,
         val token: String,
@@ -131,6 +164,11 @@ internal class IrohPartyHostState(
         var connected: Boolean,
         val joinedAtMs: Long,
         var lastSeenMs: Long,
+        var irohEndpointId: String? = null,
+        var controlBudget: Double = IrohPartyProtocol.CONTROL_BUDGET_BURST,
+        var controlBudgetAtMs: Long = joinedAtMs,
+        var frameBudget: Double = IrohPartyProtocol.FRAME_BUDGET_BURST,
+        var frameBudgetAtMs: Long = joinedAtMs,
     ) {
         fun toWire(): PartyMember = PartyMember(
             memberId = memberId,
@@ -141,14 +179,19 @@ internal class IrohPartyHostState(
             connected = connected,
             joinedAtMs = joinedAtMs,
             lastSeenMs = lastSeenMs,
+            irohEndpointId = irohEndpointId,
         )
     }
 
     /** Registers the local host device and returns its initial membership. */
-    fun registerHost(request: JoinRequest): PartyMembership = synchronized(lock) {
+    fun registerHost(
+        request: JoinRequest,
+        hostEndpointId: String? = null,
+    ): PartyMembership = synchronized(lock) {
         val now = clockMs()
         val memberId = IrohPartyProtocol.generateSecret(8)
         val token = IrohPartyProtocol.generateSecret(16)
+        val normalizedEndpointId = hostEndpointId?.trim()?.takeIf { it.isNotBlank() }
         val stored = StoredMember(
             memberId = memberId,
             userId = request.userId,
@@ -160,6 +203,7 @@ internal class IrohPartyHostState(
             connected = true,
             joinedAtMs = now,
             lastSeenMs = now,
+            irohEndpointId = normalizedEndpointId,
         )
         members[memberId] = stored
         tokens[token] = memberId
@@ -181,49 +225,84 @@ internal class IrohPartyHostState(
         presentedSecret: String,
         request: JoinRequest,
         rejoinToken: String? = null,
+        guestEndpointId: String? = null,
+        rejoinMemberId: String? = null,
     ): HostDispatchResult = synchronized(lock) {
         val now = clockMs()
-        if (!IrohPartyProtocol.constantTimeEquals(presentedSecret, joinSecret)) {
+        val normalizedEndpointId = guestEndpointId?.trim()?.takeIf { it.isNotBlank() }
+        val matchesPrimary = IrohPartyProtocol.constantTimeEquals(presentedSecret, _joinSecret)
+        val matchesGrace = !matchesPrimary &&
+            graceSecret != null &&
+            now <= graceSecretExpiresAtMs &&
+            !rejoinMemberId.isNullOrBlank() &&
+            IrohPartyProtocol.constantTimeEquals(presentedSecret, graceSecret!!)
+
+        if (!matchesPrimary && !matchesGrace) {
             return HostDispatchResult(directReply = errorFrame("bad_secret", "This invite link is no longer valid."))
         }
 
-        val existing = members.values.firstOrNull { it.deviceId == request.deviceId }
-        val stored: StoredMember = if (existing != null) {
-            if (rejoinToken.isNullOrBlank() || !IrohPartyProtocol.constantTimeEquals(rejoinToken, existing.token)) {
-                return HostDispatchResult(
-                    directReply = errorFrame(
-                        "rejoin_denied",
-                        "This device is already in that party. Rejoin from the app it was joined from.",
-                    ),
+        val postWelcome = ArrayList<String>()
+        val stored: StoredMember = if (matchesGrace) {
+            val candidate = members[rejoinMemberId]
+            val endpointMatches = candidate != null && (
+                candidate.irohEndpointId.isNullOrBlank() ||
+                    (normalizedEndpointId != null && IrohPartyProtocol.constantTimeEquals(normalizedEndpointId, candidate.irohEndpointId!!))
                 )
+            if (candidate == null || candidate.connected || !endpointMatches) {
+                return HostDispatchResult(directReply = errorFrame("bad_secret", "This invite link is no longer valid."))
             }
-            existing.displayName = request.displayName.trim().take(PartyIdentity.MAX_NAME_LENGTH)
-                .ifBlank { existing.displayName }
-            existing.connected = true
-            existing.lastSeenMs = now
-            existing
+            candidate.deviceId = request.deviceId
+            candidate.displayName = request.displayName.trim().take(PartyIdentity.MAX_NAME_LENGTH)
+                .ifBlank { candidate.displayName }
+            candidate.connected = true
+            candidate.lastSeenMs = now
+            if (normalizedEndpointId != null) candidate.irohEndpointId = normalizedEndpointId
+            val hostEpId = members.values.firstOrNull { it.isHost }?.irohEndpointId
+            if (!hostEpId.isNullOrBlank()) {
+                postWelcome.add(IrohPartyProtocol.hostMigrationFrame(hostEpId, _joinSecret, code))
+            }
+            candidate
         } else {
-            if (members.size >= maxMembers) {
-                return HostDispatchResult(
-                    directReply = errorFrame("party_full", "This party is full ($maxMembers devices)."),
-                )
-            }
-            val memberId = IrohPartyProtocol.generateSecret(8)
-            val token = IrohPartyProtocol.generateSecret(16)
-            StoredMember(
-                memberId = memberId,
-                userId = request.userId,
-                deviceId = request.deviceId,
-                displayName = request.displayName.trim().take(PartyIdentity.MAX_NAME_LENGTH),
-                avatarUrl = request.avatarUrl,
-                token = token,
-                isHost = false,
-                connected = true,
-                joinedAtMs = now,
-                lastSeenMs = now,
-            ).also {
-                members[it.memberId] = it
-                tokens[it.token] = it.memberId
+            val existing = members.values.firstOrNull { it.deviceId == request.deviceId }
+            if (existing != null) {
+                if (rejoinToken.isNullOrBlank() || !IrohPartyProtocol.constantTimeEquals(rejoinToken, existing.token)) {
+                    return HostDispatchResult(
+                        directReply = errorFrame(
+                            "rejoin_denied",
+                            "This device is already in that party. Rejoin from the app it was joined from.",
+                        ),
+                    )
+                }
+                existing.displayName = request.displayName.trim().take(PartyIdentity.MAX_NAME_LENGTH)
+                    .ifBlank { existing.displayName }
+                existing.connected = true
+                existing.lastSeenMs = now
+                if (normalizedEndpointId != null) existing.irohEndpointId = normalizedEndpointId
+                existing
+            } else {
+                if (members.size >= maxMembers) {
+                    return HostDispatchResult(
+                        directReply = errorFrame("party_full", "This party is full ($maxMembers devices)."),
+                    )
+                }
+                val memberId = IrohPartyProtocol.generateSecret(8)
+                val token = IrohPartyProtocol.generateSecret(16)
+                StoredMember(
+                    memberId = memberId,
+                    userId = request.userId,
+                    deviceId = request.deviceId,
+                    displayName = request.displayName.trim().take(PartyIdentity.MAX_NAME_LENGTH),
+                    avatarUrl = request.avatarUrl,
+                    token = token,
+                    isHost = false,
+                    connected = true,
+                    joinedAtMs = now,
+                    lastSeenMs = now,
+                    irohEndpointId = normalizedEndpointId,
+                ).also {
+                    members[it.memberId] = it
+                    tokens[it.token] = it.memberId
+                }
             }
         }
 
@@ -234,10 +313,63 @@ internal class IrohPartyHostState(
         )
         HostDispatchResult(
             directReply = welcome,
+            postWelcomeFrames = postWelcome,
             broadcasts = broadcasts,
             welcomeMember = stored.toWire() to stored.token,
         )
     }
+
+    /** Removes disconnected non-host members that have been unreachable past [IrohPartyProtocol.HOST_GRACE_MS]. */
+    fun sweepExpiredMembers(): HostDispatchResult = synchronized(lock) {
+        val now = clockMs()
+        val expired = members.values.filter {
+            !it.connected && !it.isHost && (now - it.lastSeenMs) >= IrohPartyProtocol.HOST_GRACE_MS
+        }
+        if (expired.isEmpty()) return HostDispatchResult()
+        val broadcasts = ArrayList<String>(1 + expired.size)
+        expired.forEach { m ->
+            members.remove(m.memberId)
+            tokens.remove(m.token)
+        }
+        broadcasts.add(membersFrameLocked())
+        expired.forEach { m ->
+            broadcasts.add(activityFrame("leave", m.displayName, now, ""))
+        }
+        HostDispatchResult(broadcasts = broadcasts)
+    }
+
+    /** Promotes [newHostMemberId] to host, rotates the join secret, and announces migration. */
+    fun promoteToHost(
+        newHostMemberId: String,
+        newJoinSecret: String,
+        newHostEndpointId: String,
+    ): HostDispatchResult = synchronized(lock) {
+        val target = members[newHostMemberId]
+            ?: return HostDispatchResult(directReply = errorFrame("unknown_member", "Cannot promote an unknown member."))
+        val now = clockMs()
+        val normalizedEndpointId = newHostEndpointId.trim().takeIf { it.isNotBlank() }
+        members.values.forEach { m ->
+            if (m.memberId != newHostMemberId && m.isHost) {
+                m.isHost = false
+            }
+        }
+        target.isHost = true
+        target.connected = true
+        target.lastSeenMs = now
+        if (normalizedEndpointId != null) {
+            target.irohEndpointId = normalizedEndpointId
+        }
+        _joinSecret = newJoinSecret
+        HostDispatchResult(
+            broadcasts = listOf(
+                IrohPartyProtocol.hostMigrationFrame(newHostEndpointId, newJoinSecret, code),
+                membersFrameLocked(),
+                activityFrame("host", target.displayName, now, ""),
+            ),
+        )
+    }
+
+    fun membersFrame(): String = synchronized(lock) { membersFrameLocked() }
 
     fun markDisconnected(memberId: String): HostDispatchResult = synchronized(lock) {
         val m = members[memberId] ?: return HostDispatchResult()
@@ -262,6 +394,7 @@ internal class IrohPartyHostState(
             ?: return HostDispatchResult(directReply = errorFrame("bad_token", "This device is not a member of that party."))
         val now = clockMs()
         member.lastSeenMs = now
+        if (!spendFrameBudgetLocked(member, now)) return HostDispatchResult()
         val frame = runCatching { json.parseToJsonElement(rawJson).jsonObject }.getOrNull()
             ?: return HostDispatchResult()
 
@@ -280,10 +413,37 @@ internal class IrohPartyHostState(
 
             "syncQueue" -> HostDispatchResult(directReply = queueFrameLocked())
 
-            "control" -> handleControlLocked(member, frame, now)
+            "control" -> {
+                if (!spendControlBudgetLocked(member, now)) {
+                    return HostDispatchResult(
+                        directReply = errorFrame("rate_limited", "Too many requests — slow down a moment."),
+                    )
+                }
+                handleControlLocked(member, frame, now)
+            }
 
             else -> HostDispatchResult()
         }
+    }
+
+    private fun spendControlBudgetLocked(member: StoredMember, now: Long): Boolean {
+        val elapsedS = (now - member.controlBudgetAtMs).coerceAtLeast(0L) / 1000.0
+        member.controlBudget = (member.controlBudget + elapsedS * IrohPartyProtocol.CONTROL_BUDGET_REFILL_PER_SEC)
+            .coerceAtMost(IrohPartyProtocol.CONTROL_BUDGET_BURST)
+        member.controlBudgetAtMs = now
+        if (member.controlBudget < 1.0) return false
+        member.controlBudget -= 1.0
+        return true
+    }
+
+    private fun spendFrameBudgetLocked(member: StoredMember, now: Long): Boolean {
+        val elapsedS = (now - member.frameBudgetAtMs).coerceAtLeast(0L) / 1000.0
+        member.frameBudget = (member.frameBudget + elapsedS * IrohPartyProtocol.FRAME_BUDGET_REFILL_PER_SEC)
+            .coerceAtMost(IrohPartyProtocol.FRAME_BUDGET_BURST)
+        member.frameBudgetAtMs = now
+        if (member.frameBudget < 1.0) return false
+        member.frameBudget -= 1.0
+        return true
     }
 
     fun heartbeatFrame(): String = synchronized(lock) { stateFrameLocked(clockMs()) }
@@ -673,5 +833,84 @@ internal class IrohPartyHostState(
             }
         }
         return best
+    }
+
+    companion object {
+        /**
+         * Builds a new authoritative host state from [snapshot] when a guest is promoted
+         * to host after an unreachable-host timeout. Preserves playback, queue, sequence
+         * counters, party settings, and surviving member identities.
+         */
+        fun migrateFromSnapshot(
+            snapshot: PartySnapshot,
+            newJoinSecret: String,
+            newHostMemberId: String,
+            newHostEndpointId: String,
+            memberDeviceIds: Map<String, String> = emptyMap(),
+            graceSecret: String? = null,
+            clockMs: () -> Long = System::currentTimeMillis,
+        ): IrohPartyHostState {
+            val now = clockMs()
+            val normalizedHostEp = newHostEndpointId.trim().takeIf { it.isNotBlank() }
+            val state = IrohPartyHostState(
+                code = snapshot.code,
+                joinSecret = newJoinSecret,
+                maxMembers = snapshot.maxMembers,
+                autoplayEnabled = snapshot.playback.autoplayEnabled,
+                clockMs = clockMs,
+            )
+            synchronized(state.lock) {
+                state.createdAtMs = snapshot.createdAtMs.takeIf { it > 0L } ?: now
+                state.maxMembers = snapshot.maxMembers.coerceIn(2, 10)
+                state.hostOnlyControl = snapshot.hostOnlyControl
+                state.seq = snapshot.playback.seq
+                state.queueSeq = maxOf(snapshot.playback.queueSeq, snapshot.queue.seq)
+                state.track = snapshot.playback.track
+                state.queue = snapshot.queue.items.toMutableList()
+                state.queueIndex = if (snapshot.queue.items.isNotEmpty()) {
+                    snapshot.queue.index.coerceIn(-1, snapshot.queue.items.lastIndex)
+                } else {
+                    snapshot.playback.queueIndex
+                }
+                state.isPlaying = snapshot.playback.isPlaying
+                state.positionMs = snapshot.playback.positionMs
+                state.anchorMs = snapshot.playback.anchorMs.takeIf { it > 0L } ?: now
+                state.updatedBy = snapshot.playback.updatedBy
+                state.startedBy = snapshot.playback.startedBy
+                state.startedByName = snapshot.playback.startedByName
+                state.autoplayEnabled = snapshot.playback.autoplayEnabled
+                state.updatedAtMs = snapshot.playback.updatedAtMs.takeIf { it > 0L } ?: now
+
+                if (!graceSecret.isNullOrBlank()) {
+                    state.graceSecret = graceSecret
+                    state.graceSecretExpiresAtMs = now + IrohPartyProtocol.HOST_GRACE_MS
+                }
+
+                snapshot.members.forEach { m ->
+                    val isNewHost = m.memberId == newHostMemberId
+                    // Drop the old unreachable host while keeping surviving peers.
+                    if (!isNewHost && m.isHost) return@forEach
+                    val token = IrohPartyProtocol.generateSecret(16)
+                    val stored = StoredMember(
+                        memberId = m.memberId,
+                        userId = m.userId,
+                        deviceId = memberDeviceIds[m.memberId] ?: m.memberId,
+                        displayName = m.displayName,
+                        avatarUrl = m.avatarUrl,
+                        token = token,
+                        isHost = isNewHost,
+                        connected = isNewHost,
+                        joinedAtMs = m.joinedAtMs,
+                        lastSeenMs = now,
+                        irohEndpointId = if (isNewHost) normalizedHostEp ?: m.irohEndpointId else m.irohEndpointId,
+                        controlBudgetAtMs = now,
+                        frameBudgetAtMs = now,
+                    )
+                    state.members[stored.memberId] = stored
+                    state.tokens[stored.token] = stored.memberId
+                }
+            }
+            return state
+        }
     }
 }

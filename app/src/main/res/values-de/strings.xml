@@ -1772,4 +1772,16 @@
     <string name="listen_together_p2p_pack_ready">P2P-Add-on bereit</string>
     <string name="listen_together_p2p_pack_ready_subtitle">Lokal installiert · %1$d MB</string>
     <string name="listen_together_p2p_pack_unsupported">Direktes P2P wird auf diesem Gerät nicht unterstützt</string>
+    <string name="listen_together_p2p_path_direct">Direkte Verbindung · %1$d ms</string>
+    <string name="listen_together_p2p_path_relay">Über Relay · %1$d ms</string>
+    <string name="listen_together_p2p_path_direct_short">Direktes P2P</string>
+    <string name="listen_together_p2p_path_relay_short">P2P über Relay</string>
+    <string name="listen_together_p2p_remove_pack">P2P-Add-on entfernen</string>
+    <string name="listen_together_p2p_remove_pack_subtitle">%1$d MB Speicher freigeben (wird bei Bedarf erneut heruntergeladen)</string>
+    <string name="listen_together_p2p_custom_relay">Eigene Relay-URL</string>
+    <string name="listen_together_p2p_custom_relay_subtitle">Optionales https://-Relay · leer lassen für automatische öffentliche Relays</string>
+    <string name="listen_together_p2p_custom_relay_hint">https://relay.example.com</string>
+    <string name="listen_together_p2p_custom_relay_invalid">Gib eine gültige https://- oder http://-Relay-URL ein</string>
+    <string name="listen_together_p2p_host_migrated">Host geändert — mit dem neuen Host verbunden</string>
+    <string name="listen_together_p2p_pack_error_detail">P2P-Engine konnte nicht geladen werden (%1$s)</string>
 </resources>

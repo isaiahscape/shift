@@ -1605,4 +1605,16 @@
     <string name="listen_together_p2p_pack_ready">P2P 추가 기능 준비됨</string>
     <string name="listen_together_p2p_pack_ready_subtitle">기기에 설치됨 · %1$d MB</string>
     <string name="listen_together_p2p_pack_unsupported">이 기기에서는 직접 P2P를 지원하지 않습니다</string>
+    <string name="listen_together_p2p_path_direct">직접 연결 · %1$d ms</string>
+    <string name="listen_together_p2p_path_relay">릴레이 경유 · %1$d ms</string>
+    <string name="listen_together_p2p_path_direct_short">직접 P2P</string>
+    <string name="listen_together_p2p_path_relay_short">릴레이 P2P</string>
+    <string name="listen_together_p2p_remove_pack">P2P 추가 기능 제거</string>
+    <string name="listen_together_p2p_remove_pack_subtitle">저장 공간 %1$d MB 확보 (필요할 때 다시 다운로드)</string>
+    <string name="listen_together_p2p_custom_relay">사용자 지정 릴레이 URL</string>
+    <string name="listen_together_p2p_custom_relay_subtitle">선택 사항 https:// 릴레이 · 비워 두면 공용 릴레이 자동 사용</string>
+    <string name="listen_together_p2p_custom_relay_hint">https://relay.example.com</string>
+    <string name="listen_together_p2p_custom_relay_invalid">올바른 https:// 또는 http:// 릴레이 URL을 입력하세요</string>
+    <string name="listen_together_p2p_host_migrated">호스트가 변경됨 — 새 호스트에 다시 연결했습니다</string>
+    <string name="listen_together_p2p_pack_error_detail">P2P 엔진을 불러올 수 없습니다 (%1$s)</string>
 </resources>

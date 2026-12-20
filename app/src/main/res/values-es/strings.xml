@@ -1744,4 +1744,16 @@
     <string name="listen_together_p2p_pack_ready">Complemento P2P listo</string>
     <string name="listen_together_p2p_pack_ready_subtitle">Instalado localmente · %1$d MB</string>
     <string name="listen_together_p2p_pack_unsupported">El P2P directo no es compatible con este dispositivo</string>
+    <string name="listen_together_p2p_path_direct">Conexión directa · %1$d ms</string>
+    <string name="listen_together_p2p_path_relay">Por retransmisor · %1$d ms</string>
+    <string name="listen_together_p2p_path_direct_short">P2P directo</string>
+    <string name="listen_together_p2p_path_relay_short">P2P retransmitido</string>
+    <string name="listen_together_p2p_remove_pack">Eliminar complemento P2P</string>
+    <string name="listen_together_p2p_remove_pack_subtitle">Libera %1$d MB de espacio (se vuelve a descargar si hace falta)</string>
+    <string name="listen_together_p2p_custom_relay">URL de retransmisor personalizada</string>
+    <string name="listen_together_p2p_custom_relay_subtitle">Retransmisor https:// opcional · déjalo vacío para usar retransmisores públicos automáticos</string>
+    <string name="listen_together_p2p_custom_relay_hint">https://relay.example.com</string>
+    <string name="listen_together_p2p_custom_relay_invalid">Introduce una URL de retransmisor https:// o http:// válida</string>
+    <string name="listen_together_p2p_host_migrated">El anfitrión cambió — reconectado al nuevo anfitrión</string>
+    <string name="listen_together_p2p_pack_error_detail">No se pudo cargar el motor P2P (%1$s)</string>
 </resources>

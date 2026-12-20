@@ -1743,4 +1743,16 @@
     <string name="listen_together_p2p_pack_ready">P2P 组件已就绪</string>
     <string name="listen_together_p2p_pack_ready_subtitle">已安装到本地 · %1$d MB</string>
     <string name="listen_together_p2p_pack_unsupported">此设备不支持点对点直连</string>
+    <string name="listen_together_p2p_path_direct">直连 · %1$d 毫秒</string>
+    <string name="listen_together_p2p_path_relay">经由中继 · %1$d 毫秒</string>
+    <string name="listen_together_p2p_path_direct_short">直连 P2P</string>
+    <string name="listen_together_p2p_path_relay_short">中继 P2P</string>
+    <string name="listen_together_p2p_remove_pack">移除 P2P 组件</string>
+    <string name="listen_together_p2p_remove_pack_subtitle">释放 %1$d MB 存储空间（需要时可重新下载）</string>
+    <string name="listen_together_p2p_custom_relay">自定义中继 URL</string>
+    <string name="listen_together_p2p_custom_relay_subtitle">可选 https:// 中继 · 留空则自动使用公共中继</string>
+    <string name="listen_together_p2p_custom_relay_hint">https://relay.example.com</string>
+    <string name="listen_together_p2p_custom_relay_invalid">请输入有效的 https:// 或 http:// 中继 URL</string>
+    <string name="listen_together_p2p_host_migrated">房主已变更 — 已重新连接到新房主</string>
+    <string name="listen_together_p2p_pack_error_detail">无法加载 P2P 引擎（%1$s）</string>
 </resources>

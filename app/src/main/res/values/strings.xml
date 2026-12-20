@@ -1619,4 +1619,16 @@
     <string name="listen_together_p2p_pack_ready">P2P add-on ready</string>
     <string name="listen_together_p2p_pack_ready_subtitle">Installed locally · %1$d MB</string>
     <string name="listen_together_p2p_pack_unsupported">Direct P2P isn’t supported on this device</string>
+    <string name="listen_together_p2p_path_direct">Direct connection · %1$d ms</string>
+    <string name="listen_together_p2p_path_relay">Via relay · %1$d ms</string>
+    <string name="listen_together_p2p_path_direct_short">Direct P2P</string>
+    <string name="listen_together_p2p_path_relay_short">Relayed P2P</string>
+    <string name="listen_together_p2p_remove_pack">Remove P2P add-on</string>
+    <string name="listen_together_p2p_remove_pack_subtitle">Free %1$d MB of storage (re-downloads if needed)</string>
+    <string name="listen_together_p2p_custom_relay">Custom relay URL</string>
+    <string name="listen_together_p2p_custom_relay_subtitle">Optional https:// relay · leave empty for automatic public relays</string>
+    <string name="listen_together_p2p_custom_relay_hint">https://relay.example.com</string>
+    <string name="listen_together_p2p_custom_relay_invalid">Enter a valid https:// or http:// relay URL</string>
+    <string name="listen_together_p2p_host_migrated">Host changed — reconnected to the new host</string>
+    <string name="listen_together_p2p_pack_error_detail">Couldn’t load P2P engine (%1$s)</string>
 </resources>

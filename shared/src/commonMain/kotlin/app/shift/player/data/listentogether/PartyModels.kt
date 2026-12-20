@@ -50,6 +50,8 @@ data class PartyMember(
     val connected: Boolean = false,
     val joinedAtMs: Long = 0,
     val lastSeenMs: Long = 0,
+    /** Optional iroh P2P endpoint ID for direct peer migration; null on Go relay servers. */
+    val irohEndpointId: String? = null,
 )
 
 /**
