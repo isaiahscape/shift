@@ -2,11 +2,16 @@ package app.shift.player.ui.expressive
 
 import android.view.accessibility.AccessibilityManager
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -87,6 +92,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.shift.player.R
 import app.shift.player.data.OfflinePlaylists
@@ -180,8 +186,9 @@ internal fun ExpressiveBars(
         .windowInsetsPadding(floatingBarInsets)
         .padding(start = BARS_GUTTER, end = BARS_GUTTER, bottom = BARS_LIFT)
     // The gap to the mini player goes and comes with the bar, as padding on it:
-    // spacing between the two would stay behind when the bar has gone. Unclipped,
-    // or the bar's shadow would be cut square while it folds.
+    // spacing between the two would stay behind when the bar has gone. Unclipped
+    // and shadowless while fading, or the fade's offscreen layer would cut the
+    // bar's shadow into a flat rectangle.
     if (sideBySide && mini.song != null) {
         Row(
             modifier = frame,
@@ -204,17 +211,18 @@ internal fun ExpressiveBars(
             ) {
                 NavigationBar(
                     tabs, selectedIndex, onTabSelected, onActiveTabTap, colors,
-                    Modifier.padding(end = BARS_GAP),
+                    shadowElevation = rememberNavShadow(reduceAnimation),
+                    modifier = Modifier.padding(end = BARS_GAP),
                 )
             }
-            ExpressiveMiniPlayer(mini.song, mini, deep, Modifier.weight(1f))
+            ExpressiveMiniPlayer(mini.song, mini, deep, Modifier.weight(1f).zIndex(1f))
         }
     } else {
         Column(
             modifier = frame,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            mini.song?.let { ExpressiveMiniPlayer(it, mini, deep, Modifier.fillMaxWidth()) }
+            mini.song?.let { ExpressiveMiniPlayer(it, mini, deep, Modifier.fillMaxWidth().zIndex(1f)) }
             AnimatedVisibility(
                 visible = tabsUp,
                 enter = if (reduceAnimation) {
@@ -232,11 +240,29 @@ internal fun ExpressiveBars(
             ) {
                 NavigationBar(
                     tabs, selectedIndex, onTabSelected, onActiveTabTap, colors,
-                    Modifier.padding(top = if (mini.song != null) BARS_GAP else 0.dp),
+                    shadowElevation = rememberNavShadow(reduceAnimation),
+                    modifier = Modifier.padding(top = if (mini.song != null) BARS_GAP else 0.dp),
                 )
             }
         }
     }
+}
+
+/**
+ * Drop shadow elevation for the navigation bar. Held at 0 while the bar is
+ * fading in or out so the fade's offscreen layer never clips the shadow into a
+ * flat rectangle, then eased back in once settled.
+ */
+@Composable
+private fun AnimatedVisibilityScope.rememberNavShadow(reduceAnimation: Boolean): Dp {
+    val settled = transition.currentState == EnterExitState.Visible &&
+        transition.targetState == EnterExitState.Visible
+    val animated by animateDpAsState(
+        targetValue = if (settled) BARS_SHADOW else 0.dp,
+        animationSpec = if (settled && !reduceAnimation) tween(160) else snap(),
+        label = "navShadow",
+    )
+    return if (settled) animated else 0.dp
 }
 
 /**
@@ -278,8 +304,12 @@ private fun rememberTouchExploration(): Boolean {
 }
 
 /** A floating slab in [color], read as it is drawn. */
-private fun Modifier.barSurface(shape: RoundedCornerShape, color: () -> Color): Modifier =
-    shadow(BARS_SHADOW, shape)
+private fun Modifier.barSurface(
+    shape: RoundedCornerShape,
+    shadowElevation: Dp = BARS_SHADOW,
+    color: () -> Color,
+): Modifier =
+    shadow(shadowElevation, shape)
         .clip(shape)
         .drawBehind { drawRect(color()) }
 
@@ -306,6 +336,7 @@ private fun NavigationBar(
     onTabSelected: (Int) -> Unit,
     onActiveTabTap: () -> Unit,
     colors: State<CoverColors>,
+    shadowElevation: Dp,
     modifier: Modifier = Modifier,
 ) {
     val haptics = rememberHaptics()
@@ -324,6 +355,7 @@ private fun NavigationBar(
             onTabSelected = { place -> inBar.getOrNull(place)?.let(onTabSelected) },
             onActiveTabTap = onActiveTabTap,
             colors = colors,
+            shadowElevation = shadowElevation,
             // Kept clear of the room the buttons beside it need, so a long name
             // gives way before they are pushed off the screen.
             modifier = Modifier.layout { measurable, constraints ->
@@ -343,6 +375,7 @@ private fun NavigationBar(
                 tab = tabs[index],
                 selected = index == selectedIndex,
                 colors = colors,
+                shadowElevation = shadowElevation,
                 onClick = {
                     if (index == selectedIndex) onActiveTabTap() else haptics.play(Haptic.Select)
                     onTabSelected(index)
@@ -361,6 +394,7 @@ private fun StandaloneTab(
     tab: BottomTab,
     selected: Boolean,
     colors: State<CoverColors>,
+    shadowElevation: Dp,
     onClick: () -> Unit,
 ) {
     val on = animateFloatAsState(
@@ -371,7 +405,7 @@ private fun StandaloneTab(
     Box(
         modifier = Modifier
             .size(NAV_HEIGHT)
-            .barSurface(NAV_SHAPE) { lerp(colors.value.barPill, colors.value.play, on.value) }
+            .barSurface(NAV_SHAPE, shadowElevation) { lerp(colors.value.barPill, colors.value.play, on.value) }
             .selectable(
                 selected = selected,
                 interactionSource = remember { MutableInteractionSource() },
@@ -409,6 +443,7 @@ private fun NavigationPill(
     onTabSelected: (Int) -> Unit,
     onActiveTabTap: () -> Unit,
     colors: State<CoverColors>,
+    shadowElevation: Dp,
     modifier: Modifier = Modifier,
 ) {
     if (tabs.isEmpty()) return
@@ -464,7 +499,7 @@ private fun NavigationPill(
             }
         },
         modifier = modifier
-            .barSurface(NAV_SHAPE) { colors.value.bar }
+            .barSurface(NAV_SHAPE, shadowElevation) { colors.value.bar }
             .padding(NAV_PADDING)
             .selectableGroup()
             .onSizeChanged { rowWidth = it.width }
