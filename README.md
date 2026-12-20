@@ -2,17 +2,29 @@
   <img src="docs/banner.svg" alt="Shift" width="880" />
   <p>
     <a href="https://github.com/isaiahscape/shift/releases"><img src="https://img.shields.io/github/v/release/isaiahscape/shift?style=flat-square&color=E11D2E" alt="Latest Release" /></a>
+    <a href="https://github.com/isaiahscape/shift/releases/tag/preview"><img src="https://img.shields.io/badge/Preview-Rolling%20APK-374151?style=flat-square" alt="Preview APK" /></a>
+    <a href="https://t.me/thescapeofficial"><img src="https://img.shields.io/badge/Telegram-Channel-26A5E4?style=flat-square&logo=telegram&logoColor=white" alt="Telegram Channel" /></a>
+    <a href="https://t.me/thescapecommunity"><img src="https://img.shields.io/badge/Telegram-Community-26A5E4?style=flat-square&logo=telegram&logoColor=white" alt="Telegram Community" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-F43F5E?style=flat-square" alt="License GPL-3.0" /></a>
     <img src="https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-1F2937?style=flat-square" alt="Android 8.0+" />
-    <a href="https://github.com/isaiahscape/shift/actions/workflows/preview-apk.yml"><img src="https://img.shields.io/badge/Preview-Develop%20APK-374151?style=flat-square" alt="Develop Preview APK" /></a>
   </p>
   <p>
-    <a href="#highlights">Highlights</a> · <a href="#download">Download</a> · <a href="#credits">Credits</a> · <a href="#license">License</a> · <a href="#build-from-source">Build</a> · <a href="#support">Support</a>
+    <a href="#features">Features</a> · <a href="#screenshots">Screenshots</a> · <a href="#download">Download</a> · <a href="#community">Community</a> · <a href="#build-from-source">Build</a> · <a href="#credits">Credits</a> · <a href="#license">License</a>
   </p>
 </div>
 
 <p align="center">
-Drop the needle, shift the mood.</p>
+  <strong>Drop the needle, shift the mood.</strong><br />
+  An open-source, bit-perfect Android music player for your own library and self-hosted servers.
+</p>
+
+## What Shift Is
+
+Shift plays **your own music**: local files on your phone or DAP, SMB and WebDAV shares, and your own **Jellyfin** and **Plex** servers.
+
+- No built-in online music catalogue and no streaming-service login (Plex sign-in is used only to discover your own servers).
+- Optional, read-only artist and album metadata and animated covers are fetched without sign-in or tokens — never used for playback, search, or downloads — and can be turned off with one switch.
+- Free and open-source under **GPL-3.0**, with no ads, no paywalls, and local backups that also restore exports from ReChord and BitChord.
 
 ## Screenshots
 
@@ -25,66 +37,7 @@ Drop the needle, shift the mood.</p>
   </tr>
 </table>
 
-<sub>Vinyl (black) and Poster skin concepts inspired by <a href="https://github.com/realidkroo/Mochy-Music">Mochy Music</a> by <a href="https://github.com/realidkroo">@realidkroo</a>. Stage layout concept inspired by <a href="https://github.com/mornyeapp/Mornye">Mornye</a> by <a href="https://github.com/zarzet">zarzet</a>.</sub>
-
-## Highlights
-
-Shift plays **your own music**: files on the device, SMB and WebDAV shares, and your own Jellyfin and Plex servers. It has no built-in online catalogue and no music-service login; Plex sign-in is used only to find your servers.
-
-Built on upstream **[BitChord](docs/UPSTREAM-SYNC-POLICY.md)** (synced lyrics, AutoMix, Listen Together, open add-ons) and on ReChord, Shift offers:
-
-- **Bit-Perfect & USB DAC Audio** — Direct USB (`libusb`) up to 32-bit/384 kHz, DAP hi-res PCM, gapless rate switching, 12-band EQ, ReplayGain, and live Fidelity Score.
-- **Now Playing Skins** — **Default**, **Vinyl** (16 finishes + tonearm), **Poster** (word-by-word lyrics + rim visualizer), and **Stage** (full-bleed cover, wavy seekbar, and inline synced lyrics).
-- **Local Hi-Res & Network Shares** — Multi-folder indexing (internal/SD/USB), SMB and WebDAV, `.cue` splitting, `.m3u8`/`.pls` playlists, tag editing, and downloads from your servers.
-- **Jellyfin & Plex** — Sign in to your own servers, browse albums, artists and playlists, play the original file (FLAC stays FLAC), keep your server's play counts up to date, and show the lyrics Jellyfin keeps.
-- **Lyrics & Replay** — Online synced lyrics, translation, auto-romanization, lyrics share cards & videos, per-song offset & Auto-Sync, and on-device listening stats.
-- **Listen Together** — Listen in sync through a party server you choose; each device plays the song from its own library or servers.
-- **Smooth Everywhere** — Adaptive phone, tablet, DAP, and car layouts with fast cold startup and shared shimmer skeletons.
-- **Free & Open** — No ads, no paywalls, and local backups that also restore those made by ReChord and BitChord.
-
-## Download
-
-Get signed APKs from [Releases](https://github.com/isaiahscape/shift/releases) or testing builds from [Develop Preview](https://github.com/isaiahscape/shift/actions/workflows/preview-apk.yml).
-
-| Build | Package | Notes |
-| --- | --- | --- |
-| **Release** (`prodRelease`) | `app.shift.player` | Signed production builds for daily listening |
-| **Preview** (`devRelease`) | `app.shift.player.preview` | Testing builds; installs side-by-side with Release |
-
-Every APK is built from this repository, where complete **Corresponding Source** is freely available under **GNU GPL-3.0**.
-
-## Build from Source
-
-Requires Android Studio, Android SDK, NDK 27, and JDK 17 ([CONTRIBUTING.md](CONTRIBUTING.md) · [STANDARDS.md](docs/STANDARDS.md)).
-
-```bash
-./gradlew :app:assembleDevDebug      # Preview debug build
-./gradlew :app:assembleProdRelease   # Signed release build (needs keystore.properties)
-```
-
-## Credits
-
-- **[BitChord](https://github.com/kushagrasinghx/BitChord)** by **[Kushagra Singh (`@kushagrasinghx`)](https://github.com/kushagrasinghx)** and [contributors](MAINTAINERS.md) *(GPL-3.0)* — **Code foundation** (core architecture, playback, lyrics, AutoMix, Listen Together, and upstream releases).
-- **[ReChord](https://github.com/dabestakoh/ReChord)** by **[@dabestakoh](https://github.com/dabestakoh)** and contributors *(GPL-3.0)* — **The version Shift is modified from** (bit-perfect audio, local library, Vinyl and Poster skins, adaptive layouts).
-- **[Mochy Music](https://github.com/realidkroo/Mochy-Music)** by **[@realidkroo](https://github.com/realidkroo)** *(GPL-3.0)* — **Original design inspiration** for the **Vinyl (black)** and **Poster** skin concepts. Shift keeps full credit intact.
-- **[Auris](https://github.com/OreoMuncher45/Auris)** by **[@OreoMuncher45](https://github.com/OreoMuncher45)** *(GPL-3.0)* — **Behavioral inspiration & adapted components** for the **Audio Fidelity UI & score**, **skeleton loading**, and **startup optimization**.
-- **[Cider](https://cider.sh)** by the Cider Collective — **UI design inspiration** for the **player bar** and **queue**. Shift uses no Cider code or assets.
-- **Third-Party Components** — Full third-party copyrights and licenses live in **[NOTICE](NOTICE)**.
-
-## License
-
-Licensed as a whole under **GNU General Public License v3.0 (GPL-3.0)** — see [LICENSE](LICENSE) and [NOTICE](NOTICE).
-
-- **Derivative Work:** Modified from [BitChord](https://github.com/kushagrasinghx/BitChord) (© BitChord / Kushagra Singh & contributors) by way of [ReChord](https://github.com/dabestakoh/ReChord) (© 2026 [@dabestakoh](https://github.com/dabestakoh) & contributors); Shift changes © 2026 [@isaiahscape](https://github.com/isaiahscape) & contributors.
-- **Copyleft:** Free to use, study, share, and modify under GPL-3.0 while preserving credits, marking changes, and sharing Corresponding Source under GPL-3.0.
-- **No Warranty:** Provided **"as is"**, without warranty of any kind.
-- **Independence:** Not affiliated with YouTube, Google, Spotify, Apple, Qobuz, or any music service. Hosts no copyrighted media; users are responsible for local laws and service terms.
-
-## Support
-
-Shift is free and open-source forever. Please consider starring or supporting the projects it comes from: **[BitChord](https://github.com/kushagrasinghx/BitChord#support)**, and ReChord through its developer:
-
-<a href="https://buymeacoffee.com/dabestakoh"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Support%20ReChord-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=000000" alt="Buy Me a Coffee" /></a>
+<sub>Vinyl (black) and Poster inspired by <a href="https://github.com/realidkroo/Mochy-Music">Mochy Music</a>; Stage inspired by <a href="https://github.com/mornyeapp/Mornye">Mornye</a>. See <a href="CREDITS.md">CREDITS.md</a> for full attributions.</sub>
 
 <details>
 <summary><strong>More screenshots</strong></summary>
@@ -107,3 +60,86 @@ Shift is free and open-source forever. Please consider starring or supporting th
 </table>
 
 </details>
+
+## Features
+
+### Audio & Direct USB DAC
+- **Bit-perfect output** — Rebuilt Direct USB engine (`usbdac` / `libusb`) up to 32-bit/384 kHz and DSD/DST, Android 14+ USB, exclusive AAudio, and DAP hi-res PCM with gapless rate switching.
+- **Dedicated USB DAC page** — UAC 2 & direct engine tuning in one place: queue profile (Low latency, Balanced, Low CPU), adaptive USB queue, cancel queued audio on seek, 32-bit container for 24-bit PCM, extended compatibility rules, and unverified clock readback.
+- **IEM safety plug** — Customizable startup volume cap when granting exclusive USB access (on by default at 30%), optional long-session fade-down timer, and a toggle to keep playing over phone videos.
+- **DSP & fidelity** — 12-band EQ, ReplayGain, live Fidelity Score, and honest bit-perfect status reporting that explains whenever anything touches the signal.
+
+### Now Playing & Expressive UI
+- **Four player layouts** — **Default**, **Vinyl** (16 finishes + tonearm), **Poster** (word-by-word lyrics + rim visualizer), and **Stage** (full-bleed edge-to-edge artwork, wavy seekbar, inline & full-screen synced lyrics, and optional diffuse background).
+- **Per-layout customization** — Independent **Audio information** toggles (codec, bit depth, sample rate, and multichannel badge), **AMOLED black background** across all four layouts, and animated album covers with separate Wi-Fi / mobile data limits.
+- **Floating bars & quick queue** — Cover-tinted floating navigation bar with standalone Search button, auto-hide while browsing, and a mini player with heart and slide-up reorderable queue sheet.
+- **Adaptive everywhere** — Phone, landscape, tablet, DAP, Android TV (`:tv`), Wear OS (`:wearos`), and car layouts.
+
+### Library, Network Shares & Self-Hosted Servers
+- **Local hi-res indexing** — Multi-folder scanning across internal storage, SD cards, and USB drives, `.cue` sheet splitting, `.m3u8`/`.pls` playlists, tag editing, and split multi-artist support.
+- **SMB & WebDAV** — Browse, stream, and download tracks straight from your own shares.
+- **Jellyfin & Plex** — Direct original-file playback (FLAC stays FLAC), play count syncing, server playlists, and Jellyfin lyrics.
+- **Artist & album info** — Biographies, photos, top songs, similar artists, album notes, release dates, labels, and missing-track lists — toggleable off in Settings.
+
+### Lyrics & Replay
+- **Word-by-word & synced lyrics** — Prefers online word-by-word lyrics with embedded lyrics as offline fallback, plus an in-menu provider picker.
+- **Customization & tools** — Size, weight, alignment, glow, shadow, line count, album-color tinting, translation, auto-romanization, per-song & global offset, Auto-Sync, and lyrics share cards/videos.
+- **On-device Replay** — Full-screen listening stats and stories stored locally on your device.
+
+### Listen Together & On-Demand Add-Ons
+- **Listen Together *(Experimental)*** — Stay in sync through a party server you choose **or** opt-in **peer-to-peer (iroh)** rooms using invite links and optional direct host audio streaming (including local, Jellyfin, and Plex tracks).
+- **Lean base APK** — Heavy optional engines (**Automix** and **iroh** P2P networking) download on demand as add-on packs inside both Release and Preview builds.
+
+## Download
+
+Get signed APKs from [Releases](https://github.com/isaiahscape/shift/releases) or test the latest rolling build from [Preview](https://github.com/isaiahscape/shift/releases/tag/preview) (built via [Preview APK workflow](https://github.com/isaiahscape/shift/actions/workflows/preview-apk.yml)).
+
+| Build | Package | Notes |
+| --- | --- | --- |
+| **Release** (`prodRelease`) | `app.shift.player` | Signed production builds for daily listening |
+| **Preview** (`devRelease`) | `app.shift.player.preview` | Rolling pre-release builds; installs side-by-side with Release |
+
+Every APK is built directly from this repository, where complete **Corresponding Source** is freely available under **GNU GPL-3.0**.
+
+## Community
+
+- **Channel:** [@thescapeofficial](https://t.me/thescapeofficial) — release announcements and updates
+- **Community chat:** [@thescapecommunity](https://t.me/thescapecommunity) — feedback, help, and discussion
+- **Network:** Scape Collective, LLC. ([@thescapenetwork](https://t.me/thescapenetwork))
+
+## Build from Source
+
+Requires Android Studio, Android SDK, NDK `27.0.12077973`, and JDK 17 ([CONTRIBUTING.md](CONTRIBUTING.md) · [STANDARDS.md](docs/STANDARDS.md)).
+
+```bash
+./gradlew :app:assembleDevDebug      # Preview debug build
+./gradlew :app:assembleProdRelease   # Signed release build (requires keystore.properties)
+```
+
+Module overview: `:app` (phone/tablet/DAP/car), `:shared` (KMP domain & networking), `:sharedUi` (Compose Multiplatform UI), `:tv` ([Android TV](tv/README.md)), `:wearos` ([Wear OS](wearos/README.md)), and `backend/` ([party server](backend/README.md)).
+
+## Credits
+
+Shift is developed independently. See **[CREDITS.md](CREDITS.md)** for attributions and **[NOTICE](NOTICE)** for third-party copyrights and licenses.
+
+## License
+
+Licensed as a whole under **GNU General Public License v3.0 (GPL-3.0)** — see [LICENSE](LICENSE), [NOTICE](NOTICE), and [AGPL-3.0](docs/licenses/AGPL-3.0.txt) (combined under GPLv3 Section 13).
+
+- **Derivative Work:** Modified from [BitChord](https://github.com/kushagrasinghx/BitChord) (© BitChord / Kushagra Singh & contributors) by way of [ReChord](https://github.com/dabestakoh/ReChord) (© 2026 [@dabestakoh](https://github.com/dabestakoh) & contributors); Shift changes © 2026 [@isaiahscape](https://github.com/isaiahscape) & contributors.
+- **Copyleft:** Free to use, study, share, and modify under GPL-3.0 while preserving credits, marking changes, and sharing Corresponding Source under GPL-3.0.
+- **No Warranty:** Provided **"as is"**, without warranty of any kind.
+- **Independence:** Not affiliated with YouTube, Google, Spotify, Apple, Qobuz, or any music service. Hosts no copyrighted media; users are responsible for local laws and service terms.
+
+## Support
+
+Shift is free and open-source forever. If you'd like to support development, you can buy me a coffee on Ko-fi:
+
+<a href="https://ko-fi.com/isaiahscape"><img src="https://img.shields.io/badge/Ko--fi-Support%20Shift-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white" alt="Support Shift on Ko-fi" /></a>
+
+---
+
+<p align="center">
+  <strong>삶</strong><br />
+  Scape Collective, LLC. · <a href="https://t.me/thescapenetwork">@thescapenetwork</a>
+</p>
