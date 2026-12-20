@@ -493,6 +493,7 @@ object AppSettings {
     val usbHearingFadeEnabled = MutableStateFlow(false)
     val usbHearingFadeMinutes = MutableStateFlow(30)
     val usbHearingFadeFloor = MutableStateFlow(0.20f)
+    val usbIgnoreAudioFocus = MutableStateFlow(false)
     val usbCancelInFlightOnFlush = MutableStateFlow(true)
     val usbPadded24Bit = MutableStateFlow(false)
     val usbExtendedQuirks = MutableStateFlow(false)
@@ -1249,6 +1250,7 @@ object AppSettings {
         usbHearingFadeEnabled.value = prefs.getBoolean(KEY_USB_HEARING_FADE_ENABLED, false)
         usbHearingFadeMinutes.value = prefs.getInt(KEY_USB_HEARING_FADE_MINUTES, 30).coerceIn(15, 60)
         usbHearingFadeFloor.value = prefs.getFloat(KEY_USB_HEARING_FADE_FLOOR, 0.20f).coerceIn(0.10f, 0.50f)
+        usbIgnoreAudioFocus.value = prefs.getBoolean(KEY_USB_IGNORE_AUDIO_FOCUS, false)
         usbCancelInFlightOnFlush.value = prefs.getBoolean(KEY_USB_CANCEL_ON_FLUSH, true)
         usbPadded24Bit.value = prefs.getBoolean(KEY_USB_PADDED_24_BIT, false)
         usbExtendedQuirks.value = prefs.getBoolean(KEY_USB_EXTENDED_QUIRKS, false)
@@ -2487,6 +2489,11 @@ object AppSettings {
         if (this::prefs.isInitialized) prefs.edit().putFloat(KEY_USB_HEARING_FADE_FLOOR, clamped).apply()
     }
 
+    fun setUsbIgnoreAudioFocus(value: Boolean) {
+        usbIgnoreAudioFocus.value = value
+        if (this::prefs.isInitialized) prefs.edit().putBoolean(KEY_USB_IGNORE_AUDIO_FOCUS, value).apply()
+    }
+
     fun setUsbCancelInFlightOnFlush(value: Boolean) {
         usbCancelInFlightOnFlush.value = value
         prefs.edit().putBoolean(KEY_USB_CANCEL_ON_FLUSH, value).apply()
@@ -3395,6 +3402,7 @@ object AppSettings {
     private const val KEY_USB_HEARING_FADE_ENABLED = "usb_hearing_fade_enabled"
     private const val KEY_USB_HEARING_FADE_MINUTES = "usb_hearing_fade_minutes"
     private const val KEY_USB_HEARING_FADE_FLOOR = "usb_hearing_fade_floor"
+    private const val KEY_USB_IGNORE_AUDIO_FOCUS = "usb_ignore_audio_focus"
     private const val KEY_USB_CANCEL_ON_FLUSH = "usb_cancel_in_flight_on_flush"
     private const val KEY_USB_PADDED_24_BIT = "usb_padded_24_bit"
     private const val KEY_USB_EXTENDED_QUIRKS = "usb_extended_quirks"

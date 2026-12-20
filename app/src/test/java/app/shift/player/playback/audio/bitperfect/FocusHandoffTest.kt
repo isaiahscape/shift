@@ -40,4 +40,21 @@ class FocusHandoffTest {
         focus.onPlayWhenReady(false, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
         assertFalse(focus.taken)
     }
+
+    @Test
+    fun clearTakenResetsBothLastingAndTransientLosses() {
+        focus.onSuppression(Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS)
+        focus.onPlayWhenReady(false, Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS)
+        assertTrue(focus.taken)
+        focus.clearTaken()
+        assertFalse(focus.taken)
+    }
+
+    @Test
+    fun shouldHandleAudioFocusDisablesOnlyForDirectUsbWhenEnabled() {
+        assertFalse(FocusHandoff.shouldHandleAudioFocus(ownsSession = false, ignoreFocusOnUsb = false, directUsbActive = false))
+        assertTrue(FocusHandoff.shouldHandleAudioFocus(ownsSession = true, ignoreFocusOnUsb = false, directUsbActive = true))
+        assertTrue(FocusHandoff.shouldHandleAudioFocus(ownsSession = true, ignoreFocusOnUsb = true, directUsbActive = false))
+        assertFalse(FocusHandoff.shouldHandleAudioFocus(ownsSession = true, ignoreFocusOnUsb = true, directUsbActive = true))
+    }
 }

@@ -4279,6 +4279,7 @@ private fun UsbDacSettingsSection(
     val hearingFadeEnabled by AppSettings.usbHearingFadeEnabled.collectAsStateWithLifecycle()
     val hearingFadeMinutes by AppSettings.usbHearingFadeMinutes.collectAsStateWithLifecycle()
     val hearingFadeFloor by AppSettings.usbHearingFadeFloor.collectAsStateWithLifecycle()
+    val ignoreAudioFocus by AppSettings.usbIgnoreAudioFocus.collectAsStateWithLifecycle()
 
     SearchableSettingsGroup(
         search,
@@ -4527,6 +4528,21 @@ private fun UsbDacSettingsSection(
                     steps = 7,
                 )
             }
+        }
+        val ignoreFocusTitle = stringResource(R.string.usb_ignore_audio_focus)
+        row(ignoreFocusTitle, "usb", "dac", "video", "focus", "audio focus", "pause", "speaker", "ignore") {
+            SettingsRow(
+                icon = SfIcons.VolumeOff,
+                title = ignoreFocusTitle,
+                subtitle = stringResource(R.string.usb_ignore_audio_focus_subtitle),
+                trailing = {
+                    ExpressiveSwitch(
+                        checked = ignoreAudioFocus,
+                        onCheckedChange = AppSettings::setUsbIgnoreAudioFocus,
+                    )
+                },
+                onClick = { AppSettings.setUsbIgnoreAudioFocus(!ignoreAudioFocus) },
+            )
         }
     }
 

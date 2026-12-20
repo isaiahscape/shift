@@ -288,6 +288,9 @@ internal class OutputTriggers(
                 }
             }
         }
+        scope.launch {
+            AppSettings.usbIgnoreAudioFocus.drop(1).collect { listener.reroute() }
+        }
     }
 
     /** Stops following devices. The collectors end with their scope. */

@@ -75,7 +75,7 @@ internal class PlayerFactory(host: PlayerFactoryHost) : PlayerFactoryHost by hos
             .setRenderersFactory(silenceSkippingRenderers(stages.spatial, stages.equalizer, stages.filter, stages.loudness, playerToken))
             .setMediaSourceFactory(requireNotNull(mediaSourceFactory))
             .setLoadControl(loadControl)
-            .setAudioAttributes(AUDIO_ATTRIBUTES, /* handleAudioFocus = */ ownsSession)
+            .setAudioAttributes(AUDIO_ATTRIBUTES, /* handleAudioFocus = */ BitPerfectOutput.handlesAudioFocus(ownsSession))
             // Direct USB and AAudio exclusive feed the DAC from this process.
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .setMaxSeekToPreviousPositionMs(BACK_RESTARTS_AFTER_MS)

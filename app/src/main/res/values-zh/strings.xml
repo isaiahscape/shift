@@ -1787,4 +1787,6 @@
     <string name="usb_hearing_fade_trigger">Start lowering after</string>
     <string name="usb_hearing_fade_floor">Target volume floor</string>
     <string name="usb_hearing_fade_minutes_value">%dm</string>
+    <string name="usb_ignore_audio_focus">Keep playing over phone videos</string>
+    <string name="usb_ignore_audio_focus_subtitle">Ignore audio focus loss while using Direct USB so videos on the phone speaker do not pause your music (calls will not auto-pause either)</string>
 </resources>

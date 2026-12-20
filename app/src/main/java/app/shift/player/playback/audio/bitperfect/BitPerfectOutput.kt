@@ -218,6 +218,19 @@ internal object BitPerfectOutput {
     /** Fed by the session player; read by the sinks. */
     val focus = FocusHandoff()
 
+    /** Whether ExoPlayer should request and yield Android audio focus right now. */
+    fun handlesAudioFocus(ownsSession: Boolean): Boolean {
+        val directActive = hasActiveDirectUsb ||
+            (AppSettings.effectiveBitPerfectMode() == BitPerfectMode.USB_DIRECT && targetsDirectUsb)
+        val handle = FocusHandoff.shouldHandleAudioFocus(
+            ownsSession = ownsSession,
+            ignoreFocusOnUsb = AppSettings.usbIgnoreAudioFocus.value,
+            directUsbActive = directActive,
+        )
+        if (!handle && ownsSession) focus.clearTaken()
+        return handle
+    }
+
     private var watching = false
 
     /** Starts following the attached devices; [refreshReady] covers the mode and USB. */
