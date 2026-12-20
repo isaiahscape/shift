@@ -162,9 +162,9 @@ internal class P2pAudioStreamer(
                 val hintMime = resolved.format.codec?.lowercase()?.let { codec ->
                     P2pAudioProtocol.guessMimeType("track.$codec", fallback = "")
                 }?.takeIf { it.isNotBlank() }
-                openHttp(resolved.url, resolved.headers, offset, hintMime)
+                openHttp(resolved.url, resolved.headers, offset, hintMime, useWebDavClient = false)
             }
-            "http", "https" -> openHttp(rawUri, emptyMap(), offset, null)
+            "http", "https" -> openHttp(rawUri, emptyMap(), offset, null, useWebDavClient = true)
             else -> null
         }
     }
@@ -223,11 +223,13 @@ internal class P2pAudioStreamer(
         headers: Map<String, String>,
         offset: Long,
         hintMime: String?,
+        useWebDavClient: Boolean,
     ): OpenedAudio? = runCatching {
         val builder = Request.Builder().url(url)
         headers.forEach { (k, v) -> builder.header(k, v) }
         if (offset > 0L) builder.header("Range", "bytes=$offset-")
-        val response = Http.transportClient.newCall(builder.build()).execute()
+        val client = if (useWebDavClient) Http.client else Http.transportClient
+        val response = client.newCall(builder.build()).execute()
         if (!response.isSuccessful) {
             response.close()
             return null

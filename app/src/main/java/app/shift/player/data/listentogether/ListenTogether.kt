@@ -289,7 +289,10 @@ object ListenTogether {
     /** Host permission toggle for streaming audio bytes over `shift-audio/1` (on by default). */
     val shareAudioEnabled: StateFlow<Boolean> = _shareAudioEnabled.asStateFlow()
 
-    @Volatile private var hostTrackUriMap: Pair<String, String>? = null
+    private val hostTrackUriLock = Any()
+    private val hostTrackUris = object : LinkedHashMap<String, String>(8, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?): Boolean = size > 8
+    }
 
     fun setStreamMode(mode: P2pStreamMode) {
         _streamMode.value = mode
@@ -328,7 +331,9 @@ object ListenTogether {
     fun updateHostTrackUri(videoId: String, uri: String?) {
         if (videoId.isBlank() || uri.isNullOrBlank()) return
         if (uri.startsWith("http://127.0.0.1:", ignoreCase = true)) return
-        hostTrackUriMap = videoId to uri
+        synchronized(hostTrackUriLock) {
+            hostTrackUris[videoId] = uri
+        }
     }
 
     /** Whether a P2P guest should stream [videoId] from the host instead of locally. */
@@ -394,8 +399,7 @@ object ListenTogether {
                 onInviteLinkChanged = { _p2pInviteLink.value = it },
                 isAudioSharingEnabled = { _shareAudioEnabled.value },
                 resolveHostTrackUri = { requestedId ->
-                    val current = hostTrackUriMap
-                    if (current != null && current.first == requestedId) current.second else null
+                    synchronized(hostTrackUriLock) { hostTrackUris[requestedId] }
                 },
                 getStreamQuality = { _streamQuality.value },
             ).also { created ->
@@ -1379,7 +1383,7 @@ object ListenTogether {
             _p2pInviteLink.value = null
             _p2pPathKind.value = P2pPathKind.UNKNOWN
             _p2pRttMs.value = 0L
-            hostTrackUriMap = null
+            synchronized(hostTrackUriLock) { hostTrackUris.clear() }
             clock.reset()
             token = null
             activePartyServerBase = null

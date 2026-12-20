@@ -1615,6 +1615,15 @@
     <string name="listen_together_p2p_custom_relay_subtitle">선택 사항 https:// 릴레이 · 비워 두면 공용 릴레이 자동 사용</string>
     <string name="listen_together_p2p_custom_relay_hint">https://relay.example.com</string>
     <string name="listen_together_p2p_custom_relay_invalid">올바른 https:// 또는 http:// 릴레이 URL을 입력하세요</string>
+    <string name="listen_together_p2p_relay">릴레이 서버</string>
+    <string name="listen_together_p2p_relay_subtitle">자동 공용 릴레이, 지역 또는 사용자 지정 URL 선택</string>
+    <string name="listen_together_p2p_relay_auto">자동 (가장 가까움)</string>
+    <string name="listen_together_p2p_relay_auto_subtitle">가장 가까운 공용 릴레이를 자동으로 선택합니다</string>
+    <string name="listen_together_p2p_relay_use1">미국 동부</string>
+    <string name="listen_together_p2p_relay_usw1">미국 서부</string>
+    <string name="listen_together_p2p_relay_euw1">유럽 서부</string>
+    <string name="listen_together_p2p_relay_euc1">유럽 중부</string>
+    <string name="listen_together_p2p_relay_aps1">아시아 태평양 남부</string>
     <string name="listen_together_p2p_host_migrated">호스트가 변경됨 — 새 호스트에 다시 연결했습니다</string>
     <string name="listen_together_p2p_pack_error_detail">P2P 엔진을 불러올 수 없습니다 (%1$s)</string>
     <string name="listen_together_stream_section">Stream</string>

@@ -178,7 +178,7 @@ internal class IrohPartyTransport(
                 "no_secure_storage",
                 "This phone’s secure storage isn’t available, so it can’t join a P2P party.",
             )
-        val ep = bindEndpoint(secretKeyBytes, customRelayUrl)
+        val ep = bindEndpoint(secretKeyBytes, customRelayUrl, invite.relayUrl)
         endpoint = ep
         guestToken = null
         onConnectionState(ListenTogether.Connection.CONNECTING, null)
@@ -187,7 +187,8 @@ internal class IrohPartyTransport(
             stop()
             throw ListenTogether.PartyException("bad_invite", "Invalid P2P host address.")
         }
-        val relayHint = customRelayUrl?.trim()?.takeIf { it.isNotBlank() } ?: invite.relayUrl
+        val relayHint = invite.relayUrl?.trim()?.takeIf { it.isNotBlank() }
+            ?: customRelayUrl?.trim()?.takeIf { it.isNotBlank() }
         val remoteAddr = EndpointAddr(remoteId, relayHint, emptyList())
         currentRemoteAddr = remoteAddr
         val firstJoin = connectAndJoinGuest(ep, remoteAddr, secret, request, rejoinToken = null)
@@ -297,19 +298,22 @@ internal class IrohPartyTransport(
         }
     }
 
-    private fun buildRelayMode(customRelayUrl: String?): RelayMode? {
+    private fun buildRelayMode(customRelayUrl: String?, fallbackRelayUrl: String? = null): RelayMode? {
         val trimmed = customRelayUrl?.trim()?.takeIf { it.isNotBlank() } ?: return null
-        if (!trimmed.startsWith("http://", ignoreCase = true) &&
-            !trimmed.startsWith("https://", ignoreCase = true)
-        ) {
+        val urls = IrohPublicRelays.relayUrlsFor(trimmed, fallbackRelayUrl)
+        if (urls.isEmpty()) {
             throw ListenTogether.PartyException("bad_relay", "Custom relay URL must start with http:// or https://.")
         }
-        return runCatching { RelayMode.customFromUrls(listOf(trimmed)) }.getOrElse {
+        return runCatching { RelayMode.customFromUrls(urls) }.getOrElse {
             throw ListenTogether.PartyException("bad_relay", "Invalid custom relay URL.")
         }
     }
 
-    private suspend fun bindEndpoint(secretKeyBytes: ByteArray, customRelayUrl: String? = null): Endpoint {
+    private suspend fun bindEndpoint(
+        secretKeyBytes: ByteArray,
+        customRelayUrl: String? = null,
+        fallbackRelayUrl: String? = null,
+    ): Endpoint {
         val options = EndpointOptions(
             preset = presetN0(),
             secretKey = secretKeyBytes,
@@ -317,7 +321,7 @@ internal class IrohPartyTransport(
                 IrohPartyProtocol.ALPN.toByteArray(Charsets.UTF_8),
                 P2pAudioProtocol.ALPN.toByteArray(Charsets.UTF_8),
             ),
-            relayMode = buildRelayMode(customRelayUrl),
+            relayMode = buildRelayMode(customRelayUrl, fallbackRelayUrl),
         )
         return Endpoint.bind(options)
     }

@@ -14,6 +14,8 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,6 +51,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.RadioButton
 import app.shift.player.ui.expressive.ExpressiveSwitch
 import app.shift.player.ui.components.PillTextField
 import androidx.compose.material3.Text
@@ -72,14 +75,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -90,6 +96,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import app.shift.player.R
 import app.shift.player.data.listentogether.IrohPack
+import app.shift.player.data.listentogether.IrohPublicRelays
 import app.shift.player.data.listentogether.JamInviteLink
 import app.shift.player.data.listentogether.ListenTogether
 import app.shift.player.data.listentogether.P2pPathKind
@@ -305,45 +312,116 @@ fun ListenTogetherScreen(
     }
 
     if (showRelayDialog) {
-        var relayDraft by remember(customRelayUrl) { mutableStateOf(customRelayUrl) }
+        val currentPreset = remember(customRelayUrl) { IrohPublicRelays.presetFor(customRelayUrl) }
+        val initialSelection = remember(customRelayUrl) {
+            when {
+                customRelayUrl.isBlank() -> "auto"
+                currentPreset != null -> currentPreset.id
+                else -> "custom"
+            }
+        }
+        var selectedOption by remember(customRelayUrl) { mutableStateOf(initialSelection) }
+        var relayDraft by remember(customRelayUrl) {
+            mutableStateOf(if (currentPreset == null) customRelayUrl else "")
+        }
         var relayError by remember { mutableStateOf<String?>(null) }
+        val scrollState = rememberScrollState()
+        val maxContentHeight = (LocalConfiguration.current.screenHeightDp * 0.44f).dp.coerceIn(140.dp, 360.dp)
+        LaunchedEffect(selectedOption) {
+            if (selectedOption == "custom") {
+                scrollState.animateScrollTo(scrollState.maxValue)
+            }
+        }
         AlertDialog(
             onDismissRequest = { showRelayDialog = false },
             title = {
                 Text(
-                    stringResource(R.string.listen_together_p2p_custom_relay),
+                    stringResource(R.string.listen_together_p2p_relay),
                     style = MaterialTheme.typography.titleLarge,
                 )
             },
             text = {
-                Column {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = maxContentHeight)
+                        .verticalScroll(scrollState)
+                        .selectableGroup(),
+                ) {
                     Text(
-                        stringResource(R.string.listen_together_p2p_custom_relay_subtitle),
+                        stringResource(R.string.listen_together_p2p_relay_subtitle),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Spacer(Modifier.height(12.dp))
-                    PillTextField(
-                        value = relayDraft,
-                        onValueChange = {
-                            relayDraft = it
+                    Spacer(Modifier.height(8.dp))
+                    RelayOptionRow(
+                        label = stringResource(R.string.listen_together_p2p_relay_auto),
+                        subtitle = stringResource(R.string.listen_together_p2p_relay_auto_subtitle),
+                        selected = selectedOption == "auto",
+                        onClick = {
+                            selectedOption = "auto"
                             relayError = null
                         },
-                        placeholder = stringResource(R.string.listen_together_p2p_custom_relay_hint),
-                        modifier = Modifier.fillMaxWidth(),
-                        container = MaterialTheme.colorScheme.surfaceVariant,
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     )
-                    relayError?.let { err ->
+                    IrohPublicRelays.presets.forEach { preset ->
+                        RelayOptionRow(
+                            label = stringResource(relayPresetLabelRes(preset.id)),
+                            subtitle = preset.host,
+                            selected = selectedOption == preset.id,
+                            onClick = {
+                                selectedOption = preset.id
+                                relayError = null
+                            },
+                        )
+                    }
+                    RelayOptionRow(
+                        label = stringResource(R.string.listen_together_p2p_custom_relay),
+                        subtitle = stringResource(R.string.listen_together_p2p_custom_relay_hint),
+                        selected = selectedOption == "custom",
+                        onClick = {
+                            selectedOption = "custom"
+                            relayError = null
+                        },
+                    )
+                    if (selectedOption == "custom") {
                         Spacer(Modifier.height(8.dp))
-                        Text(err, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                        PillTextField(
+                            value = relayDraft,
+                            onValueChange = {
+                                relayDraft = it
+                                relayError = null
+                            },
+                            placeholder = stringResource(R.string.listen_together_p2p_custom_relay_hint),
+                            modifier = Modifier.fillMaxWidth(),
+                            container = MaterialTheme.colorScheme.surfaceVariant,
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Uri,
+                                autoCorrectEnabled = false,
+                                imeAction = ImeAction.Done,
+                            ),
+                        )
+                        relayError?.let { err ->
+                            Spacer(Modifier.height(8.dp))
+                            Text(err, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                        }
                     }
                 }
             },
             confirmButton = {
                 TextButton(
                     onClick = {
-                        if (ListenTogether.setCustomRelayUrl(relayDraft)) {
+                        val valueToSave = when (selectedOption) {
+                            "auto" -> ""
+                            "custom" -> {
+                                if (relayDraft.isBlank()) {
+                                    relayError = context.getString(R.string.listen_together_p2p_custom_relay_invalid)
+                                    return@TextButton
+                                }
+                                relayDraft
+                            }
+                            else -> IrohPublicRelays.presets.firstOrNull { it.id == selectedOption }?.url.orEmpty()
+                        }
+                        if (ListenTogether.setCustomRelayUrl(valueToSave)) {
                             showRelayDialog = false
                         } else {
                             relayError = context.getString(R.string.listen_together_p2p_custom_relay_invalid)
@@ -359,6 +437,7 @@ fun ListenTogetherScreen(
                 }
             },
             containerColor = MaterialTheme.colorScheme.surface,
+            tonalElevation = 0.dp,
         )
     }
 
@@ -756,11 +835,14 @@ fun ListenTogetherScreen(
                     canRemove = !state.inParty && !busy,
                 )
                 CardGap()
+                val relayPreset = IrohPublicRelays.presetFor(customRelayUrl)
                 SettingsRow(
                     icon = SfIcons.Dns,
-                    title = stringResource(R.string.listen_together_p2p_custom_relay),
-                    subtitle = customRelayUrl.ifBlank {
-                        stringResource(R.string.listen_together_p2p_custom_relay_subtitle)
+                    title = stringResource(R.string.listen_together_p2p_relay),
+                    subtitle = when {
+                        customRelayUrl.isBlank() -> stringResource(R.string.listen_together_p2p_relay_auto)
+                        relayPreset != null -> "${stringResource(relayPresetLabelRes(relayPreset.id))} · ${relayPreset.host}"
+                        else -> customRelayUrl
                     },
                     enabled = !state.inParty && !busy,
                     onClick = { showRelayDialog = true },
@@ -1461,6 +1543,55 @@ private fun IrohPackStatusRow(
                 title = stringResource(R.string.listen_together_p2p_pack_unsupported),
                 subtitle = lastError?.let { stringResource(R.string.listen_together_p2p_pack_error_detail, it) },
                 enabled = false,
+            )
+        }
+    }
+}
+
+private fun relayPresetLabelRes(id: String): Int = when (id) {
+    "use1" -> R.string.listen_together_p2p_relay_use1
+    "usw1" -> R.string.listen_together_p2p_relay_usw1
+    "euw1" -> R.string.listen_together_p2p_relay_euw1
+    "euc1" -> R.string.listen_together_p2p_relay_euc1
+    "aps1" -> R.string.listen_together_p2p_relay_aps1
+    else -> R.string.listen_together_p2p_relay_auto
+}
+
+@Composable
+private fun RelayOptionRow(
+    label: String,
+    subtitle: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .selectable(
+                selected = selected,
+                onClick = onClick,
+                role = Role.RadioButton,
+            )
+            .padding(vertical = 6.dp, horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = selected, onClick = null)
+        Spacer(Modifier.width(8.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }

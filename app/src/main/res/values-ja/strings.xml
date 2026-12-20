@@ -1754,6 +1754,15 @@
     <string name="listen_together_p2p_custom_relay_subtitle">任意の https:// リレー · 空欄にすると公開リレーを自動使用します</string>
     <string name="listen_together_p2p_custom_relay_hint">https://relay.example.com</string>
     <string name="listen_together_p2p_custom_relay_invalid">有効な https:// または http:// のリレー URL を入力してください</string>
+    <string name="listen_together_p2p_relay">リレーサーバー</string>
+    <string name="listen_together_p2p_relay_subtitle">自動の公開リレー、リージョン、またはカスタム URL を選択</string>
+    <string name="listen_together_p2p_relay_auto">自動（最寄り）</string>
+    <string name="listen_together_p2p_relay_auto_subtitle">最も近い公開リレーを自動で選択します</string>
+    <string name="listen_together_p2p_relay_use1">米国東部</string>
+    <string name="listen_together_p2p_relay_usw1">米国西部</string>
+    <string name="listen_together_p2p_relay_euw1">欧州西部</string>
+    <string name="listen_together_p2p_relay_euc1">欧州中部</string>
+    <string name="listen_together_p2p_relay_aps1">アジア太平洋南部</string>
     <string name="listen_together_p2p_host_migrated">ホストが変更されました — 新しいホストに再接続しました</string>
     <string name="listen_together_p2p_pack_error_detail">P2P エンジンを読み込めませんでした（%1$s）</string>
     <string name="listen_together_stream_section">Stream</string>

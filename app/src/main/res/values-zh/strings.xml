@@ -1753,6 +1753,15 @@
     <string name="listen_together_p2p_custom_relay_subtitle">可选 https:// 中继 · 留空则自动使用公共中继</string>
     <string name="listen_together_p2p_custom_relay_hint">https://relay.example.com</string>
     <string name="listen_together_p2p_custom_relay_invalid">请输入有效的 https:// 或 http:// 中继 URL</string>
+    <string name="listen_together_p2p_relay">中继服务器</string>
+    <string name="listen_together_p2p_relay_subtitle">选择自动公共中继、指定区域或自定义 URL</string>
+    <string name="listen_together_p2p_relay_auto">自动（最近）</string>
+    <string name="listen_together_p2p_relay_auto_subtitle">自动选择最近的公共中继服务器</string>
+    <string name="listen_together_p2p_relay_use1">美国东部</string>
+    <string name="listen_together_p2p_relay_usw1">美国西部</string>
+    <string name="listen_together_p2p_relay_euw1">欧洲西部</string>
+    <string name="listen_together_p2p_relay_euc1">欧洲中部</string>
+    <string name="listen_together_p2p_relay_aps1">亚太南部</string>
     <string name="listen_together_p2p_host_migrated">房主已变更 — 已重新连接到新房主</string>
     <string name="listen_together_p2p_pack_error_detail">无法加载 P2P 引擎（%1$s）</string>
     <string name="listen_together_stream_section">Stream</string>

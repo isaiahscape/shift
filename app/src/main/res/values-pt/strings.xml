@@ -1784,6 +1784,15 @@
     <string name="listen_together_p2p_custom_relay_subtitle">Relay https:// opcional · deixe vazio para relays públicos automáticos</string>
     <string name="listen_together_p2p_custom_relay_hint">https://relay.example.com</string>
     <string name="listen_together_p2p_custom_relay_invalid">Digite uma URL de relay https:// ou http:// válida</string>
+    <string name="listen_together_p2p_relay">Servidor relay</string>
+    <string name="listen_together_p2p_relay_subtitle">Escolha um relay público automático, uma região ou um URL personalizado</string>
+    <string name="listen_together_p2p_relay_auto">Automático (mais próximo)</string>
+    <string name="listen_together_p2p_relay_auto_subtitle">Escolhe automaticamente o relay público mais próximo</string>
+    <string name="listen_together_p2p_relay_use1">EUA Leste</string>
+    <string name="listen_together_p2p_relay_usw1">EUA Oeste</string>
+    <string name="listen_together_p2p_relay_euw1">Europa Oeste</string>
+    <string name="listen_together_p2p_relay_euc1">Europa Central</string>
+    <string name="listen_together_p2p_relay_aps1">Ásia-Pacífico Sul</string>
     <string name="listen_together_p2p_host_migrated">O host mudou — reconectado ao novo host</string>
     <string name="listen_together_p2p_pack_error_detail">Não foi possível carregar o mecanismo P2P (%1$s)</string>
     <string name="listen_together_stream_section">Stream</string>

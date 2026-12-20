@@ -1753,6 +1753,15 @@
     <string name="listen_together_p2p_custom_relay_subtitle">Relay https:// opsional · biarkan kosong untuk relay publik otomatis</string>
     <string name="listen_together_p2p_custom_relay_hint">https://relay.example.com</string>
     <string name="listen_together_p2p_custom_relay_invalid">Masukkan URL relay https:// atau http:// yang valid</string>
+    <string name="listen_together_p2p_relay">Server relay</string>
+    <string name="listen_together_p2p_relay_subtitle">Pilih relay publik otomatis, wilayah, atau URL kustom</string>
+    <string name="listen_together_p2p_relay_auto">Otomatis (terdekat)</string>
+    <string name="listen_together_p2p_relay_auto_subtitle">Memilih relay publik terdekat secara otomatis</string>
+    <string name="listen_together_p2p_relay_use1">AS Timur</string>
+    <string name="listen_together_p2p_relay_usw1">AS Barat</string>
+    <string name="listen_together_p2p_relay_euw1">Eropa Barat</string>
+    <string name="listen_together_p2p_relay_euc1">Eropa Tengah</string>
+    <string name="listen_together_p2p_relay_aps1">Asia-Pasifik Selatan</string>
     <string name="listen_together_p2p_host_migrated">Host berubah — tersambung kembali ke host baru</string>
     <string name="listen_together_p2p_pack_error_detail">Tidak dapat memuat mesin P2P (%1$s)</string>
     <string name="listen_together_stream_section">Stream</string>

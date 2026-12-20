@@ -1833,6 +1833,15 @@
     <string name="listen_together_p2p_custom_relay_subtitle">Opcjonalny przekaźnik https:// · zostaw puste dla automatycznych przekaźników publicznych</string>
     <string name="listen_together_p2p_custom_relay_hint">https://relay.example.com</string>
     <string name="listen_together_p2p_custom_relay_invalid">Wpisz prawidłowy adres URL przekaźnika https:// lub http://</string>
+    <string name="listen_together_p2p_relay">Serwer relay</string>
+    <string name="listen_together_p2p_relay_subtitle">Wybierz automatyczny publiczny relay, region lub własny adres URL</string>
+    <string name="listen_together_p2p_relay_auto">Automatyczny (najbliższy)</string>
+    <string name="listen_together_p2p_relay_auto_subtitle">Automatycznie wybiera najbliższy publiczny relay</string>
+    <string name="listen_together_p2p_relay_use1">USA Wschód</string>
+    <string name="listen_together_p2p_relay_usw1">USA Zachód</string>
+    <string name="listen_together_p2p_relay_euw1">Europa Zachodnia</string>
+    <string name="listen_together_p2p_relay_euc1">Europa Środkowa</string>
+    <string name="listen_together_p2p_relay_aps1">Azja-Pacyfik Południe</string>
     <string name="listen_together_p2p_host_migrated">Zmienił się host — połączono ponownie z nowym hostem</string>
     <string name="listen_together_p2p_pack_error_detail">Nie udało się załadować silnika P2P (%1$s)</string>
     <string name="listen_together_stream_section">Stream</string>

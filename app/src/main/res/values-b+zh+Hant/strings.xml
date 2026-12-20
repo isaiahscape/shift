@@ -1752,6 +1752,15 @@
     <string name="listen_together_p2p_custom_relay_subtitle">選填 https:// 中繼 · 留空則自動使用公共中繼</string>
     <string name="listen_together_p2p_custom_relay_hint">https://relay.example.com</string>
     <string name="listen_together_p2p_custom_relay_invalid">請輸入有效的 https:// 或 http:// 中繼 URL</string>
+    <string name="listen_together_p2p_relay">中繼伺服器</string>
+    <string name="listen_together_p2p_relay_subtitle">選擇自動公共中繼、指定地區或自訂 URL</string>
+    <string name="listen_together_p2p_relay_auto">自動（最近）</string>
+    <string name="listen_together_p2p_relay_auto_subtitle">自動選擇最近的公共中繼伺服器</string>
+    <string name="listen_together_p2p_relay_use1">美國東部</string>
+    <string name="listen_together_p2p_relay_usw1">美國西部</string>
+    <string name="listen_together_p2p_relay_euw1">歐洲西部</string>
+    <string name="listen_together_p2p_relay_euc1">歐洲中部</string>
+    <string name="listen_together_p2p_relay_aps1">亞太南部</string>
     <string name="listen_together_p2p_host_migrated">主持人已變更 — 已重新連線至新主持人</string>
     <string name="listen_together_p2p_pack_error_detail">無法載入 P2P 引擎（%1$s）</string>
     <string name="listen_together_stream_section">Stream</string>

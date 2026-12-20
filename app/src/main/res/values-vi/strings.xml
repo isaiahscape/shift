@@ -1693,6 +1693,15 @@
     <string name="listen_together_p2p_custom_relay_subtitle">Máy chủ chuyển tiếp https:// tùy chọn · để trống để tự dùng máy chủ công cộng</string>
     <string name="listen_together_p2p_custom_relay_hint">https://relay.example.com</string>
     <string name="listen_together_p2p_custom_relay_invalid">Nhập URL chuyển tiếp https:// hoặc http:// hợp lệ</string>
+    <string name="listen_together_p2p_relay">Máy chủ chuyển tiếp</string>
+    <string name="listen_together_p2p_relay_subtitle">Chọn chuyển tiếp công khai tự động, khu vực hoặc URL tùy chỉnh</string>
+    <string name="listen_together_p2p_relay_auto">Tự động (gần nhất)</string>
+    <string name="listen_together_p2p_relay_auto_subtitle">Tự động chọn máy chủ chuyển tiếp công khai gần nhất</string>
+    <string name="listen_together_p2p_relay_use1">Đông Hoa Kỳ</string>
+    <string name="listen_together_p2p_relay_usw1">Tây Hoa Kỳ</string>
+    <string name="listen_together_p2p_relay_euw1">Tây Âu</string>
+    <string name="listen_together_p2p_relay_euc1">Trung Âu</string>
+    <string name="listen_together_p2p_relay_aps1">Nam Á-Thái Bình Dương</string>
     <string name="listen_together_p2p_host_migrated">Chủ phòng đã thay đổi — đã kết nối lại với chủ phòng mới</string>
     <string name="listen_together_p2p_pack_error_detail">Không thể tải công cụ P2P (%1$s)</string>
     <string name="listen_together_stream_section">Stream</string>

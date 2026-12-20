@@ -6,6 +6,7 @@ import app.shift.player.data.listentogether.IrohCodeRegisterRequest
 import app.shift.player.data.listentogether.IrohCodeRegistration
 import app.shift.player.data.listentogether.IrohPartyHostState
 import app.shift.player.data.listentogether.IrohPartyProtocol
+import app.shift.player.data.listentogether.IrohPublicRelays
 import app.shift.player.data.listentogether.JoinRequest
 import app.shift.player.data.listentogether.PartyMember
 import app.shift.player.data.listentogether.PartyPlayback
@@ -332,5 +333,30 @@ class IrohPartyProtocolTest {
         )
         val encodedLookup = brokerJson.encodeToString(IrohCodeLookup.serializer(), lookup)
         assertEquals(lookup, brokerJson.decodeFromString(IrohCodeLookup.serializer(), encodedLookup))
+    }
+
+    @Test
+    fun irohPublicRelaysMatchesAndPreservesInviteFallback() {
+        assertEquals(5, IrohPublicRelays.presets.size)
+        val usEast = IrohPublicRelays.presetFor(" https://use1-1.relay.iroh.network/ ")
+        assertEquals("use1", usEast?.id)
+        assertNull(IrohPublicRelays.presetFor(""))
+        assertNull(IrohPublicRelays.presetFor("https://relay.example.invalid"))
+
+        assertEquals(
+            listOf("https://use1-1.relay.iroh.network", "https://euw1-1.relay.iroh.network"),
+            IrohPublicRelays.relayUrlsFor(
+                "https://use1-1.relay.iroh.network/",
+                "https://euw1-1.relay.iroh.network/",
+            ),
+        )
+        assertEquals(
+            listOf("https://use1-1.relay.iroh.network"),
+            IrohPublicRelays.relayUrlsFor(
+                "https://use1-1.relay.iroh.network",
+                "https://use1-1.relay.iroh.network/",
+            ),
+        )
+        assertTrue(IrohPublicRelays.relayUrlsFor("ftp://bad.example").isEmpty())
     }
 }

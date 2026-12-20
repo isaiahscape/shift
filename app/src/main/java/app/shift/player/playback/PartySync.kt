@@ -239,11 +239,18 @@ class PartySync(
     /** When the party reached the end of a [held] track. See [moveOnWhenOver]. */
     private var heldOverSinceMs = 0L
 
+    private data class HostStreamKey(
+        val videoId: String,
+        val streamMode: String?,
+        val hostAudioAvailable: Boolean,
+    )
+
     /** The party track [load] last put on the player, and the item it used for it. */
     private var loadedTrackId: String? = null
     private var loadedMediaId: String? = null
     private var loadedStreamMode: String? = null
     private var loadedHostAudioAvailable: Boolean? = null
+    private var failedHostStreamKey: HostStreamKey? = null
 
     /** Whether anything but this class has moved playback since that load. */
     private var movedSinceLoad = false
@@ -603,7 +610,10 @@ class PartySync(
             } else {
                 !PartyTracks.isPlaceholder(current.mediaId, track)
             }
-            val wantStream = ListenTogether.shouldStreamFromHost(hasLocalCopy = hasLocalCopy)
+            val nextKey = HostStreamKey(track.videoId, target.streamMode, target.hostAudioAvailable)
+            if (failedHostStreamKey != nextKey) failedHostStreamKey = null
+            val wantStream = failedHostStreamKey != nextKey &&
+                ListenTogether.shouldStreamFromHost(hasLocalCopy = hasLocalCopy)
             loadedStreamMode = target.streamMode
             loadedHostAudioAvailable = target.hostAudioAvailable
             if (wantStream != isStreamed) {
@@ -631,8 +641,13 @@ class PartySync(
         }
         release(exo)
         if (hasFailedForGood(exo)) {
-            Log.w(TAG, "this device's copy of the party's track would not play; looking for another")
-            PartyTracks.markFailed(track, exo.currentMediaItem?.mediaId.orEmpty())
+            if (exo.currentMediaItem?.isHostStreamed() == true) {
+                Log.w(TAG, "host stream for the party's track failed; falling back")
+                failedHostStreamKey = HostStreamKey(track.videoId, target.streamMode, target.hostAudioAvailable)
+            } else {
+                Log.w(TAG, "this device's copy of the party's track would not play; looking for another")
+                PartyTracks.markFailed(track, exo.currentMediaItem?.mediaId.orEmpty())
+            }
             load(party)
             return
         }
@@ -938,6 +953,7 @@ class PartySync(
         loadedMediaId = null
         loadedStreamMode = null
         loadedHostAudioAvailable = null
+        failedHostStreamKey = null
         held = false
         heldOverSinceMs = 0L
         failedSinceMs = 0L
@@ -1000,7 +1016,17 @@ class PartySync(
             val startAt = ListenTogether.partyPositionMs() ?: party.playback.positionMs
             val currentItem = items[startIndex]
             val isMissingLocally = PartyTracks.isPlaceholder(currentItem.mediaId, track)
-            val streamProxyUrl = if (ListenTogether.shouldStreamFromHost(hasLocalCopy = !isMissingLocally)) {
+            if (party.you?.isHost == true && !isMissingLocally) {
+                ListenTogether.updateHostTrackUri(track.videoId, currentItem.localConfiguration?.uri?.toString())
+            }
+            val hostStreamKey = HostStreamKey(track.videoId, party.playback.streamMode, party.playback.hostAudioAvailable)
+            if (failedHostStreamKey != null && failedHostStreamKey != hostStreamKey) {
+                failedHostStreamKey = null
+            }
+            val streamProxyUrl = if (
+                failedHostStreamKey != hostStreamKey &&
+                ListenTogether.shouldStreamFromHost(hasLocalCopy = !isMissingLocally)
+            ) {
                 ListenTogether.p2pAudioProxyUrl(track.videoId)
             } else {
                 null
@@ -1253,6 +1279,7 @@ class PartySync(
         loadingVideoId = null
         focusLost = false
         rejoining = false
+        failedHostStreamKey = null
         forgetLoaded()
         val stashed = PartyPersonalQueueStash.load()
         if (stashed != null) {

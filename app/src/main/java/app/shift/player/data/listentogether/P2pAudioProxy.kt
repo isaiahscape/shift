@@ -68,7 +68,15 @@ internal class P2pAudioProxy(
 
     private suspend fun acceptLoop(server: ServerSocket) {
         while (scope.isActive && !server.isClosed) {
-            val client = runCatching { server.accept() }.getOrNull() ?: break
+            val client = try {
+                server.accept()
+            } catch (e: Exception) {
+                if (scope.isActive && !server.isClosed) {
+                    Log.w(TAG, "P2P audio proxy accept failed: ${e.message}")
+                    AppDiagnostics.record("P2P proxy fail (accept): ${e.javaClass.simpleName}", e)
+                }
+                break
+            }
             scope.launch { handleClient(client) }
         }
     }
@@ -81,7 +89,10 @@ internal class P2pAudioProxy(
             val out = socket.getOutputStream()
             try {
                 val reader = BufferedReader(InputStreamReader(socket.getInputStream(), Charsets.US_ASCII))
-                val requestLine = reader.readLine() ?: return
+                val requestLine = reader.readLine() ?: run {
+                    AppDiagnostics.record("P2P proxy fail: empty_request")
+                    return
+                }
                 val parts = requestLine.split(' ')
                 if (parts.size < 2 || (parts[0] != "GET" && parts[0] != "HEAD")) {
                     AppDiagnostics.record("P2P proxy fail: method_not_allowed")
@@ -114,34 +125,41 @@ internal class P2pAudioProxy(
                 val requestedOffset = P2pAudioProtocol.parseRangeStart(rangeHeader)
                 stage = "connect"
                 val conn = withTimeout(CONNECT_TIMEOUT_MS) { openHostAudioConnection() }.also { hostConn = it }
-                stage = "open_bi"
-                val bi = conn.openBi()
-                val send = bi.send()
-                val recv = bi.recv()
-                stage = "write_req"
-                val reqBytes = json.encodeToString(
-                    P2pAudioRequest.serializer(),
-                    P2pAudioRequest(
-                        videoId = videoId,
-                        token = token,
-                        quality = getQuality().wire,
-                        offsetBytes = requestedOffset,
-                    ),
-                ).toByteArray(Charsets.UTF_8)
-                send.writeAll(ByteBuffer.allocate(4 + reqBytes.size).putInt(reqBytes.size).put(reqBytes).array())
-                runCatching { send.finish() }
+                val (respLen, respBody) = withTimeout(HEADER_TIMEOUT_MS) {
+                    stage = "open_bi"
+                    val bi = conn.openBi()
+                    val send = bi.send()
+                    val recv = bi.recv()
+                    stage = "write_req"
+                    val reqBytes = json.encodeToString(
+                        P2pAudioRequest.serializer(),
+                        P2pAudioRequest(
+                            videoId = videoId,
+                            token = token,
+                            quality = getQuality().wire,
+                            offsetBytes = requestedOffset,
+                        ),
+                    ).toByteArray(Charsets.UTF_8)
+                    send.writeAll(ByteBuffer.allocate(4 + reqBytes.size).putInt(reqBytes.size).put(reqBytes).array())
+                    runCatching { send.finish() }
 
-                stage = "read_resp_len"
-                val respLen = ByteBuffer.wrap(recv.readExact(4u)).int
-                if (respLen !in 1..P2pAudioProtocol.MAX_HEADER_BYTES) {
+                    stage = "read_resp_len"
+                    val len = ByteBuffer.wrap(recv.readExact(4u)).int
+                    if (len !in 1..P2pAudioProtocol.MAX_HEADER_BYTES) {
+                        return@withTimeout len to null
+                    }
+                    stage = "read_resp_body"
+                    len to (recv to recv.readExact(len.toUInt()))
+                }
+                if (respBody == null || respLen !in 1..P2pAudioProtocol.MAX_HEADER_BYTES) {
                     AppDiagnostics.record("P2P proxy fail: bad_header_len")
                     writeHttpError(out, 502, "Bad host header")
                     return
                 }
-                stage = "read_resp_body"
+                val (recv, respBytes) = respBody
                 val resp = json.decodeFromString(
                     P2pAudioResponse.serializer(),
-                    String(recv.readExact(respLen.toUInt()), Charsets.UTF_8),
+                    String(respBytes, Charsets.UTF_8),
                 )
                 if (!resp.ok) {
                     val err = resp.error?.takeIf { it.isNotBlank() } ?: "unavailable"
@@ -200,6 +218,7 @@ internal class P2pAudioProxy(
 
     private companion object {
         const val TAG = "P2pAudioProxy"
-        const val CONNECT_TIMEOUT_MS = 15_000L
+        const val CONNECT_TIMEOUT_MS = 12_000L
+        const val HEADER_TIMEOUT_MS = 10_000L
     }
 }

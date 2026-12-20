@@ -1739,6 +1739,15 @@
     <string name="listen_together_p2p_custom_relay_subtitle">İsteğe bağlı https:// relay · otomatik herkese açık relay\'ler için boş bırak</string>
     <string name="listen_together_p2p_custom_relay_hint">https://relay.example.com</string>
     <string name="listen_together_p2p_custom_relay_invalid">Geçerli bir https:// veya http:// relay URL\'si gir</string>
+    <string name="listen_together_p2p_relay">Aktarma sunucusu</string>
+    <string name="listen_together_p2p_relay_subtitle">Otomatik genel aktarma, bölge veya özel URL seçin</string>
+    <string name="listen_together_p2p_relay_auto">Otomatik (en yakın)</string>
+    <string name="listen_together_p2p_relay_auto_subtitle">En yakın genel aktarma sunucusunu otomatik seçer</string>
+    <string name="listen_together_p2p_relay_use1">ABD Doğu</string>
+    <string name="listen_together_p2p_relay_usw1">ABD Batı</string>
+    <string name="listen_together_p2p_relay_euw1">Batı Avrupa</string>
+    <string name="listen_together_p2p_relay_euc1">Orta Avrupa</string>
+    <string name="listen_together_p2p_relay_aps1">Asya-Pasifik Güney</string>
     <string name="listen_together_p2p_host_migrated">Oturum sahibi değişti — yeni oturum sahibine yeniden bağlanıldı</string>
     <string name="listen_together_p2p_pack_error_detail">P2P motoru yüklenemedi (%1$s)</string>
     <string name="listen_together_stream_section">Stream</string>

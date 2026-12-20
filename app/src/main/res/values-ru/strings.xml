@@ -1827,6 +1827,15 @@
     <string name="listen_together_p2p_custom_relay_subtitle">Необязательный https://-ретранслятор · оставьте пустым для автоматических публичных ретрансляторов</string>
     <string name="listen_together_p2p_custom_relay_hint">https://relay.example.com</string>
     <string name="listen_together_p2p_custom_relay_invalid">Введите корректный URL ретранслятора https:// или http://</string>
+    <string name="listen_together_p2p_relay">Ретранслятор</string>
+    <string name="listen_together_p2p_relay_subtitle">Выберите автовыбор публичного ретранслятора, регион или свой URL</string>
+    <string name="listen_together_p2p_relay_auto">Авто (ближайший)</string>
+    <string name="listen_together_p2p_relay_auto_subtitle">Автоматически выбирает ближайший публичный ретранслятор</string>
+    <string name="listen_together_p2p_relay_use1">Восток США</string>
+    <string name="listen_together_p2p_relay_usw1">Запад США</string>
+    <string name="listen_together_p2p_relay_euw1">Западная Европа</string>
+    <string name="listen_together_p2p_relay_euc1">Центральная Европа</string>
+    <string name="listen_together_p2p_relay_aps1">Юг Азиатско-Тихоокеанского региона</string>
     <string name="listen_together_p2p_host_migrated">Ведущий сменился — переподключились к новому ведущему</string>
     <string name="listen_together_p2p_pack_error_detail">Не удалось загрузить движок P2P (%1$s)</string>
     <string name="listen_together_stream_section">Stream</string>

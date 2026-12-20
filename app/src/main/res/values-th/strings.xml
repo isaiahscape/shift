@@ -1759,6 +1759,15 @@
     <string name="listen_together_p2p_custom_relay_subtitle">รีเลย์ https:// เสริม · เว้นว่างไว้เพื่อใช้รีเลย์สาธารณะอัตโนมัติ</string>
     <string name="listen_together_p2p_custom_relay_hint">https://relay.example.com</string>
     <string name="listen_together_p2p_custom_relay_invalid">ป้อน URL รีเลย์ https:// หรือ http:// ที่ถูกต้อง</string>
+    <string name="listen_together_p2p_relay">เซิร์ฟเวอร์รีเลย์</string>
+    <string name="listen_together_p2p_relay_subtitle">เลือกรีเลย์สาธารณะอัตโนมัติ ภูมิภาค หรือ URL ที่กำหนดเอง</string>
+    <string name="listen_together_p2p_relay_auto">อัตโนมัติ (ใกล้ที่สุด)</string>
+    <string name="listen_together_p2p_relay_auto_subtitle">เลือกรีเลย์สาธารณะที่ใกล้ที่สุดโดยอัตโนมัติ</string>
+    <string name="listen_together_p2p_relay_use1">สหรัฐฯ ตะวันออก</string>
+    <string name="listen_together_p2p_relay_usw1">สหรัฐฯ ตะวันตก</string>
+    <string name="listen_together_p2p_relay_euw1">ยุโรปตะวันตก</string>
+    <string name="listen_together_p2p_relay_euc1">ยุโรปกลาง</string>
+    <string name="listen_together_p2p_relay_aps1">เอเชียแปซิฟิกใต้</string>
     <string name="listen_together_p2p_host_migrated">เปลี่ยนโฮสต์แล้ว — เชื่อมต่อกับโฮสต์ใหม่เรียบร้อย</string>
     <string name="listen_together_p2p_pack_error_detail">โหลดเอนจิน P2P ไม่สำเร็จ (%1$s)</string>
     <string name="listen_together_stream_section">Stream</string>

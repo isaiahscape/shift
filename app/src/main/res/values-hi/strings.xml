@@ -1782,6 +1782,15 @@
     <string name="listen_together_p2p_custom_relay_subtitle">वैकल्पिक https:// रिले · सार्वजनिक रिले अपने-आप चुनने के लिए खाली छोड़ें</string>
     <string name="listen_together_p2p_custom_relay_hint">https://relay.example.com</string>
     <string name="listen_together_p2p_custom_relay_invalid">एक मान्य https:// या http:// रिले URL दर्ज करें</string>
+    <string name="listen_together_p2p_relay">रिले सर्वर</string>
+    <string name="listen_together_p2p_relay_subtitle">स्वचालित सार्वजनिक रिले, क्षेत्र या कस्टम URL चुनें</string>
+    <string name="listen_together_p2p_relay_auto">स्वचालित (निकटतम)</string>
+    <string name="listen_together_p2p_relay_auto_subtitle">अपने आप सबसे नज़दीकी सार्वजनिक रिले चुनता है</string>
+    <string name="listen_together_p2p_relay_use1">अमेरिका पूर्व</string>
+    <string name="listen_together_p2p_relay_usw1">अमेरिका पश्चिम</string>
+    <string name="listen_together_p2p_relay_euw1">यूरोप पश्चिम</string>
+    <string name="listen_together_p2p_relay_euc1">यूरोप मध्य</string>
+    <string name="listen_together_p2p_relay_aps1">एशिया-प्रशांत दक्षिण</string>
     <string name="listen_together_p2p_host_migrated">होस्ट बदल गया — नए होस्ट से फिर से जुड़ गए</string>
     <string name="listen_together_p2p_pack_error_detail">P2P इंजन लोड नहीं हो सका (%1$s)</string>
     <string name="listen_together_stream_section">Stream</string>

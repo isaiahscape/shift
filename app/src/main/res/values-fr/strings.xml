@@ -1783,6 +1783,15 @@
     <string name="listen_together_p2p_custom_relay_subtitle">Relais https:// facultatif · laissez vide pour utiliser les relais publics automatiquement</string>
     <string name="listen_together_p2p_custom_relay_hint">https://relay.example.com</string>
     <string name="listen_together_p2p_custom_relay_invalid">Saisissez une URL de relais https:// ou http:// valide</string>
+    <string name="listen_together_p2p_relay">Serveur relais</string>
+    <string name="listen_together_p2p_relay_subtitle">Choisissez un relais public automatique, une région ou une URL personnalisée</string>
+    <string name="listen_together_p2p_relay_auto">Auto (le plus proche)</string>
+    <string name="listen_together_p2p_relay_auto_subtitle">Choisit automatiquement le relais public le plus proche</string>
+    <string name="listen_together_p2p_relay_use1">États-Unis Est</string>
+    <string name="listen_together_p2p_relay_usw1">États-Unis Ouest</string>
+    <string name="listen_together_p2p_relay_euw1">Europe Ouest</string>
+    <string name="listen_together_p2p_relay_euc1">Europe centrale</string>
+    <string name="listen_together_p2p_relay_aps1">Asie-Pacifique Sud</string>
     <string name="listen_together_p2p_host_migrated">L’hôte a changé — reconnecté au nouvel hôte</string>
     <string name="listen_together_p2p_pack_error_detail">Impossible de charger le moteur P2P (%1$s)</string>
     <string name="listen_together_stream_section">Stream</string>

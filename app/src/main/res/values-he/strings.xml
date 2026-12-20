@@ -1786,6 +1786,15 @@
     <string name="listen_together_p2p_custom_relay_subtitle">ממסר https:// אופציונלי · השאירו ריק לשימוש אוטומטי בממסרים ציבוריים</string>
     <string name="listen_together_p2p_custom_relay_hint">https://relay.example.com</string>
     <string name="listen_together_p2p_custom_relay_invalid">הזינו כתובת ממסר תקינה של https:// או http://</string>
+    <string name="listen_together_p2p_relay">שרת ממסר</string>
+    <string name="listen_together_p2p_relay_subtitle">בחר ממסר ציבורי אוטומטי, אזור או כתובת מותאמת אישית</string>
+    <string name="listen_together_p2p_relay_auto">אוטומטי (הקרוב ביותר)</string>
+    <string name="listen_together_p2p_relay_auto_subtitle">בוחר אוטומטית את הממסר הציבורי הקרוב ביותר</string>
+    <string name="listen_together_p2p_relay_use1">ארה״ב מזרח</string>
+    <string name="listen_together_p2p_relay_usw1">ארה״ב מערב</string>
+    <string name="listen_together_p2p_relay_euw1">אירופה מערב</string>
+    <string name="listen_together_p2p_relay_euc1">אירופה מרכז</string>
+    <string name="listen_together_p2p_relay_aps1">אסיה-פסיפיק דרום</string>
     <string name="listen_together_p2p_host_migrated">המארח השתנה — התחברתם מחדש למארח החדש</string>
     <string name="listen_together_p2p_pack_error_detail">לא ניתן לטעון את מנוע ה-P2P (%1$s)</string>
     <string name="listen_together_stream_section">Stream</string>
