@@ -1138,11 +1138,13 @@ private fun SweptLyricLine(
                         val row = measured.getLineForOffset(chars.toInt())
                         if (chars > measured.getLineEnd(row, visibleEnd = true)) return@drawWithContent
                         val x = horizontalAt(measured, chars, row, line.sweepSpans)
+                        val clipTop = if (row == 0) 0f else measured.getLineTop(row)
+                        val clipBottom = if (row == measured.lineCount - 1) size.height else measured.getLineBottom(row)
                         clipRect(
                             left = x - 13.dp.toPx(),
                             right = x + 2.dp.toPx(),
-                            top = measured.getLineTop(row),
-                            bottom = measured.getLineBottom(row),
+                            top = clipTop,
+                            bottom = clipBottom,
                         ) { this@drawWithContent.drawContent() }
                     },
             )
@@ -1188,6 +1190,9 @@ private fun SweptLyricLine(
  * caller's layer is what this erases into — see [SweptLyricLine]. The mask
  * lands before the blur, so what spreads is already the right brightness.
  */
+private const val END_WORD_GLOW_TAIL_MS = 700L
+private const val END_WORD_GLOW_PEAK = 0.58f
+
 private fun ContentDrawScope.glowGrown(
     layout: TextLayoutResult,
     line: LyricLine,
@@ -1196,48 +1201,101 @@ private fun ContentDrawScope.glowGrown(
     peak: Float,
     growth: CharGrowth,
 ) {
-    if (!line.isGrowing(positionMs)) return
     val em = layout.layoutInput.style.fontSize.toPx()
     val length = layout.layoutInput.text.length
-    for (word in line.growingWords) {
-        if (positionMs < word.startMs || positionMs > word.restsAtMs) continue
-        val span = line.wordSpans[word.index]
-        val fall = line.wordFall(word.index, positionMs)
-        for (char in span.first..minOf(span.last, length - 1)) {
-            word.sampleInto(char - span.first, positionMs, growth)
-            if (growth.bloom <= 0.01f) continue
-            val visualLine = layout.getLineForOffset(char)
-            // Row-aware, for the same reason the sweep is; see [xOn].
-            val from = layout.xOn(char, visualLine, inset)
-            val to = layout.xOn(char + 1, visualLine, inset)
-            if (to <= from) continue
-            val dx = growth.shift * em
-            val dy = -growth.rise * peak * fall
-            val rowTop = layout.getLineTop(visualLine) + inset
-            val bottom = layout.getLineBottom(visualLine) + inset
-            val overhang = (to - from) * (growth.scale - 1f) / 2f
-            clipRect(
-                left = from - overhang + dx,
-                top = rowTop - peak * GROW_HEADROOM,
-                right = to + overhang + dx,
-                bottom = bottom,
-            ) {
-                translate(left = dx, top = dy) {
-                    scale(
-                        growth.scale,
-                        growth.scale,
-                        Offset((from + to) / 2f, (rowTop + bottom) / 2f),
-                    ) {
-                        this@glowGrown.drawContent()
+    if (line.isGrowing(positionMs)) {
+        for (word in line.growingWords) {
+            if (positionMs < word.startMs || positionMs > word.restsAtMs) continue
+            val span = line.wordSpans[word.index]
+            val fall = line.wordFall(word.index, positionMs)
+            for (char in span.first..minOf(span.last, length - 1)) {
+                word.sampleInto(char - span.first, positionMs, growth)
+                if (growth.bloom <= 0.01f) continue
+                val visualLine = layout.getLineForOffset(char)
+                // Row-aware, for the same reason the sweep is; see [xOn].
+                val from = layout.xOn(char, visualLine, inset)
+                val to = layout.xOn(char + 1, visualLine, inset)
+                if (to <= from) continue
+                val dx = growth.shift * em
+                val dy = -growth.rise * peak * fall
+                val rowTop = layout.getLineTop(visualLine) + inset
+                val rowBottom = layout.getLineBottom(visualLine) + inset
+                val clipBottom = if (visualLine == layout.lineCount - 1) maxOf(rowBottom, size.height) else rowBottom
+                val overhang = (to - from) * (growth.scale - 1f) / 2f
+                clipRect(
+                    left = from - overhang + dx,
+                    top = rowTop - peak * GROW_HEADROOM,
+                    right = to + overhang + dx,
+                    bottom = clipBottom,
+                ) {
+                    translate(left = dx, top = dy) {
+                        scale(
+                            growth.scale,
+                            growth.scale,
+                            Offset((from + to) / 2f, (rowTop + rowBottom) / 2f),
+                        ) {
+                            this@glowGrown.drawContent()
+                        }
+                    }
+                    // Scoped to this letter's own clip, so it takes this letter's
+                    // brightness down and leaves its neighbours — which have their
+                    // own, a beat behind — where they are.
+                    drawRect(
+                        color = Color.White.copy(alpha = growth.bloom),
+                        blendMode = BlendMode.DstIn,
+                    )
+                }
+            }
+        }
+    }
+    // Give the final word of a line a soft trailing glow when it did not qualify
+    // for GrowingWord (e.g. a short ending word stamped tightly before a pause).
+    // Runs inside LyricLine.animatesUntilMs (last.endMs + 700 ms).
+    val lastIndex = line.words.lastIndex
+    val lastWord = line.words.getOrNull(lastIndex)
+    val lastSpan = line.wordSpans.getOrNull(lastIndex)
+    if (lastWord != null && lastSpan != null && line.growingAt(lastIndex) == null && length > 0) {
+        val tailEnd = lastWord.endMs + END_WORD_GLOW_TAIL_MS
+        if (positionMs in lastWord.startMs..tailEnd) {
+            val wordSpanMs = (lastWord.endMs - lastWord.startMs).coerceAtLeast(1L).toFloat()
+            val rampMs = minOf(180f, wordSpanMs)
+            val envelope = when {
+                positionMs < lastWord.startMs + rampMs -> ((positionMs - lastWord.startMs) / rampMs).coerceIn(0f, 1f)
+                positionMs <= lastWord.endMs -> 1f
+                else -> {
+                    val out = ((positionMs - lastWord.endMs) / END_WORD_GLOW_TAIL_MS.toFloat()).coerceIn(0f, 1f)
+                    1f - out * out * (3f - 2f * out)
+                }
+            }
+            val bloom = (END_WORD_GLOW_PEAK * envelope).coerceIn(0f, 1f)
+            if (bloom > 0.01f) {
+                val lift = line.wordLift(lastIndex, positionMs)
+                val endChar = minOf(lastSpan.last, length - 1)
+                if (lastSpan.first <= endChar) {
+                    val firstLine = layout.getLineForOffset(lastSpan.first)
+                    val lastLine = layout.getLineForOffset(endChar)
+                    for (visualLine in firstLine..lastLine) {
+                        val s = maxOf(lastSpan.first, layout.getLineStart(visualLine))
+                        val e = minOf(endChar + 1, layout.getLineEnd(visualLine, visibleEnd = true))
+                        if (s >= e) continue
+                        val from = layout.xOn(s, visualLine, inset)
+                        val to = layout.xOn(e, visualLine, inset)
+                        if (to <= from) continue
+                        val rowTop = layout.getLineTop(visualLine) + inset
+                        val rowBottom = layout.getLineBottom(visualLine) + inset
+                        val clipTop = if (visualLine == 0) 0f else rowTop - peak
+                        val clipBottom = if (visualLine == layout.lineCount - 1) maxOf(rowBottom, size.height) else rowBottom
+                        clipRect(left = from, top = clipTop, right = to, bottom = clipBottom) {
+                            translate(top = -lift * peak) {
+                                this@glowGrown.drawContent()
+                            }
+                            drawRect(
+                                color = Color.White.copy(alpha = bloom),
+                                blendMode = BlendMode.DstIn,
+                            )
+                        }
                     }
                 }
-                // Scoped to this letter's own clip, so it takes this letter's
-                // brightness down and leaves its neighbours — which have their
-                // own, a beat behind — where they are.
-                drawRect(
-                    color = Color.White.copy(alpha = growth.bloom),
-                    blendMode = BlendMode.DstIn,
-                )
             }
         }
     }
@@ -1279,6 +1337,8 @@ private fun ContentDrawScope.riseWith(
         // row is what read as the lines overlapping.
         val top = layout.getLineTop(visualLine) + inset
         val bottom = layout.getLineBottom(visualLine) + inset
+        val clipTop = if (visualLine == 0) 0f else top
+        val clipBottom = if (visualLine == layout.lineCount - 1) maxOf(bottom, size.height) else bottom
         var at = lineStart
         var edge = layout.getLineLeft(visualLine) + inset
         for (index in line.words.indices) {
@@ -1303,7 +1363,7 @@ private fun ContentDrawScope.riseWith(
             if (to <= from) continue
             // Everything between the last risen word and this one is flat, and
             // goes down in a single piece however many words that spans.
-            if (start > at) sliceRisen(edge, top, from, bottom, 0f)
+            if (start > at) sliceRisen(edge, clipTop, from, clipBottom, 0f)
             if (held != null) {
                 growEach(
                     layout, held, line, positionMs, visualLine,
@@ -1312,13 +1372,13 @@ private fun ContentDrawScope.riseWith(
             } else {
                 // Only what is off the floor gets room above the row to be off
                 // it in; see [top].
-                sliceRisen(from, top - peak, to, bottom, -lift * peak)
+                sliceRisen(from, if (visualLine == 0) 0f else top - peak, to, clipBottom, -lift * peak)
             }
             at = end
             edge = to
         }
         if (at < lineEnd) {
-            sliceRisen(edge, top, layout.getLineRight(visualLine) + inset, bottom, 0f)
+            sliceRisen(edge, clipTop, layout.getLineRight(visualLine) + inset, clipBottom, 0f)
         }
     }
 }
@@ -2629,14 +2689,14 @@ internal fun LyricsPanel(
                 val style = if (isSynced) {
                     MaterialTheme.typography.headlineLarge.copy(
                         fontSize = 34.sp,
-                        lineHeight = 41.sp,
+                        lineHeight = 46.sp,
                         fontWeight = FontWeight.ExtraBold,
                         textAlign = if (alignEnd) TextAlign.End else TextAlign.Start,
                     )
                 } else {
                     MaterialTheme.typography.headlineMedium.copy(
                         fontSize = 30.sp,
-                        lineHeight = 38.sp,
+                        lineHeight = 42.sp,
                         fontWeight = FontWeight.ExtraBold,
                         textAlign = if (alignEnd) TextAlign.End else TextAlign.Start,
                     )
