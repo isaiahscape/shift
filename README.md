@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="docs/banner.svg" alt="Shift" width="880" />
+  <img src="docs/banner.png" alt="Shift" width="880" />
   <p>
     <a href="https://github.com/isaiahscape/shift/releases"><img src="https://img.shields.io/github/v/release/isaiahscape/shift?style=flat-square&color=E11D2E" alt="Latest Release" /></a>
     <a href="https://github.com/isaiahscape/shift/releases/tag/preview"><img src="https://img.shields.io/badge/Preview-Rolling%20APK-374151?style=flat-square" alt="Preview APK" /></a>
