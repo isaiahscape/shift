@@ -846,10 +846,10 @@ private fun AlternateNowPlayingBody(args: AlternateNowPlayingArgs): Unit = with(
                                 ) {
                                     Column(
                                         Modifier.fillMaxSize().padding(
-                                            top = if (pane == PlayerPane.Lyrics) 4.dp
+                                            top = if (pane == PlayerPane.Lyrics) 0.dp
                                             else if (vinyl) alternatePlayerHandleHeight
                                             else 24.dp,
-                                            bottom = if (pane == PlayerPane.Lyrics && !deckVisible) 4.dp
+                                            bottom = if (pane == PlayerPane.Lyrics && !deckVisible) 0.dp
                                             else landscapeFooterBottomPadding(maxHeight),
                                         ),
                                         verticalArrangement = Arrangement.spacedBy(controlsSpacing),
@@ -956,7 +956,9 @@ private fun AlternateNowPlayingBody(args: AlternateNowPlayingArgs): Unit = with(
                                                     }
                                                 }
                                                 PlayerPane.Lyrics, PlayerPane.Queue -> Box(
-                                                    Modifier.fillMaxSize().clipToBounds(),
+                                                    Modifier.fillMaxSize().then(
+                                                        if (shownPane == PlayerPane.Queue) Modifier.clipToBounds() else Modifier,
+                                                    ),
                                                 ) {
                                                     if (shownPane == PlayerPane.Lyrics) lyricsPane(active) else queuePane(active)
                                                 }
@@ -1374,17 +1376,19 @@ private fun AlternateNowPlayingBody(args: AlternateNowPlayingArgs): Unit = with(
                 animationSpec = if (reduceAnimation) snap() else tween(280),
                 label = "alternateHandlePosition",
             )
-            Box(
-                Modifier
-                    .then(if (landscape) Modifier.align(Alignment.TopCenter).width(96.dp) else Modifier.fillMaxWidth())
-                    .then(if (preview) Modifier else Modifier.windowInsetsPadding(WindowInsets.statusBars))
-                    .height(alternatePlayerHandleHeight).then(topHold),
-            ) {
-                val handleShape = RoundedCornerShape(100)
-                Box(Modifier.align(Alignment.TopCenter)
-                    .offset { IntOffset(0, playerHandleTop(handlePanel).roundToPx()) }
-                    .size(32.dp, 3.5.dp)
-                    .background(Color.White.copy(alpha = 0.26f), handleShape))
+            if (!(landscape && pane == PlayerPane.Lyrics)) {
+                Box(
+                    Modifier
+                        .then(if (landscape) Modifier.align(Alignment.TopCenter).width(96.dp) else Modifier.fillMaxWidth())
+                        .then(if (preview) Modifier else Modifier.windowInsetsPadding(WindowInsets.statusBars))
+                        .height(alternatePlayerHandleHeight).then(topHold),
+                ) {
+                    val handleShape = RoundedCornerShape(100)
+                    Box(Modifier.align(Alignment.TopCenter)
+                        .offset { IntOffset(0, playerHandleTop(handlePanel).roundToPx()) }
+                        .size(32.dp, 3.5.dp)
+                        .background(Color.White.copy(alpha = 0.26f), handleShape))
+                }
             }
         }
     }

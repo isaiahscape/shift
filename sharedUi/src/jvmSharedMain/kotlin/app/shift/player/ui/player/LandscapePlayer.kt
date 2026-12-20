@@ -51,7 +51,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
@@ -527,7 +531,32 @@ internal fun LandscapeLyricsPane(
     )
     Box(modifier = modifier.fillMaxSize()) {
         if (hasLyrics) {
-            panel(Modifier.fillMaxSize())
+            val bottomFadeDp = if (picking || controlsOpen) 68.dp else 44.dp
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                    .drawWithContent {
+                        drawContent()
+                        val h = size.height
+                        if (h > 1f) {
+                            val topStop = (48.dp.toPx() / h).coerceIn(0.05f, 0.24f)
+                            val bottomStop = (1f - (bottomFadeDp.toPx() / h).coerceIn(0.05f, 0.28f))
+                                .coerceAtLeast(topStop + 0.05f)
+                            drawRect(
+                                brush = Brush.verticalGradient(
+                                    0f to Color.Transparent,
+                                    topStop to Color.Black,
+                                    bottomStop to Color.Black,
+                                    1f to Color.Transparent,
+                                ),
+                                blendMode = BlendMode.DstIn,
+                            )
+                        }
+                    },
+            ) {
+                panel(Modifier.fillMaxSize())
+            }
         } else {
             // Held at a fixed line rather than through
             // [LyricsUnavailableLine] or [LyricsLoadingLine]: those fade
