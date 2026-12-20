@@ -92,9 +92,6 @@ object SourceResolver {
             requestOverride = requestOverride,
         )
     }
-            target = targetIn(uri),
-        )
-    }
 
     /**
      * The stream for downloading a source row as itself, or null when its
