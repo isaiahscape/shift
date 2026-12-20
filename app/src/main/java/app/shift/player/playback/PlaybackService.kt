@@ -315,6 +315,8 @@ class PlaybackService : MediaLibraryService() {
                 override fun request(rebuild: Boolean) = requestOutputReconfiguration(rebuild)
 
                 override fun reroute() = refreshRoute()
+
+                override fun isPlaying() = player?.playWhenReady == true
             },
         )
     }
