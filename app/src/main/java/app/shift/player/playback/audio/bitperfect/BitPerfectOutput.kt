@@ -41,6 +41,7 @@ import app.shift.player.playback.audio.bitperfect.route.WiredSnapshot
 import app.shift.player.playback.audio.bitperfect.usb.UsbDescriptors
 import app.shift.player.playback.audio.bitperfect.usb.UsbDirectDevices
 import app.shift.player.playback.audio.bitperfect.usb.UsbDirectTransport
+import app.shift.player.playback.audio.bitperfect.usb.UsbHearingGuard
 import app.shift.player.playback.audio.bitperfect.usb.UsbVolume
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledFuture
@@ -242,6 +243,7 @@ internal object BitPerfectOutput {
     @Volatile private var effectiveMode: BitPerfectMode = BitPerfectMode.OFF
 
     private const val ROUTE_CHECK_INTERVAL_MS = 1_000L
+    private const val HEARING_GUARD_TICK_MS = 5_000L
     private const val CAPABILITY_PREFS = "shift_dac_capabilities"
     private const val MEMORY_PREFS = "shift_dac_memory"
     private const val LEGACY_VOLUME_PREFIX = "usb_sw_vol_"
@@ -734,9 +736,57 @@ internal object BitPerfectOutput {
     /** The DAC's Feature Unit volume while direct USB output is open; null otherwise. */
     private val _hardwareVolume = MutableStateFlow<UsbVolume.Snapshot?>(null)
     val hardwareVolume: StateFlow<UsbVolume.Snapshot?> = _hardwareVolume.asStateFlow()
-    private data class PendingVolume(val transport: UsbDirectTransport, val db: Double)
+    private data class PendingVolume(val transport: UsbDirectTransport, val db: Double, val persist: Boolean = true)
     private val pendingVolume = AtomicReference<PendingVolume?>(null)
     private val volumeExecutor = Executors.newSingleThreadExecutor { Thread(it, "Shift-USB-volume") }
+    private val hearingGuard = UsbHearingGuard()
+    private val hearingGuardExecutor by lazy {
+        Executors.newSingleThreadScheduledExecutor { task ->
+            Thread(task, "Shift-hearing-guard").apply { isDaemon = true }
+        }
+    }
+    @Volatile private var hearingGuardFuture: ScheduledFuture<*>? = null
+
+    fun onManualVolumeChange(level: Float) {
+        synchronized(hearingGuard) { hearingGuard.onManualVolumeChange(level) }
+    }
+
+    private fun startHearingGuard() {
+        synchronized(hearingGuard) {
+            if (hearingGuardFuture != null) return
+            hearingGuard.reset()
+            hearingGuardFuture = hearingGuardExecutor.scheduleWithFixedDelay(
+                { tickHearingGuard() },
+                HEARING_GUARD_TICK_MS,
+                HEARING_GUARD_TICK_MS,
+                TimeUnit.MILLISECONDS,
+            )
+        }
+    }
+
+    private fun stopHearingGuard() {
+        synchronized(hearingGuard) {
+            hearingGuardFuture?.cancel(false)
+            hearingGuardFuture = null
+            hearingGuard.reset()
+        }
+    }
+
+    private fun tickHearingGuard() {
+        val direct = active as? UsbDirectTransport
+        val next = synchronized(hearingGuard) {
+            hearingGuard.onTick(
+                nowMs = android.os.SystemClock.elapsedRealtime(),
+                directUsbActive = direct != null,
+                playing = direct?.isOutputPlaying == true,
+                currentLevel = DacVolume.level.value,
+                enabled = AppSettings.usbHearingFadeEnabled.value,
+                triggerMinutes = AppSettings.usbHearingFadeMinutes.value,
+                floor = AppSettings.usbHearingFadeFloor.value,
+            )
+        } ?: return
+        DacVolume.set(next, persist = false)
+    }
 
     init {
         // A detached DAC stops its stream at once rather than at the next write.
@@ -747,6 +797,7 @@ internal object BitPerfectOutput {
                     it.markDetached()
                     publishVolume(null)
                     DacVolume.onSoftwareLevel(null)
+                    stopHearingGuard()
                 }
                 routeMemory.invalidateUsb()
                 // A DAC that is really gone has nothing to wait for.
@@ -1656,9 +1707,12 @@ internal object BitPerfectOutput {
             retunedId?.let(onDirectDac)
             return retuned
         }
+        val safetyEnabled = AppSettings.usbSafetyPlugEnabled.value
+        val safetyCap = AppSettings.usbSafetyPlugCap.value
+        val legacyCap = if (safetyEnabled) minOf(safetyCap, DacMemory.START_CAP) else DacMemory.START_CAP
         // A level saved by an earlier version counts only up to the starting cap.
         val legacy = prefs.getFloat("$LEGACY_VOLUME_PREFIX$devKey", -1f)
-            .takeIf { it > 0f && it <= 1f }?.coerceAtMost(DacMemory.START_CAP)
+            .takeIf { it > 0f && it <= 1f }?.coerceAtMost(legacyCap)
         var asked: VolumeKind? = null
         try {
             return UsbDirectTransport.open(
@@ -1678,7 +1732,10 @@ internal object BitPerfectOutput {
                     ?.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
                     ?.firstOrNull { it.type == android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER },
                 widerFirst = retrying,
+                startCap = if (safetyEnabled) safetyCap else DacMemory.START_CAP,
+                alwaysCap = safetyEnabled,
             ).also { direct ->
+                startHearingGuard()
                 AppDiagnostics.updateUsbOpen(
                     "path=${if (retrying) "retry" else "fresh"} usb=${direct.usbIds} ${direct.setupLabel}",
                 )
@@ -2373,7 +2430,11 @@ internal object BitPerfectOutput {
         closeParkedAsync(clearedParked)
         // Outside the lock: DacVolume calls back into this object while holding its own.
         val open = volumeTarget
-        val resetLevel = if (open?.kind == VolumeKind.ANDROID_MEDIA) DacMemory.MEDIA_DEFAULT else DacMemory.START_CAP
+        val resetLevel = when {
+            open?.kind == VolumeKind.ANDROID_MEDIA -> DacMemory.MEDIA_DEFAULT
+            AppSettings.usbSafetyPlugEnabled.value -> AppSettings.usbSafetyPlugCap.value
+            else -> DacMemory.START_CAP
+        }
         if (DacVolume.level.value != null) DacVolume.set(resetLevel)
         // The starting level is not the listener's choice. Queued behind the
         // hardware request above, which saves once the DAC confirms it.
@@ -2384,7 +2445,7 @@ internal object BitPerfectOutput {
         UsbDirectDevices.onChanged?.invoke()
     }
 
-    fun setSoftwareVolume(level: Float) {
+    fun setSoftwareVolume(level: Float, persist: Boolean = true) {
         val (transport, dac, kind) = volumeTarget ?: run {
             // An output with no name to save under still follows the control.
             sinkVolume?.takeIf { it.transport === active }?.let { sinkVolume = it.withLevel(level) }
@@ -2398,6 +2459,7 @@ internal object BitPerfectOutput {
             sinkVolume = sinkVolume?.takeIf { it.transport === transport }?.withLevel(level)
                 ?: SinkVolume.of(transport, level, dbSteps = null)
         }
+        if (!persist) return
         appContextForApprovals?.let { context ->
             val memory = dacMemory(context)
             if (kind == VolumeKind.ANDROID_MEDIA) {
@@ -2420,7 +2482,10 @@ internal object BitPerfectOutput {
             openCancelledByRelease = true
         }
         if (owner !== requester) return
-        if (active is UsbDirectTransport) letGoOfUsb()
+        if (active is UsbDirectTransport) {
+            stopHearingGuard()
+            letGoOfUsb()
+        }
         val leftMixer = active?.driver == BitPerfectDriver.ANDROID_MIXER
         leasedStatus = null
         owner = null
@@ -2442,9 +2507,9 @@ internal object BitPerfectOutput {
      * Sets the DAC's own volume while direct USB output is open. Requests
      * arrive as fast as a slider moves; only the latest pending one is sent.
      */
-    fun setHardwareVolume(db: Double) {
+    fun setHardwareVolume(db: Double, persist: Boolean = true) {
         val targetTransport = (active as? UsbDirectTransport) ?: parked ?: return
-        if (pendingVolume.getAndSet(PendingVolume(targetTransport, db)) != null) return
+        if (pendingVolume.getAndSet(PendingVolume(targetTransport, db, persist)) != null) return
         volumeExecutor.execute {
             val pending = pendingVolume.getAndSet(null) ?: return@execute
             // A retune hands the same DAC to a new transport; the change follows it.
@@ -2455,8 +2520,10 @@ internal object BitPerfectOutput {
                     val level = DacVolume.fractionOf(
                         snapshot.copy(currentDb = pending.db.coerceAtMost(snapshot.maxDb)),
                     )
-                    volumeTarget?.takeIf { it.transport === transport }?.let { target ->
-                        appContextForApprovals?.let { dacMemory(it).saveVolume(target.dac, target.kind, level) }
+                    if (pending.persist) {
+                        volumeTarget?.takeIf { it.transport === transport }?.let { target ->
+                            appContextForApprovals?.let { dacMemory(it).saveVolume(target.dac, target.kind, level) }
+                        }
                     }
                     synchronized(this) {
                         if (active !== transport && parked !== transport) return@onSuccess

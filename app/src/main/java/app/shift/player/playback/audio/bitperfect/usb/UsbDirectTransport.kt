@@ -100,6 +100,7 @@ internal class UsbDirectTransport private constructor(
     private val verifier = BitPerfectVerifier()
     @Volatile private var lastVerdict = BitPerfectVerifier.Verdict(verified = false, blocker = null)
     private var playing = false
+    val isOutputPlaying: Boolean get() = playing && !detached && !closed && !parked
     private var quiesced = true
     private var finalFrame: Long? = null
     private var drainDeadlineNs = 0L
@@ -581,6 +582,8 @@ internal class UsbDirectTransport private constructor(
             softwareVolume: Boolean,
             keepAliveSpeaker: AudioDeviceInfo? = null,
             widerFirst: Boolean = false,
+            startCap: Float = DacMemory.START_CAP,
+            alwaysCap: Boolean = false,
             sessions: DacSessions = RealDacSessions,
             clockNs: () -> Long = System::nanoTime,
         ): UsbDirectTransport {
@@ -666,12 +669,12 @@ internal class UsbDirectTransport private constructor(
 
             val volume = session.volume
             val startLevel = if (volume != null) {
-                val hwStart = DacMemory.startLevel(savedLevel(VolumeKind.DIRECT_HARDWARE))
+                val hwStart = DacMemory.startLevel(savedLevel(VolumeKind.DIRECT_HARDWARE), startCap, alwaysCap)
                 val snap = toSnapshot(volume)
                 runCatching { volume.setDb(DacVolume.dbOf(snap, hwStart)) }
                 hwStart
             } else {
-                DacMemory.startLevel(savedLevel(VolumeKind.DIRECT_SOFTWARE))
+                DacMemory.startLevel(savedLevel(VolumeKind.DIRECT_SOFTWARE), startCap, alwaysCap)
             }
 
             return UsbDirectTransport(
@@ -703,6 +706,8 @@ internal class UsbDirectTransport private constructor(
             allowFixedVolume: Boolean = false,
             softwareVolume: Boolean = false,
             savedLevel: (VolumeKind) -> Float? = { null },
+            startCap: Float = DacMemory.START_CAP,
+            alwaysCap: Boolean = false,
             config: DacConfig = DacConfig(
                 requireHardwareVolume = !(allowFixedVolume || softwareVolume),
                 startupVolume = StartupVolume.Attenuate(),
@@ -719,11 +724,11 @@ internal class UsbDirectTransport private constructor(
             }
             val volume = session.volume
             val startLevel = if (volume != null) {
-                val hwStart = DacMemory.startLevel(savedLevel(VolumeKind.DIRECT_HARDWARE))
+                val hwStart = DacMemory.startLevel(savedLevel(VolumeKind.DIRECT_HARDWARE), startCap, alwaysCap)
                 runCatching { volume.setDb(DacVolume.dbOf(toSnapshot(volume), hwStart)) }
                 hwStart
             } else {
-                DacMemory.startLevel(savedLevel(VolumeKind.DIRECT_SOFTWARE))
+                DacMemory.startLevel(savedLevel(VolumeKind.DIRECT_SOFTWARE), startCap, alwaysCap)
             }
             return UsbDirectTransport(
                 session = session,

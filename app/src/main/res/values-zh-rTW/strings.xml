@@ -1767,4 +1767,15 @@
     <string name="listen_together_stream_quality">Data saver streaming</string>
     <string name="listen_together_stream_quality_original">Original quality · raw source audio</string>
     <string name="listen_together_stream_quality_saver">Data saver · caps Jellyfin &amp; Plex streams to 160 kbps</string>
+    <string name="usb_safety_plug_section">IEM safety plug</string>
+    <string name="usb_safety_plug_footer">Applies to Direct USB sessions with hardware or software volume. Fixed-volume DACs are skipped.</string>
+    <string name="usb_safety_plug_enabled">Start at a safe volume</string>
+    <string name="usb_safety_plug_enabled_subtitle">Caps volume when Direct USB opens a new session. Quieter saved levels stay unchanged.</string>
+    <string name="usb_safety_plug_cap">Startup volume cap</string>
+    <string name="usb_safety_plug_cap_subtitle">Maximum level when exclusive access starts</string>
+    <string name="usb_hearing_fade_enabled">Lower volume after long sessions</string>
+    <string name="usb_hearing_fade_enabled_subtitle">Gently turns volume down during long listening sessions without changing your saved DAC level</string>
+    <string name="usb_hearing_fade_trigger">Start lowering after</string>
+    <string name="usb_hearing_fade_floor">Target volume floor</string>
+    <string name="usb_hearing_fade_minutes_value">%dm</string>
 </resources>

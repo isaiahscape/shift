@@ -4274,6 +4274,11 @@ private fun UsbDacSettingsSection(
     val padded24Bit by AppSettings.usbPadded24Bit.collectAsStateWithLifecycle()
     val extendedQuirks by AppSettings.usbExtendedQuirks.collectAsStateWithLifecycle()
     val allowUnverifiedClock by AppSettings.usbAllowUnverifiedClock.collectAsStateWithLifecycle()
+    val safetyPlugEnabled by AppSettings.usbSafetyPlugEnabled.collectAsStateWithLifecycle()
+    val safetyPlugCap by AppSettings.usbSafetyPlugCap.collectAsStateWithLifecycle()
+    val hearingFadeEnabled by AppSettings.usbHearingFadeEnabled.collectAsStateWithLifecycle()
+    val hearingFadeMinutes by AppSettings.usbHearingFadeMinutes.collectAsStateWithLifecycle()
+    val hearingFadeFloor by AppSettings.usbHearingFadeFloor.collectAsStateWithLifecycle()
 
     SearchableSettingsGroup(
         search,
@@ -4437,6 +4442,89 @@ private fun UsbDacSettingsSection(
                     subtitle = stringResource(R.string.reset_dac_settings_subtitle),
                     onClick = onConfirmResetDac,
                     titleMaxLines = 2,
+                )
+            }
+        }
+    }
+
+    if ((bitPerfectEnabled && bitPerfectMode == BitPerfectMode.USB_DIRECT) || search.isFiltering) SearchableSettingsGroup(
+        search,
+        header = stringResource(R.string.usb_safety_plug_section),
+        footer = stringResource(R.string.usb_safety_plug_footer),
+        keepHeader = true,
+    ) {
+        val safetyTitle = stringResource(R.string.usb_safety_plug_enabled)
+        row(safetyTitle, "iem", "safety", "plug", "volume", "cap", "usb", "dac", "protect") {
+            SettingsRow(
+                icon = SfIcons.VolumeUp,
+                title = safetyTitle,
+                subtitle = stringResource(R.string.usb_safety_plug_enabled_subtitle),
+                trailing = {
+                    ExpressiveSwitch(
+                        checked = safetyPlugEnabled,
+                        onCheckedChange = AppSettings::setUsbSafetyPlugEnabled,
+                    )
+                },
+                onClick = { AppSettings.setUsbSafetyPlugEnabled(!safetyPlugEnabled) },
+            )
+        }
+        if (safetyPlugEnabled || search.isFiltering) {
+            val capTitle = stringResource(R.string.usb_safety_plug_cap)
+            val capPercent = (kotlin.math.round(safetyPlugCap * 100f)).toInt()
+            row(capTitle, "iem", "safety", "cap", "startup", "volume", "percent") {
+                SliderRow(
+                    icon = SfIcons.Tune,
+                    title = capTitle,
+                    subtitle = stringResource(R.string.usb_safety_plug_cap_subtitle),
+                    value = "$capPercent%",
+                    sliderValue = safetyPlugCap,
+                    onSliderValue = AppSettings::setUsbSafetyPlugCap,
+                    valueRange = 0.10f..0.80f,
+                    steps = 13,
+                )
+            }
+        }
+        val fadeTitle = stringResource(R.string.usb_hearing_fade_enabled)
+        row(fadeTitle, "iem", "hearing", "fade", "lower", "fatigue", "timer", "volume") {
+            SettingsRow(
+                icon = SfIcons.Clock,
+                title = fadeTitle,
+                subtitle = stringResource(R.string.usb_hearing_fade_enabled_subtitle),
+                trailing = {
+                    ExpressiveSwitch(
+                        checked = hearingFadeEnabled,
+                        onCheckedChange = AppSettings::setUsbHearingFadeEnabled,
+                    )
+                },
+                onClick = { AppSettings.setUsbHearingFadeEnabled(!hearingFadeEnabled) },
+            )
+        }
+        if (hearingFadeEnabled || search.isFiltering) {
+            val triggerTitle = stringResource(R.string.usb_hearing_fade_trigger)
+            val minuteChoices = app.shift.player.playback.audio.bitperfect.usb.UsbHearingGuard.TRIGGER_MINUTES_CHOICES
+            row(triggerTitle, "iem", "hearing", "minutes", "timer", "delay") {
+                SettingsRow(
+                    icon = SfIcons.Clock,
+                    title = triggerTitle,
+                )
+                SegmentedControl(
+                    options = minuteChoices.map { stringResource(R.string.usb_hearing_fade_minutes_value, it) },
+                    selectedIndex = minuteChoices.indexOf(hearingFadeMinutes).coerceAtLeast(3),
+                    onSelect = { AppSettings.setUsbHearingFadeMinutes(minuteChoices[it]) },
+                    modifier = Modifier.padding(start = TEXT_INSET, end = ROW_INSET, bottom = 14.dp),
+                )
+            }
+            val floorTitle = stringResource(R.string.usb_hearing_fade_floor)
+            val floorPercent = (kotlin.math.round(hearingFadeFloor * 100f)).toInt()
+            row(floorTitle, "iem", "hearing", "floor", "minimum", "target", "volume") {
+                SliderRow(
+                    icon = SfIcons.Tune,
+                    title = floorTitle,
+                    value = "$floorPercent%",
+                    sliderValue = hearingFadeFloor,
+                    onSliderValue = AppSettings::setUsbHearingFadeFloor,
+                    valueRange = 0.10f..0.50f,
+                    steps = 7,
                 )
             }
         }

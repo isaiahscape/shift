@@ -488,6 +488,11 @@ object AppSettings {
     val usbAllowFixedVolume = MutableStateFlow(false)
     val usbQueueProfile = MutableStateFlow("BALANCED")
     val usbAdaptiveQueue = MutableStateFlow(true)
+    val usbSafetyPlugEnabled = MutableStateFlow(true)
+    val usbSafetyPlugCap = MutableStateFlow(0.30f)
+    val usbHearingFadeEnabled = MutableStateFlow(false)
+    val usbHearingFadeMinutes = MutableStateFlow(30)
+    val usbHearingFadeFloor = MutableStateFlow(0.20f)
     val usbCancelInFlightOnFlush = MutableStateFlow(true)
     val usbPadded24Bit = MutableStateFlow(false)
     val usbExtendedQuirks = MutableStateFlow(false)
@@ -1239,6 +1244,11 @@ object AppSettings {
         usbAllowFixedVolume.value = prefs.getBoolean(KEY_USB_ALLOW_FIXED_VOLUME, false)
         usbQueueProfile.value = prefs.getString(KEY_USB_QUEUE_PROFILE, "BALANCED") ?: "BALANCED"
         usbAdaptiveQueue.value = prefs.getBoolean(KEY_USB_ADAPTIVE_QUEUE, true)
+        usbSafetyPlugEnabled.value = prefs.getBoolean(KEY_USB_SAFETY_PLUG_ENABLED, true)
+        usbSafetyPlugCap.value = prefs.getFloat(KEY_USB_SAFETY_PLUG_CAP, 0.30f).coerceIn(0.10f, 0.80f)
+        usbHearingFadeEnabled.value = prefs.getBoolean(KEY_USB_HEARING_FADE_ENABLED, false)
+        usbHearingFadeMinutes.value = prefs.getInt(KEY_USB_HEARING_FADE_MINUTES, 30).coerceIn(15, 60)
+        usbHearingFadeFloor.value = prefs.getFloat(KEY_USB_HEARING_FADE_FLOOR, 0.20f).coerceIn(0.10f, 0.50f)
         usbCancelInFlightOnFlush.value = prefs.getBoolean(KEY_USB_CANCEL_ON_FLUSH, true)
         usbPadded24Bit.value = prefs.getBoolean(KEY_USB_PADDED_24_BIT, false)
         usbExtendedQuirks.value = prefs.getBoolean(KEY_USB_EXTENDED_QUIRKS, false)
@@ -2449,6 +2459,34 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_USB_ADAPTIVE_QUEUE, value).apply()
     }
 
+    fun setUsbSafetyPlugEnabled(value: Boolean) {
+        usbSafetyPlugEnabled.value = value
+        if (this::prefs.isInitialized) prefs.edit().putBoolean(KEY_USB_SAFETY_PLUG_ENABLED, value).apply()
+    }
+
+    fun setUsbSafetyPlugCap(value: Float) {
+        val clamped = (kotlin.math.round(value * 20f) / 20f).coerceIn(0.10f, 0.80f)
+        usbSafetyPlugCap.value = clamped
+        if (this::prefs.isInitialized) prefs.edit().putFloat(KEY_USB_SAFETY_PLUG_CAP, clamped).apply()
+    }
+
+    fun setUsbHearingFadeEnabled(value: Boolean) {
+        usbHearingFadeEnabled.value = value
+        if (this::prefs.isInitialized) prefs.edit().putBoolean(KEY_USB_HEARING_FADE_ENABLED, value).apply()
+    }
+
+    fun setUsbHearingFadeMinutes(value: Int) {
+        val clamped = value.coerceIn(15, 60)
+        usbHearingFadeMinutes.value = clamped
+        if (this::prefs.isInitialized) prefs.edit().putInt(KEY_USB_HEARING_FADE_MINUTES, clamped).apply()
+    }
+
+    fun setUsbHearingFadeFloor(value: Float) {
+        val clamped = (kotlin.math.round(value * 20f) / 20f).coerceIn(0.10f, 0.50f)
+        usbHearingFadeFloor.value = clamped
+        if (this::prefs.isInitialized) prefs.edit().putFloat(KEY_USB_HEARING_FADE_FLOOR, clamped).apply()
+    }
+
     fun setUsbCancelInFlightOnFlush(value: Boolean) {
         usbCancelInFlightOnFlush.value = value
         prefs.edit().putBoolean(KEY_USB_CANCEL_ON_FLUSH, value).apply()
@@ -3352,6 +3390,11 @@ object AppSettings {
     private const val KEY_STAGE_DIFFUSE_BACKGROUND = "stage_diffuse_background"
     private const val KEY_USB_QUEUE_PROFILE = "usb_queue_profile"
     private const val KEY_USB_ADAPTIVE_QUEUE = "usb_adaptive_queue"
+    private const val KEY_USB_SAFETY_PLUG_ENABLED = "usb_safety_plug_enabled"
+    private const val KEY_USB_SAFETY_PLUG_CAP = "usb_safety_plug_cap"
+    private const val KEY_USB_HEARING_FADE_ENABLED = "usb_hearing_fade_enabled"
+    private const val KEY_USB_HEARING_FADE_MINUTES = "usb_hearing_fade_minutes"
+    private const val KEY_USB_HEARING_FADE_FLOOR = "usb_hearing_fade_floor"
     private const val KEY_USB_CANCEL_ON_FLUSH = "usb_cancel_in_flight_on_flush"
     private const val KEY_USB_PADDED_24_BIT = "usb_padded_24_bit"
     private const val KEY_USB_EXTENDED_QUIRKS = "usb_extended_quirks"

@@ -33,6 +33,13 @@ class DacMemoryTest {
     }
 
     @Test
+    fun alwaysCapClampsLouderSavedLevelsWithoutBoostingQuieterOnes() {
+        assertEquals(0.30f, DacMemory.startLevel(null, cap = 0.30f, alwaysCap = true))
+        assertEquals(0.30f, DacMemory.startLevel(0.75f, cap = 0.30f, alwaysCap = true))
+        assertEquals(0.15f, DacMemory.startLevel(0.15f, cap = 0.30f, alwaysCap = true))
+    }
+
+    @Test
     fun aForgottenLevelGivesTheStartingLevelAgain() {
         memory.saveVolume(dac, hardware, 0.9f)
         memory.forgetVolume(dac, hardware)

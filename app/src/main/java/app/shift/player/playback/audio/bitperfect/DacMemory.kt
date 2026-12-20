@@ -231,8 +231,19 @@ internal class DacMemory(private val store: Store, private val stamp: String) {
         /** Android's media volume for a USB DAC with no level of the listener's, or one it refuses. */
         const val MEDIA_DEFAULT = 0.6f
 
-        /** Where a DAC starts: the listener's level, however loud or quiet, else [START_CAP]. */
-        fun startLevel(saved: Float?): Float = saved ?: START_CAP
+        /**
+         * Where a DAC starts: when [alwaysCap] is true, clamps any saved level down
+         * to [cap] (never boosting above a quieter saved level). Otherwise preserves
+         * the listener's saved level and uses [cap] only when none is saved.
+         */
+        fun startLevel(saved: Float?, cap: Float = START_CAP, alwaysCap: Boolean = false): Float {
+            val safeCap = cap.coerceIn(0.05f, 1f)
+            return when {
+                saved == null -> safeCap
+                alwaysCap -> minOf(saved, safeCap)
+                else -> saved
+            }
+        }
 
         /** Android's media volume step for [level] of a range of [max] steps. */
         fun mediaIndex(level: Float, max: Int): Int = (level * max + 0.001f).toInt().coerceIn(0, max)
