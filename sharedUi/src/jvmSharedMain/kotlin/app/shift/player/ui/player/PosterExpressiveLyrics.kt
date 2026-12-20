@@ -387,8 +387,8 @@ internal fun PosterExpressiveTitle(
 // ---- Expressive Lyrics ---------------------------------------------------------------
 
 internal const val POSTER_ENTER_LEAD_MS = 420L
-private const val POSTER_ENTER_MS = 560f
-private const val POSTER_ENTER_STAGGER_MS = 65f
+private const val POSTER_ENTER_MS = 280f
+private const val POSTER_ENTER_STAGGER_MS = 0f
 internal const val POSTER_EXIT_MS = 460f
 private const val POSTER_EXIT_STAGGER_MS = 40f
 private const val POSTER_RISE_SHARE = 0.55f
@@ -1343,7 +1343,7 @@ private fun PosterAnimatedLine(
         val e = enterOf(order, t)
         val out = exitOf(order, t)
         translationX = x - bleed
-        translationY = y + offsetY(t) - bleed + (1f - e) * liftPx * 0.55f - out * out * liftPx * 0.9f
+        translationY = y + offsetY(t) - bleed - out * out * liftPx * 0.9f
         alpha = (e * (1f - out)).coerceIn(0f, 1f) * alphaScale
         val zoom = if (reduceMotion) 1f else (0.94f + 0.06f * e) * (1f + 0.08f * out)
         scaleX = zoom

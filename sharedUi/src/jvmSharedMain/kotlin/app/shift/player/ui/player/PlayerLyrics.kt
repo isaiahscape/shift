@@ -2704,11 +2704,6 @@ internal fun LyricsPanel(
                 // fan out; the ones it is moving away from arrive together.
                 val behind = if (run.delta >= 0f) index - focusLine else focusLine - index
                 val intenseMotion = lyricsStyle.rises && lyricsStyle != LyricsStyle.DEFAULT && !reduceAnimation
-                val lineLift by animateFloatAsState(
-                    targetValue = if (intenseMotion && isSynced && !line.isWordSynced && !isActive && !sung) 6f else 0f,
-                    animationSpec = tween(if (intenseMotion) 300 else 0, easing = LYRIC_EASING),
-                    label = "lineLyricLift",
-                )
                 val staggerDelay = if (lyricsStyle.rises && !reduceAnimation) {
                     val stagger = if (intenseMotion) STAGGER_FRACTION * 1.35f else STAGGER_FRACTION
                     behind.coerceIn(0, STAGGER_STEPS) * stagger * run.durationMs
@@ -2767,7 +2762,7 @@ internal fun LyricsPanel(
                         // Rows with nothing to catch up on never read the clock
                         // at all, so a handover only invalidates the handful of
                         // layers that are actually fanning out.
-                        translationY = lineLift.dp.toPx() + if (staggerDelay <= 0f) {
+                        translationY = if (staggerDelay <= 0f) {
                             0f
                         } else {
                             val elapsed = since.floatValue
