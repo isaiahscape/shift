@@ -6,7 +6,12 @@
 package app.shift.player.ui.player
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import kotlin.math.roundToInt
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.text.style.TextAlign
@@ -717,6 +722,7 @@ private fun AlternateNowPlayingBody(args: AlternateNowPlayingArgs): Unit = with(
                                     Modifier
                                         .width(leftWidth)
                                         .fillMaxHeight()
+                                        .then(if (pane != PlayerPane.Main) Modifier.clipToBounds() else Modifier)
                                         .onGloballyPositioned { if (pane == PlayerPane.Main) onArtworkBand(it.boundsInRoot()) },
                                     contentAlignment = Alignment.Center,
                                 ) {
@@ -834,14 +840,17 @@ private fun AlternateNowPlayingBody(args: AlternateNowPlayingArgs): Unit = with(
                                             ),
                                         )
                                         .padding(
-                                            start = if (narrowLandscape) 8.dp else 14.dp,
+                                            start = if (narrowLandscape) 12.dp else 20.dp,
                                             end = if (narrowLandscape) 10.dp else 18.dp,
                                         ),
                                 ) {
                                     Column(
                                         Modifier.fillMaxSize().padding(
-                                            top = if (vinyl) alternatePlayerHandleHeight else 24.dp,
-                                            bottom = landscapeFooterBottomPadding(maxHeight),
+                                            top = if (pane == PlayerPane.Lyrics) 4.dp
+                                            else if (vinyl) alternatePlayerHandleHeight
+                                            else 24.dp,
+                                            bottom = if (pane == PlayerPane.Lyrics && !deckVisible) 4.dp
+                                            else landscapeFooterBottomPadding(maxHeight),
                                         ),
                                         verticalArrangement = Arrangement.spacedBy(controlsSpacing),
                                     ) {
@@ -953,7 +962,15 @@ private fun AlternateNowPlayingBody(args: AlternateNowPlayingArgs): Unit = with(
                                                 }
                                             }
                                         }
-                                        actions(true)
+                                        AnimatedVisibility(
+                                            visible = pane != PlayerPane.Lyrics || deckVisible,
+                                            enter = if (reduceAnimation) EnterTransition.None
+                                            else fadeIn(tween(220)) + expandVertically(tween(220)),
+                                            exit = if (reduceAnimation) ExitTransition.None
+                                            else fadeOut(tween(160)) + shrinkVertically(tween(160)),
+                                        ) {
+                                            actions(true)
+                                        }
                                     }
                                 }
                             }

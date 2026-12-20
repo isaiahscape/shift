@@ -2219,6 +2219,7 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                 status = lyricsTranslation.status,
                 onStatusClick = { showLyricsProviders = true },
                 picking = lyricPicker.picking,
+                controlsOpen = lyricsControlsOpen,
                 pickBar = {
                     LyricsPickBar(
                         shareEnabled = lyricPicker.picks.isNotEmpty() &&
@@ -2232,16 +2233,22 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                     RomanizationToggleButton(
                         state = lyricsTranslation.romanizationState,
                         showingRomanization = lyricsTranslation.showingRomanization,
-                        enabled = !lyrics.isNullOrEmpty(),
-                        onClick = lyricsTranslation.toggleRomanization,
+                        enabled = lyricsControlsOpen && !lyrics.isNullOrEmpty(),
+                        onClick = {
+                            lyricsControlsOpen = true
+                            lyricsTranslation.toggleRomanization()
+                        },
                     )
                 },
                 translationToggle = {
                     TranslationToggleButton(
                         state = lyricsTranslation.translationState,
                         showingTranslation = lyricsTranslation.showingTranslation,
-                        enabled = !lyrics.isNullOrEmpty(),
-                        onClick = lyricsTranslation.toggleTranslation,
+                        enabled = lyricsControlsOpen && !lyrics.isNullOrEmpty(),
+                        onClick = {
+                            lyricsControlsOpen = true
+                            lyricsTranslation.toggleTranslation()
+                        },
                     )
                 },
             ) { panelModifier ->
@@ -2259,9 +2266,9 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                         isPlaying = isPlaying && position.advancing,
                         active = active,
                         onSeekToLine = seekToLyric,
-                        controlsOpen = if (alternateLayout && !sideways) lyricsControlsOpen else true,
-                        onRevealControls = { if (alternateLayout && !sideways) lyricsControlsOpen = true },
-                        onHideControls = { if (alternateLayout && !sideways) lyricsControlsOpen = false },
+                        controlsOpen = lyricsControlsOpen,
+                        onRevealControls = { lyricsControlsOpen = true },
+                        onHideControls = { lyricsControlsOpen = false },
                         translationProgress = particleProgress,
                         canPick = lyricsShareEnabled,
                         picking = lyricPicker.picking,
@@ -3759,7 +3766,10 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                                         state = lyricsTranslation.romanizationState,
                                         showingRomanization = lyricsTranslation.showingRomanization,
                                         enabled = translateShown && !lyrics.isNullOrEmpty(),
-                                        onClick = lyricsTranslation.toggleRomanization,
+                                        onClick = {
+                                            lyricsControlsOpen = true
+                                            lyricsTranslation.toggleRomanization()
+                                        },
                                     )
                                 }
                                 Box(
@@ -3773,7 +3783,10 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                                         // Not tappable on the way out: a disc at 20%
                                         // opacity is on its way to gone, not a target.
                                         enabled = translateShown && !lyrics.isNullOrEmpty(),
-                                        onClick = lyricsTranslation.toggleTranslation,
+                                        onClick = {
+                                            lyricsControlsOpen = true
+                                            lyricsTranslation.toggleTranslation()
+                                        },
                                     )
                                 }
                             }

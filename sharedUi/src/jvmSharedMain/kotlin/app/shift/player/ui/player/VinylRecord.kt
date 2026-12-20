@@ -124,15 +124,16 @@ internal class RecordGeometry(
         if (beside) {
             center = Offset(radius + size.width * 0.025f, if (landscape) size.height * 0.50f else radius)
             pivot = Offset(
-                (center.x + radius * 1.11f).coerceAtMost(size.width - unit * 0.09f),
+                (center.x + radius * 1.11f).coerceAtMost(size.width - unit * 0.14f),
                 (center.y - radius * 0.62f).coerceAtLeast(unit * 0.13f),
             )
         } else if (landscape) {
             // Portrait-style cropped close-up disc in landscape with the natural
-            // 1.24x tonearm reach anchored in the top-right corner of the vinyl pane.
+            // 1.24x tonearm reach kept inside the vinyl pane so the counterweight
+            // never overlaps the lyrics or controls column.
             pivot = Offset(
-                size.width * 0.89f,
-                maxOf(size.height * 0.14f, mountTopInset + unit * 0.088f).coerceAtMost(size.height * 0.35f),
+                size.width * 0.82f,
+                maxOf(size.height * 0.16f, mountTopInset + unit * 0.088f).coerceAtMost(size.height * 0.35f),
             )
             val centerY = size.height * 0.50f
             val vertical = centerY - pivot.y
