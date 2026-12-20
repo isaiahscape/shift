@@ -2,6 +2,7 @@ package app.shift.player.data.listentogether
 
 import android.content.Context
 import android.net.Uri
+import app.shift.player.data.AppDiagnostics
 import app.shift.player.data.DebugLog as Log
 import app.shift.player.data.Http
 import app.shift.player.data.smb.SmbAuth
@@ -44,22 +45,27 @@ internal class P2pAudioStreamer(
     suspend fun handleConnection(conn: Connection) = withContext(Dispatchers.IO) {
         var counted = false
         var gracefulFinish = false
+        var stage = "accept_bi"
         try {
             val bi = conn.acceptBi()
             val send = bi.send()
             val recv = bi.recv()
+            stage = "read_req"
             val request = readHeader(recv, P2pAudioRequest.serializer()) ?: run {
+                AppDiagnostics.record("P2P host fail: bad_request")
                 writeErrorAndFinish(send, "bad_request")
                 gracefulFinish = true
                 return@withContext
             }
 
             if (!isSharingEnabled()) {
+                AppDiagnostics.record("P2P host fail: sharing_disabled")
                 writeErrorAndFinish(send, "sharing_disabled")
                 gracefulFinish = true
                 return@withContext
             }
             if (!authenticateToken(request.token)) {
+                AppDiagnostics.record("P2P host fail: bad_token")
                 writeErrorAndFinish(send, "bad_token")
                 gracefulFinish = true
                 return@withContext
@@ -67,6 +73,7 @@ internal class P2pAudioStreamer(
             val limit = maxConcurrentStreams().coerceAtLeast(1)
             if (activeStreams.incrementAndGet() > limit) {
                 activeStreams.decrementAndGet()
+                AppDiagnostics.record("P2P host fail: busy")
                 writeErrorAndFinish(send, "busy")
                 gracefulFinish = true
                 return@withContext
@@ -75,21 +82,26 @@ internal class P2pAudioStreamer(
 
             val rawUri = resolveTrackUri(request.videoId)
             if (rawUri.isNullOrBlank()) {
+                AppDiagnostics.record("P2P host fail: track_unavailable")
                 writeErrorAndFinish(send, "track_unavailable")
                 gracefulFinish = true
                 return@withContext
             }
 
+            val scheme = runCatching { Uri.parse(rawUri).scheme?.lowercase() }.getOrNull() ?: "none"
             val quality = P2pStreamQuality.fromWire(request.quality)
             val offset = request.offsetBytes.coerceAtLeast(0L)
+            stage = "open_track_$scheme"
             val opened = openTrack(rawUri, quality, offset)
             if (opened == null) {
+                AppDiagnostics.record("P2P host fail: open_failed ($scheme)")
                 writeErrorAndFinish(send, "open_failed")
                 gracefulFinish = true
                 return@withContext
             }
 
             opened.use { source ->
+                stage = "write_resp"
                 writeResponse(
                     send,
                     P2pAudioResponse(
@@ -100,6 +112,7 @@ internal class P2pAudioStreamer(
                         seekable = source.seekable,
                     ),
                 )
+                stage = "stream_body"
                 val buf = ByteArray(P2pAudioProtocol.CHUNK_BYTES)
                 while (isSharingEnabled()) {
                     val read = source.read(buf)
@@ -113,7 +126,8 @@ internal class P2pAudioStreamer(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (e: Exception) {
-            Log.w(TAG, "P2P audio stream ended: ${e.message}")
+            Log.w(TAG, "P2P audio stream ended at $stage: ${e.message}")
+            AppDiagnostics.record("P2P host error ($stage): ${e.javaClass.simpleName}", e)
         } finally {
             if (counted) activeStreams.decrementAndGet()
             if (gracefulFinish) {

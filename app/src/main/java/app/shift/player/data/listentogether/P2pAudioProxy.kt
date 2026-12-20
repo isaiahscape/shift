@@ -1,5 +1,6 @@
 package app.shift.player.data.listentogether
 
+import app.shift.player.data.AppDiagnostics
 import app.shift.player.data.DebugLog as Log
 import computer.iroh.Connection
 import java.io.BufferedReader
@@ -18,6 +19,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 
 /**
  * Localhost-only (`127.0.0.1`) HTTP loopback proxy that bridges Media3 to a
@@ -73,6 +75,8 @@ internal class P2pAudioProxy(
 
     private suspend fun handleClient(client: Socket) {
         var hostConn: Connection? = null
+        var headersSent = false
+        var stage = "read_request"
         client.use { socket ->
             val out = socket.getOutputStream()
             try {
@@ -80,12 +84,14 @@ internal class P2pAudioProxy(
                 val requestLine = reader.readLine() ?: return
                 val parts = requestLine.split(' ')
                 if (parts.size < 2 || (parts[0] != "GET" && parts[0] != "HEAD")) {
+                    AppDiagnostics.record("P2P proxy fail: method_not_allowed")
                     writeHttpError(out, 405, "Method Not Allowed")
                     return
                 }
                 val path = parts[1].substringBefore('?')
                 val prefix = "/$sessionToken/"
                 if (!path.startsWith(prefix)) {
+                    AppDiagnostics.record("P2P proxy fail: bad_token_path")
                     writeHttpError(out, 403, "Forbidden")
                     return
                 }
@@ -101,14 +107,18 @@ internal class P2pAudioProxy(
                 }
                 val token = getMemberToken()
                 if (token.isNullOrBlank()) {
+                    AppDiagnostics.record("P2P proxy fail: no_member_token")
                     writeHttpError(out, 403, "Not in party")
                     return
                 }
                 val requestedOffset = P2pAudioProtocol.parseRangeStart(rangeHeader)
-                val conn = openHostAudioConnection().also { hostConn = it }
+                stage = "connect"
+                val conn = withTimeout(CONNECT_TIMEOUT_MS) { openHostAudioConnection() }.also { hostConn = it }
+                stage = "open_bi"
                 val bi = conn.openBi()
                 val send = bi.send()
                 val recv = bi.recv()
+                stage = "write_req"
                 val reqBytes = json.encodeToString(
                     P2pAudioRequest.serializer(),
                     P2pAudioRequest(
@@ -121,17 +131,22 @@ internal class P2pAudioProxy(
                 send.writeAll(ByteBuffer.allocate(4 + reqBytes.size).putInt(reqBytes.size).put(reqBytes).array())
                 runCatching { send.finish() }
 
+                stage = "read_resp_len"
                 val respLen = ByteBuffer.wrap(recv.readExact(4u)).int
                 if (respLen !in 1..P2pAudioProtocol.MAX_HEADER_BYTES) {
+                    AppDiagnostics.record("P2P proxy fail: bad_header_len")
                     writeHttpError(out, 502, "Bad host header")
                     return
                 }
+                stage = "read_resp_body"
                 val resp = json.decodeFromString(
                     P2pAudioResponse.serializer(),
                     String(recv.readExact(respLen.toUInt()), Charsets.UTF_8),
                 )
                 if (!resp.ok) {
-                    writeHttpError(out, 404, resp.error ?: "Unavailable")
+                    val err = resp.error?.takeIf { it.isNotBlank() } ?: "unavailable"
+                    AppDiagnostics.record("P2P proxy host_error: $err")
+                    writeHttpError(out, 404, err)
                     return
                 }
                 val isPartial = requestedOffset > 0L && resp.offsetBytes == requestedOffset && resp.totalBytes > 0L
@@ -150,10 +165,13 @@ internal class P2pAudioProxy(
                     }
                     append("\r\n")
                 }
+                stage = "write_http_header"
                 out.write(header.toByteArray(Charsets.US_ASCII))
                 out.flush()
+                headersSent = true
                 if (parts[0] == "HEAD") return
 
+                stage = "stream_body"
                 while (scope.isActive) {
                     val chunk = recv.read(P2pAudioProtocol.CHUNK_BYTES.toUInt())
                     if (chunk.isEmpty()) break
@@ -161,7 +179,11 @@ internal class P2pAudioProxy(
                 }
                 out.flush()
             } catch (e: Exception) {
-                Log.w(TAG, "P2P loopback audio request closed: ${e.message}")
+                Log.w(TAG, "P2P loopback audio request closed at $stage: ${e.message}")
+                AppDiagnostics.record("P2P proxy fail ($stage): ${e.javaClass.simpleName}", e)
+                if (!headersSent) {
+                    writeHttpError(out, 502, "P2P stream failed")
+                }
             } finally {
                 runCatching { hostConn?.close(0L, ByteArray(0)) }
             }
@@ -178,5 +200,6 @@ internal class P2pAudioProxy(
 
     private companion object {
         const val TAG = "P2pAudioProxy"
+        const val CONNECT_TIMEOUT_MS = 15_000L
     }
 }
