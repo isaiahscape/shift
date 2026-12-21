@@ -1089,6 +1089,7 @@ object AppSettings {
             migrateLegacyLocalMusicConfig(context)
         }
         RetiredSettings.removeFrom(prefs)
+        turnRomanizationOffOnce(prefs)
         moveSecretsOutOfSettings()
         app.shift.player.data.spotify.LocalPlaylistStore.init(context)
         app.shift.player.data.OfflinePlaylists.init(
@@ -2035,6 +2036,21 @@ object AppSettings {
     fun setAutoRomanizeLyrics(value: Boolean) {
         autoRomanizeLyrics.value = value
         prefs.edit().putBoolean(KEY_AUTO_ROMANIZE_LYRICS, value).apply()
+    }
+
+    /**
+     * Romanized pronunciation under lyrics is off by default from 1.2.2, and
+     * that includes installs that already had it on: earlier versions switched
+     * it on for every new install, so most people never chose it. Done once per
+     * device; turning it back on afterwards sticks. The marker is
+     * [DEVICE_LOCAL], so a restored backup neither repeats nor skips it.
+     */
+    internal fun turnRomanizationOffOnce(prefs: SharedPreferences) {
+        if (prefs.getBoolean(KEY_ROMANIZE_OFF_DONE, false)) return
+        prefs.edit()
+            .putBoolean(KEY_AUTO_ROMANIZE_LYRICS, false)
+            .putBoolean(KEY_ROMANIZE_OFF_DONE, true)
+            .apply()
     }
 
     fun setSyncedLyrics(value: Boolean) {
@@ -3229,6 +3245,7 @@ object AppSettings {
         "telemetry_fallback_id",
         KEY_FORCE_DOLBY_ATMOS,
         KEY_LOCAL_ALL_FILES_PROMPT_SHOWN,
+        KEY_ROMANIZE_OFF_DONE,
     )
 
     const val DEFAULT_LOCAL_MIN_DURATION_SEC = 30
@@ -3365,6 +3382,9 @@ object AppSettings {
     private const val KEY_WD_LYRICS_HIDE_PAUSED = "wd_lyrics_hide_paused"
     private const val KEY_TRANSLATION_LANGUAGE = "translation_language"
     private const val KEY_AUTO_ROMANIZE_LYRICS = "auto_romanize_lyrics"
+
+    /** Set once [turnRomanizationOffOnce] has run on this device. */
+    internal const val KEY_ROMANIZE_OFF_DONE = "default_reset_romanize_off_v1"
     private const val KEY_SIGNATURE_API_ENABLED = "signature_api_enabled"
     private const val KEY_APPLE_MUSIC_INFO = "apple_music_info"
     private const val KEY_MOTION_ART_QUALITY_WIFI = "motion_art_quality_wifi"
