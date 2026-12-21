@@ -1,6 +1,10 @@
 package app.shift.player.ui.player
 
 import androidx.compose.animation.AnimatedVisibility
+import app.shift.player.playback.smart.formatMixTime
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.TextStyle
 import app.shift.player.playback.smart.withHandle
 import app.shift.player.playback.smart.MixItShape
 import app.shift.player.playback.smart.MixItHandle
@@ -96,6 +100,7 @@ import coil3.compose.LocalPlatformContext
 import coil3.SingletonImageLoader
 import app.shift.player.data.settings.MixDeck
 import app.shift.player.data.settings.MixTransitionView
+import app.shift.player.data.settings.gridBeats
 import app.shift.player.sharedui.resources.*
 import app.shift.player.ui.components.optimizedHazeEffect
 import app.shift.player.ui.utils.containSheetGestures
@@ -158,6 +163,17 @@ class MixDeckPalette(
     val playhead: Color,
     /** Fixed waveform colours — lows, mids, highs — or null to take them from each cover. */
     val waves: List<Color>? = null,
+    /** Each song's own beat and bar lines across its whole deck, instead of the faint marks inside the frame. */
+    val wholeGrid: Boolean = false,
+    /** How bright the waveform stays outside the mix window: 1 for not dimmed. */
+    val outsideAlpha: Float = 1f,
+    /** Full-height lines on the frame's start and end, so they read against any waveform. */
+    val edgeLines: Boolean = false,
+    /** A wider line under the fade curve, so it reads against any waveform; null for none. */
+    val faderOutline: Color? = null,
+    /** The live time readout while a deck or edge is dragged; null for none. */
+    val tag: Color? = null,
+    val tagText: Color = Color.White,
 ) {
     companion object {
         val Dj = MixDeckPalette(
@@ -511,6 +527,8 @@ private fun MixDecks(
     // being reshaped by a finger, and whether the bars pill is open.
     var outShift by remember { mutableFloatStateOf(0f) }
     var inShift by remember { mutableFloatStateOf(0f) }
+    // What the finger is moving now, so the tag shows that and not a drag still settling.
+    var dragging by remember { mutableStateOf<String?>(null) }
     // The frame's edges as a finger holds them, px from where they stand.
     var outLeft by remember { mutableFloatStateOf(0f) }
     var outRight by remember { mutableFloatStateOf(0f) }
@@ -540,6 +558,7 @@ private fun MixDecks(
     LaunchedEffect(released, touches) {
         if (released == 0) return@LaunchedEffect
         delay(SETTLE_MS)
+        dragging = null
         outShift = 0f
         inShift = 0f
         outLeft = 0f
@@ -563,6 +582,8 @@ private fun MixDecks(
         shaping = false
     }
     val latestEditing by rememberUpdatedState(editing)
+    val measurer = rememberTextMeasurer()
+    val tagStyle = TextStyle(color = palette.tagText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
@@ -593,6 +614,7 @@ private fun MixDecks(
                                 editing = { latestEditing },
                                 onDeckDrag = { outgoing, px ->
                                     touches++
+                                    dragging = if (outgoing) "outShift" else "inShift"
                                     if (outgoing) outShift += px else inShift += px
                                 },
                                 onDeckRelease = { outgoing ->
@@ -607,6 +629,7 @@ private fun MixDecks(
                                 },
                                 onEdgeDrag = { edge, px ->
                                     touches++
+                                    dragging = edge.name
                                     when (edge) {
                                         FrameEdge.OUT_LEFT -> outLeft += px
                                         FrameEdge.OUT_RIGHT -> outRight += px
@@ -679,6 +702,32 @@ private fun MixDecks(
                         drawCircle(palette.gripOutline, radius = 8.dp.toPx(), center = at)
                         drawCircle(palette.fader, radius = 5.5.dp.toPx(), center = at)
                     }
+                }
+            }
+            // Where a drag will land, to the millisecond, over the deck being dragged.
+            val tagColor = palette.tag
+            if (canEdit && tagColor != null) {
+                val outSpp = deckSecondsPerPx(view.outStart, view.outEnd, size.width)
+                val inSpp = deckSecondsPerPx(view.inStart, view.inEnd, size.width)
+                val left = size.width * BoxStart
+                val right = size.width * BoxEnd
+                val landing: Triple<Double, Float, Float>? = when (dragging) {
+                    FrameEdge.OUT_LEFT.name -> Triple(view.outStart + outLeft * outSpp, left + outLeft, topDeck)
+                    FrameEdge.OUT_RIGHT.name -> Triple(view.outEnd + outRight * outSpp, right + outRight, topDeck)
+                    "outShift" -> Triple(view.outStart - outShift * outSpp, left, topDeck)
+                    FrameEdge.IN_LEFT.name -> Triple(view.inStart + inLeft * inSpp, left + inLeft, bottomDeck)
+                    "inShift" -> Triple(view.inStart - inShift * inSpp, left, bottomDeck)
+                    else -> null
+                }
+                landing?.let { (seconds, x, deckTop) ->
+                    val text = measurer.measure(formatMixTime(seconds.coerceAtLeast(0.0)), tagStyle)
+                    val pad = 6.dp.toPx()
+                    val w = text.size.width + pad * 2
+                    val h = text.size.height + pad
+                    val tagLeft = (x - w / 2f).coerceIn(0f, (size.width - w).coerceAtLeast(0f))
+                    val tagTop = deckTop + 4.dp.toPx()
+                    drawRoundRect(tagColor, Offset(tagLeft, tagTop), Size(w, h), CornerRadius(h / 2f))
+                    drawText(text, topLeft = Offset(tagLeft + pad, tagTop + pad / 2f))
                 }
             }
             // The playhead, through both decks at once: they are the same moment.
@@ -896,8 +945,28 @@ private fun DrawScope.drawDeck(
     val half = height / 2f * 0.86f
     val fader = faderOverride ?: if (outgoing) view.fadeOut else view.fadeIn
 
-    // The beat grid, under everything.
-    clipRect(boxLeft, top, boxRight, floor) {
+    // The span of this track the popup shows: the blend plus its context either side.
+    val (gridStart, gridEnd) = if (outgoing) view.outStart to view.outEnd else view.inStart to view.inEnd
+    val gridContext = (gridEnd - gridStart) * ContextFraction
+    val gridShownStart = gridStart - gridContext
+    val gridPps = size.width / ((gridEnd - gridStart) + 2 * gridContext)
+    if (palette.wholeGrid && deck.beatSeconds > 0.0 && gridPps > 0.0 && gridPps.isFinite()) {
+        // The editor: this song's own beats and bars across the whole deck, moving with it.
+        val from = gridShownStart - shift / gridPps
+        val to = from + size.width / gridPps
+        fun x(t: Double) = ((t - gridShownStart) * gridPps).toFloat() + shift
+        clipRect(0f, top, size.width, floor) {
+            val beatColor = palette.beatLine.copy(alpha = 0.22f)
+            for (n in gridBeats(deck.firstBeat, deck.beatSeconds, from, to)) {
+                val at = x(deck.firstBeat + n * deck.beatSeconds)
+                drawLine(beatColor, Offset(at, top), Offset(at, floor), 1.dp.toPx())
+            }
+            for (bar in deck.downbeats) {
+                if (bar < from || bar > to) continue
+                drawLine(palette.beatLine.copy(alpha = 0.45f), Offset(x(bar.toDouble()), top), Offset(x(bar.toDouble()), floor), 1.5.dp.toPx())
+            }
+        }
+    } else clipRect(boxLeft, top, boxRight, floor) {
         view.beatMarks.forEachIndexed { index, mark ->
             val x = boxLeft + boxWidth * mark
             drawLine(
@@ -930,7 +999,7 @@ private fun DrawScope.drawDeck(
                 silent -> SilentAlpha
                 inBlend -> 0.55f + 0.45f * sample(fader, blend)
                 else -> 1f
-            }
+            } * (if (inBlend) 1f else palette.outsideAlpha)
             // The low end belongs to one deck at a time across a bass swap.
             val lowsOn = when {
                 swap < 0f || !inBlend -> true
@@ -976,6 +1045,13 @@ private fun DrawScope.drawDeck(
         }
     }
     drawPath(edge, palette.frame, style = frame)
+    // The editor's start and end as full-height lines: where the mix begins on each song, and
+    // where it ends on the song leaving.
+    if (palette.edgeLines) {
+        val line = 3.dp.toPx()
+        drawLine(palette.frame, Offset(frameLeft, top), Offset(frameLeft, floor), line)
+        if (outgoing) drawLine(palette.frame, Offset(frameRight, top), Offset(frameRight, floor), line)
+    }
 
     // The fader, along the frame.
     if (fader.isNotEmpty()) {
@@ -984,6 +1060,9 @@ private fun DrawScope.drawDeck(
             val x = boxLeft + boxWidth * index / (fader.size - 1).coerceAtLeast(1)
             val y = floor - (floor - centre) * level
             if (index == 0) line.moveTo(x, y) else line.lineTo(x, y)
+        }
+        palette.faderOutline?.let { outline ->
+            drawPath(line, outline, style = Stroke(width = frame.width + 3.dp.toPx(), join = StrokeJoin.Round))
         }
         drawPath(line, palette.fader, style = frame)
     }

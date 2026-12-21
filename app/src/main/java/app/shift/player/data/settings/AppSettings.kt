@@ -1011,6 +1011,9 @@ object AppSettings {
     /** The mix popup is up. Written by the player; tells the crossfade controller someone is looking. */
     val mixViewOpen = MutableStateFlow(false)
 
+    /** The Mix it editor is open: its decks are decoded over whole songs, so they drag anywhere. */
+    val mixItEditorOpen = MutableStateFlow(false)
+
 
     /**
      * How much of the *upcoming* transition has been analysed, for stats for

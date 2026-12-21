@@ -85,8 +85,7 @@ class MixViewEditing internal constructor(
      * the playhead, and at least [MIX_IT_MIN_LENGTH_MS] long.
      */
     fun setWindow(start: Double, end: Double) {
-        val duration = view.outgoing.durationMs / 1000.0
-        if (duration <= 0.0) return
+        val duration = knownLength(view.outgoing.durationMs)
         val shortest = MIX_IT_MIN_LENGTH_MS / 1000.0
         val latestEnd = duration - END_ROOM_SECONDS
         // No room left for even the shortest mix ahead of the playhead: nothing to place.
@@ -99,8 +98,7 @@ class MixViewEditing internal constructor(
 
     /** Song 1's whole mix moved by [seconds], its length kept; it stops at either end rather than shrinking. */
     fun moveWindow(seconds: Double) {
-        val duration = view.outgoing.durationMs / 1000.0
-        if (duration <= 0.0) return
+        val duration = knownLength(view.outgoing.durationMs)
         val latestStart = duration - END_ROOM_SECONDS - length
         if (latestStart < earliestStart) return
         val from = (start + seconds).coerceIn(earliestStart, latestStart)
@@ -110,8 +108,7 @@ class MixViewEditing internal constructor(
 
     /** Where Song 2 comes in, to the millisecond. */
     fun setEntry(seconds: Double) {
-        val duration = view.incoming.durationMs / 1000.0
-        if (duration <= 0.0) return
+        val duration = knownLength(view.incoming.durationMs)
         val latest = (duration - length * (view.inEnd - view.inStart) / (view.outEnd - view.outStart).coerceAtLeast(0.001) - 1.0)
             .coerceAtLeast(0.0)
         savePair(pair.copy(inCueSeconds = seconds.coerceIn(0.0, latest)))
@@ -127,7 +124,17 @@ class MixViewEditing internal constructor(
 
     fun reset() = host.resetPair(view.outId, view.inId)
 
+    /**
+     * A song's length in seconds; one not known yet (a fresh file not analysed or loaded)
+     * is no limit here — playback keeps the mix inside the song once it knows.
+     */
+    private fun knownLength(durationMs: Long): Double =
+        if (durationMs > 0L) durationMs / 1000.0 else UNKNOWN_LENGTH_SECONDS
+
     private companion object {
+        /** Stands in for a length not known yet: far longer than any song. */
+        const val UNKNOWN_LENGTH_SECONDS = 24.0 * 3600
+
         /** How far ahead of the playhead Song 1's mix may be put, so it can still be armed. */
         const val MIN_AHEAD_SECONDS = 8.0
 

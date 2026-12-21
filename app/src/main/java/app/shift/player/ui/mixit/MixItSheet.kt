@@ -77,6 +77,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
@@ -130,7 +131,9 @@ private fun MixItSheet(onDismiss: () -> Unit) {
     // The controller lays the next mix out only while someone is looking at it.
     DisposableEffect(Unit) {
         AppSettings.mixViewOpen.value = true
+        AppSettings.mixItEditorOpen.value = true
         onDispose {
+            AppSettings.mixItEditorOpen.value = false
             // Still open if the mix popup is (see AndroidPlayerHost.setMixViewOpen).
             AppSettings.mixViewOpen.value = MixViewRequest.open
             MixItPreviewer.stop()
@@ -229,24 +232,40 @@ private fun Decks(view: MixTransitionView) {
     }
 }
 
-/** The decks' colours from the theme: waves in the accent family, the frame in primary, the curves in tertiary. */
+/**
+ * The decks' colours from the theme. The waveforms are neutral greys so the marks stand out
+ * whatever the accent — even a black-and-white one: the frame, its start and end lines and the
+ * grips in primary, the fade curves in tertiary outlined against the waves, each song's own
+ * beat grid across its deck, and the outside of the mix dimmed.
+ */
 @Composable
 private fun themeDeckPalette(): MixDeckPalette {
     val c = MaterialTheme.colorScheme
     return remember(c) {
+        val base = c.surfaceContainerHigh
         MixDeckPalette(
             panel = c.surfaceContainerHighest,
             frame = c.primary,
             fader = c.tertiary,
             grip = c.primary,
-            gripOutline = c.surfaceContainerHigh,
+            gripOutline = c.surface,
             beatLine = c.onSurface,
             title = c.onSurface,
             subtitle = c.onSurfaceVariant,
             chip = c.secondaryContainer,
             chipText = c.onSecondaryContainer,
             playhead = c.onSurface,
-            waves = listOf(c.primary, c.secondary, c.tertiary),
+            waves = listOf(
+                lerp(base, c.onSurfaceVariant, 0.35f),
+                lerp(base, c.onSurfaceVariant, 0.55f),
+                lerp(base, c.onSurfaceVariant, 0.8f),
+            ),
+            wholeGrid = true,
+            outsideAlpha = 0.4f,
+            edgeLines = true,
+            faderOutline = c.surface,
+            tag = c.primaryContainer,
+            tagText = c.onPrimaryContainer,
         )
     }
 }
@@ -290,7 +309,8 @@ private fun PairSections(view: MixTransitionView, editing: MixViewEditing) {
             CardGap()
             TimeRow(
                 text = stringResource(R.string.mix_it_song2_comes_in_at, formatMixTime(editing.entry)),
-                enabled = enabled && inSeconds > 0.0,
+                // Nudges work before Song 2's length is known; only its strip needs it.
+                enabled = enabled,
                 onNudge = editing::nudgeEntry,
             )
             WholeSong(view.incoming, editing.entry, editing.entry + (view.inEnd - view.inStart), null, enabled && inSeconds > 0.0) {

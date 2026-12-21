@@ -91,14 +91,47 @@ class MixDeck(
      * the Mix it editor's whole-song strip. Empty until the song is analysed.
      */
     val overview: FloatArray = FloatArray(0),
+    /**
+     * This song's own beat grid, for the editor's lines across its whole deck: seconds per
+     * beat and the first beat (0 when the tempo is not known), and its bar starts in seconds.
+     */
+    val beatSeconds: Double = 0.0,
+    val firstBeat: Double = 0.0,
+    val downbeats: FloatArray = FloatArray(0),
 ) {
     fun withWave(low: FloatArray, mid: FloatArray, high: FloatArray, start: Double, end: Double) = MixDeck(
         title, artist, artworkUrl, bpm, key, durationMs, start, end, low, mid, high, analysing, decoding, overview,
+        beatSeconds, firstBeat, downbeats,
     )
 
     fun withDecoding(decoding: Boolean) = if (decoding == this.decoding) this else MixDeck(
         title, artist, artworkUrl, bpm, key, durationMs, waveStart, waveEnd, low, mid, high, analysing, decoding, overview,
+        beatSeconds, firstBeat, downbeats,
     )
+}
+
+/** The most bar lines a deck carries for a song: enough for a long one, never unbounded. */
+const val MIX_DECK_MAX_DOWNBEATS = 4_000
+
+/**
+ * The beat times, in seconds, that fall in [from]..[to] on a grid of [beatSeconds] from
+ * [firstBeat]; at most [limit] of them, none when the tempo is not known.
+ */
+fun gridLines(firstBeat: Double, beatSeconds: Double, from: Double, to: Double, limit: Int = 2_000): DoubleArray {
+    val beats = gridBeats(firstBeat, beatSeconds, from, to, limit)
+    return DoubleArray(beats.count()) { firstBeat + (beats.first + it) * beatSeconds }
+}
+
+/**
+ * The beat numbers on the grid that fall in [from]..[to] — beat `n` at `firstBeat + n * beatSeconds` —
+ * at most [limit] of them. A range, not a list, so a deck can draw them every frame without allocating.
+ */
+fun gridBeats(firstBeat: Double, beatSeconds: Double, from: Double, to: Double, limit: Int = 2_000): LongRange {
+    if (!(beatSeconds > 0.0) || !from.isFinite() || !to.isFinite() || to <= from) return LongRange.EMPTY
+    val first = kotlin.math.ceil((from - firstBeat) / beatSeconds).toLong()
+    val last = kotlin.math.floor((to - firstBeat) / beatSeconds).toLong()
+    if (last < first) return LongRange.EMPTY
+    return first..minOf(last, first + limit - 1)
 }
 
 /**

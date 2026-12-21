@@ -164,11 +164,26 @@ private const val END_ROOM_SECONDS = 0.5
 /** Room left after Song 2's entry so the mix still ends inside it. */
 private const val ENTRY_ROOM_SECONDS = 1.0
 
+/** An edited album pair's mix length when the listener set none. */
+private const val EDITED_ALBUM_MIX_SECONDS = 8.0
+
 /** The shortest mix a length can be squeezed to by the songs' ends: the editor's own shortest. */
 private const val MIN_MIX_SECONDS = MIX_IT_MIN_LENGTH_MS / 1000.0
 
 /** A bar's beat when Song 1's tempo is not known yet: 120 BPM. */
 private const val UNKNOWN_BEAT_SECONDS = 0.5
+
+/**
+ * The stretch of a song its deck waveform is decoded over: the whole song while the Mix it
+ * editor is open (so it can be dragged anywhere and shows real audio all the way), else the
+ * mix's own window [from]..[to]. An unknown length keeps the window.
+ */
+fun mixWaveRange(editorOpen: Boolean, durationSeconds: Double, from: Double, to: Double): Pair<Double, Double> {
+    val known = durationSeconds.isFinite() && durationSeconds > 0.0
+    if (editorOpen && known) return 0.0 to durationSeconds
+    // Kept inside the song, so a whole song already decoded still covers the window.
+    return from.coerceAtLeast(0.0) to (if (known) to.coerceAtMost(durationSeconds) else to)
+}
 
 /** Seconds per beat of Song 1: the plan's grid, else its BPM, else 120 BPM. */
 fun mixItBeatSeconds(planBeatSeconds: Double, outgoingBpm: Double): Double = when {
@@ -239,7 +254,8 @@ fun mixItBandGain(muted: Set<MixItBand>, band: MixItBand, progress: Float, swapA
 /**
  * The planner's plan with the listener's start points and tempo for this pair.
  *
- * Blocked plans and album play-through (gapless) are left alone. Start points and
+ * Blocked plans are left alone, and so is album play-through (gapless) unless the
+ * listener placed this mix themselves. Start points and
  * the length are used exactly as saved, to the millisecond — no snapping to the
  * beat — and a start already behind the playhead (after a seek, say) is left for
  * this play. A tempo mode that cannot be met — no BPM yet, or too far apart for a
@@ -253,8 +269,24 @@ fun TransitionPlan.withMixItPair(
     incomingDuration: Double,
     now: Double,
 ): TransitionPlan {
-    if (blocked || transitionStyle == TransitionStyle.GAPLESS) return this
+    if (blocked) return this
     val p = pair.sanitized()
+    if (transitionStyle == TransitionStyle.GAPLESS) {
+        // Album neighbours play through seamlessly — unless the listener placed this mix
+        // themselves, in which case it is a mix: a plain blend ending where the handoff was.
+        val edited = p.outStartSeconds != null || p.inCueSeconds != null || p.lengthMs != null
+        if (!edited) return this
+        val fade = p.lengthMs?.let { it / 1000.0 } ?: EDITED_ALBUM_MIX_SECONDS
+        return copy(
+            transitionStyle = TransitionStyle.EQUAL_POWER,
+            fadeSeconds = fade,
+            transitionStart = (transitionEnd - fade).coerceAtLeast(0.0),
+            bassSwap = false,
+            filterSweep = 0.0,
+            echoSeconds = 0.0,
+            phaseLock = false,
+        ).withMixItPair(p, outgoing, incoming, outgoingDuration, incomingDuration, now)
+    }
     val tempo = p.effectiveTempo
 
     // Tempo first: Song 2's entry room depends on the rate it plays at.

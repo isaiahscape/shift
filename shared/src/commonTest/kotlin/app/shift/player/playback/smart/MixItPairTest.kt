@@ -138,11 +138,33 @@ class MixItPairTest {
     }
 
     @Test
-    fun blockedAndGaplessPlansAreLeftAlone() {
+    fun blockedPlansAndUntouchedAlbumPairsAreLeftAlone() {
         val blocked = plan.copy(blocked = true)
         assertSame(blocked, blocked.with(MixItPair(outStartSeconds = 60.0)))
         val gapless = plan.copy(transitionStyle = TransitionStyle.GAPLESS)
-        assertSame(gapless, gapless.with(MixItPair(outStartSeconds = 60.0)))
+        assertSame(gapless, gapless.with(MixItPair(tempo = MixItTempo.ORIGINAL)))
+    }
+
+    @Test
+    fun anEditedAlbumPairIsMixed() {
+        val gapless = plan.copy(transitionStyle = TransitionStyle.GAPLESS, fadeSeconds = 0.05, transitionStart = 187.95)
+        val mixed = gapless.with(MixItPair(inCueSeconds = 42.5))
+        assertEquals(TransitionStyle.EQUAL_POWER, mixed.transitionStyle)
+        assertEquals(8.0, mixed.fadeSeconds, 1e-9)
+        assertEquals(188.0, mixed.transitionEnd, 1e-9)
+        assertEquals(42.5, mixed.incomingCueTime, 1e-9)
+        val timed = gapless.with(MixItPair(lengthMs = 3_250L))
+        assertEquals(3.25, timed.fadeSeconds, 1e-9)
+    }
+
+    @Test
+    fun theDeckIsDecodedOverTheWholeSongWhileEditing() {
+        assertEquals(0.0 to 245.0, mixWaveRange(editorOpen = true, durationSeconds = 245.0, from = 170.0, to = 200.0))
+        assertEquals(170.0 to 200.0, mixWaveRange(editorOpen = false, durationSeconds = 245.0, from = 170.0, to = 200.0))
+        // A length not known yet keeps the mix's own window.
+        assertEquals(170.0 to 200.0, mixWaveRange(editorOpen = true, durationSeconds = 0.0, from = 170.0, to = 200.0))
+        // A window running past the end stays inside the song, so a whole-song decode covers it.
+        assertEquals(190.0 to 200.0, mixWaveRange(editorOpen = false, durationSeconds = 200.0, from = 190.0, to = 201.9))
     }
 
     @Test

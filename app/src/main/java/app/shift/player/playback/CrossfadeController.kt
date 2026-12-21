@@ -41,10 +41,12 @@ import app.shift.player.playback.smart.echoTailSeconds
 import app.shift.player.playback.smart.planTransition
 import app.shift.player.playback.smart.withMixIt
 import app.shift.player.playback.smart.withMixItPair
+import app.shift.player.playback.smart.mixWaveRange
 import app.shift.player.playback.smart.glideFactor
 import app.shift.player.playback.smart.MixItPairs
 import app.shift.player.playback.smart.MixItPair
 import app.shift.player.data.settings.loudnessOverview
+import app.shift.player.data.settings.MIX_DECK_MAX_DOWNBEATS
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -2119,10 +2121,12 @@ class CrossfadeController(
         if (!shouldPrefetchMixWaves(AppSettings.smartMixView.value, AppSettings.smartMixPreview.value)) return
         val span = (outEnd - outStart).coerceAtLeast(0.5)
         val pad = span * MIX_VIEW_CONTEXT + MIX_PREFETCH_PAD_SECONDS
-        val outFrom = (outStart - pad).coerceAtLeast(0.0)
-        val outTo = outEnd + pad
-        val inFrom = (inStart - pad * ratio).coerceAtLeast(0.0)
-        val inTo = inStart + (span + pad) * ratio
+        // With the Mix it editor open, whole songs, so a deck can be dragged anywhere in it.
+        val editorOpen = AppSettings.mixItEditorOpen.value
+        val (outFrom, outTo) = mixWaveRange(editorOpen, outDurationMs / 1000.0, (outStart - pad).coerceAtLeast(0.0), outEnd + pad)
+        val (inFrom, inTo) = mixWaveRange(
+            editorOpen, inDurationMs / 1000.0, (inStart - pad * ratio).coerceAtLeast(0.0), inStart + (span + pad) * ratio,
+        )
         val pair = "${outItem.mediaId}->${inItem.mediaId}"
         if (mixWavePair != null && mixWavePair != pair) failedWaveAt.clear()
         val outReady = !wantOut || waveFailedRecently(outItem.mediaId) ||
@@ -2141,7 +2145,9 @@ class CrossfadeController(
             suspend fun wave(item: MediaItem, durationMs: Long, from: Double, to: Double): DeckWave? =
                 withContext(Dispatchers.IO) {
                     val began = SystemClock.elapsedRealtime()
-                    val bins = ((to - from) * MIX_WAVE_BINS_PER_SECOND).toInt().coerceIn(64, MIX_WAVE_MAX_BINS)
+                    // A whole song gets more columns than a mix window, still bounded.
+                    val ceiling = if (to - from > MIX_WAVE_MAX_BINS / MIX_WAVE_BINS_PER_SECOND) MIX_WAVE_SONG_BINS else MIX_WAVE_MAX_BINS
+                    val bins = ((to - from) * MIX_WAVE_BINS_PER_SECOND).toInt().coerceIn(64, ceiling)
                     val bands = runCatching { mixWaveform(item, durationMs, from, to, bins) }
                         .onFailure { Log.w(TAG, "mix waveform failed for ${item.mediaId}", it) }
                         .getOrNull()
@@ -2239,9 +2245,11 @@ class CrossfadeController(
         val beatSeconds = if (currentAnalysis.isUsable) plan.beatSeconds else 0.0
         val beats = if (beatSeconds > 0) (geometry.outSpan / beatSeconds).roundToInt() else 0
 
-        // Before the waveforms, so a decode that starts now is marked on the decks below.
+        // Before the waveforms, so a decode that starts now is marked on the decks below. A next
+        // song whose length only its analysis knows yet still gets its whole-song waveform.
+        val knownNextMs = nextDuration.takeIf { it > 0L } ?: (nextAnalysis.duration * 1000).roundToLong()
         prefetchMixWaves(
-            currentItem, nextItem, duration, nextDuration, outStart, outEnd, inStart, ratio,
+            currentItem, nextItem, duration, knownNextMs, outStart, outEnd, inStart, ratio,
             wantOut = currentAnalysis.isUsable,
             wantIn = nextAnalysis.isUsable,
         )
@@ -2284,6 +2292,9 @@ class CrossfadeController(
             waveEnd = to,
             analysing = analysing,
             overview = overviewOf(item.mediaId, analysis, durationMs),
+            beatSeconds = deckBeatSeconds(analysis),
+            firstBeat = analysis.firstBeat,
+            downbeats = deckDownbeats(item.mediaId, analysis),
         )
 
         mixPreviewIds = ids
@@ -2311,6 +2322,31 @@ class CrossfadeController(
         )
     }
 
+    /** A song's own seconds per beat for its deck's grid; 0 when it has no tempo yet. */
+    private fun deckBeatSeconds(analysis: TrackAnalysis): Double = when {
+        !analysis.isUsable -> 0.0
+        analysis.beatInterval > 0.0 -> analysis.beatInterval
+        analysis.bpm > 0.0 -> 60.0 / analysis.bpm
+        else -> 0.0
+    }
+
+    /** A song's bar starts for its deck's grid, bounded; kept per song, like [overviews]. */
+    private fun deckDownbeats(id: String, analysis: TrackAnalysis): FloatArray {
+        if (!analysis.isUsable) return FloatArray(0)
+        val bars = analysis.downbeats
+        // Keyed with the count too: a head-only analysis is replaced by the whole song's.
+        val key = id + "#" + bars.size
+        downbeatLines[key]?.let { return it }
+        val lines = FloatArray(minOf(bars.size, MIX_DECK_MAX_DOWNBEATS)) { bars[it].toFloat() }
+        if (lines.isNotEmpty()) downbeatLines[key] = lines
+        return lines
+    }
+
+    /** The last bar-line sets, by media id: a song's never changes once it is analysed. */
+    private val downbeatLines = object : LinkedHashMap<String, FloatArray>(8, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, FloatArray>?) = size > 4
+    }
+
     /** The last whole-song loudness outlines, by media id: a song's never changes once it is analysed. */
     private val overviews = object : LinkedHashMap<String, FloatArray>(8, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, FloatArray>?) = size > 4
@@ -2319,15 +2355,17 @@ class CrossfadeController(
     /** [analysis]'s energy curve as the Mix it editor's whole-song outline; empty until analysed. */
     private fun overviewOf(id: String, analysis: TrackAnalysis, durationMs: Long): FloatArray {
         if (!analysis.isUsable || analysis.energyCurve.isEmpty()) return FloatArray(0)
-        overviews[id]?.let { return it }
         val curve = analysis.energyCurve
+        // Keyed with the curve's size too: a head-only analysis is replaced by the whole song's.
+        val key = id + "#" + curve.size
+        overviews[key]?.let { return it }
         val seconds = (durationMs.takeIf { it > 0L }?.div(1000.0)) ?: analysis.duration
         val outline = loudnessOverview(
             DoubleArray(curve.size) { curve[it].time },
             DoubleArray(curve.size) { curve[it].energy },
             seconds,
         )
-        if (outline.isNotEmpty()) overviews[id] = outline
+        if (outline.isNotEmpty()) overviews[key] = outline
         return outline
     }
 
@@ -3634,6 +3672,9 @@ class CrossfadeController(
         /** Waveform columns per second of audio in the mix popup, and a ceiling for very long windows. */
         const val MIX_WAVE_BINS_PER_SECOND = 40.0
         const val MIX_WAVE_MAX_BINS = 3_000
+
+        /** The ceiling for a whole song's waveform in the Mix it editor: ~25 columns a second for 4 minutes. */
+        const val MIX_WAVE_SONG_BINS = 6_000
 
         /** How far ahead of a transition its waveforms start decoding. */
         const val MIX_PREFETCH_MS = 30_000L
