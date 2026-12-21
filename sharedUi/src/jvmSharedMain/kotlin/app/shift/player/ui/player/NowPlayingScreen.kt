@@ -11,7 +11,6 @@ import app.shift.player.ui.graphics.smootherStep
 import app.shift.player.playback.PlaybackPosition
 import app.shift.player.sharedui.resources.*
 
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.core.Animatable
 import kotlinx.coroutines.launch
@@ -88,7 +87,6 @@ import kotlinx.coroutines.flow.first
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import org.jetbrains.compose.resources.stringResource
-import org.jetbrains.compose.resources.stringArrayResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.scale
@@ -123,7 +121,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layout
@@ -145,10 +142,10 @@ import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import app.shift.player.ui.components.ExplicitBadge
 import app.shift.player.ui.components.menuAnchor
+import app.shift.player.ui.theme.HideNavigationBar
 import app.shift.player.ui.theme.HideStatusBar
 import app.shift.player.ui.theme.StatusBarIcons
 import app.shift.player.ui.theme.stableStatusBarInsets
-import app.shift.player.ui.theme.rememberArtworkTopBandLuminance
 import app.shift.player.ui.theme.topBandScrimAlpha
 import app.shift.player.ui.LyricsProviderState
 import app.shift.player.ui.haptics.Haptic
@@ -172,7 +169,6 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.ExperimentalHazeApi
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
-import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
@@ -1329,6 +1325,9 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
 
     val media = rememberNowPlayingMediaState(args, prefs, modals, remoteArt)
     with(media) {
+    // Landscape, and lyrics in portrait, give the navigation bar's strip back
+    // to the player; a swipe from that edge still shows it for a moment.
+    HideNavigationBar(!layoutPreview && (sideways || lyricsOpen))
     // Whether the lyrics or queue list is actively mid-scroll. The player's own
     // swipe gestures — skip-by-drag and the dismiss band — are suppressed for
     // as long as either is true, so a scroll that grazes past a list's edge

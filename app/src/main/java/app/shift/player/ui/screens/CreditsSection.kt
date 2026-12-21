@@ -50,7 +50,7 @@ private val INSPIRATION_CREDITS = listOf(
     CreditEntry(
         title = "Mochy Music",
         license = "GPL-3.0",
-        description = "By @realidkroo. Original design inspiration for the Vinyl (black) and Poster Now Playing skin concepts.",
+        description = "By @realidkroo. Original design inspiration for the Vinyl (black) and Poster Now Playing skin concepts, and the Mix it transition editor, adapted from its Mix It.",
         url = "https://github.com/realidkroo/Mochy-Music",
     ),
     CreditEntry(
@@ -80,6 +80,12 @@ private val INSPIRATION_CREDITS = listOf(
 )
 
 private val ADAPTED_PROJECT_CREDITS = listOf(
+    CreditEntry(
+        title = "usbdac",
+        license = "GPL-3.0-only",
+        description = "By John Neerdael (@johnneerdael) and contributors. The Direct USB DAC engine behind Shift's bit-perfect USB playback, hardware volume and DSD; the reason USB DACs work properly in Shift.",
+        url = "https://github.com/johnneerdael/usbdac",
+    ),
     CreditEntry(
         title = "Mornye",
         license = "LGPL-3.0-only",

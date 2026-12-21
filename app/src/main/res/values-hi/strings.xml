@@ -232,7 +232,6 @@
     <string name="after_this_song">इस गाने के बाद</string>
     <string name="api_token">API टोकन</string>
     <string name="audio_quality_connection">%1$s पर रहते हुए</string>
-    <string name="back_in_future_version">आने वाले वर्शन में वापस</string>
     <string name="buttons">बटन</string>
     <string name="clear_name">नाम साफ़ करें</string>
     <string name="connect_account_first">पहले कोई खाता कनेक्ट करें</string>
@@ -363,7 +362,6 @@
     <string name="save_name">नाम सेव करें</string>
     <string name="saved_to_downloads">डाउनलोड्स में सेव किया गया</string>
     <string name="scrobbling_footer">अपनी सुनी चीज़ों को Last.fm और ListenBrainz पर स्क्रॉबल करें।</string>
-    <string name="scrobbling_paused_footer">इस रिलीज़ के लिए Last.fm और ListenBrainz को रोक दिया गया है और वे बाद में वापस आएंगे। मौजूदा कनेक्शन सेव रहेंगे।</string>
     <string name="search_this_list">इस लिस्ट में खोजें</string>
     <string name="share">शेयर करें</string>
     <string name="sharing_as">@%1$s के रूप में शेयर हो रहा है</string>
@@ -670,6 +668,90 @@
 
     <string name="automix_performance_warning">उच्च प्रदर्शन तेजी से विश्लेषण करता है लेकिन अधिक बैटरी की खपत करता है।</string>
 
+    <string name="mix_it">Mix it</string>
+
+
+    <string name="mix_it_use">Mix it इस्तेमाल करें</string>
+
+    <string name="mix_it_on">चालू</string>
+
+    <string name="mix_it_song1">गाना 1</string>
+
+    <string name="mix_it_song2">गाना 2</string>
+
+    <string name="mix_it_song1_fade">गाना 1 फ़ेड आउट होता है</string>
+
+    <string name="mix_it_song2_fade">गाना 2 फ़ेड इन होता है</string>
+
+    <string name="mix_it_presets">प्रीसेट</string>
+
+    <string name="mix_it_preset_smooth">स्मूद ब्लेंड</string>
+
+    <string name="mix_it_preset_club">क्लब बास स्वैप</string>
+
+    <string name="mix_it_preset_echo">इको ड्रॉप</string>
+
+    <string name="mix_it_preset_filter">फ़िल्टर राइड</string>
+
+    <string name="mix_it_length">लंबाई</string>
+
+    <string name="mix_it_length_auto">अपने-आप</string>
+
+
+    <string name="mix_it_song1_effect">गाना 1 इफ़ेक्ट</string>
+
+    <string name="mix_it_song2_effect">गाना 2 इफ़ेक्ट</string>
+
+    <string name="mix_it_effect_fade">फ़ेड</string>
+
+    <string name="mix_it_effect_echo">इको</string>
+
+    <string name="mix_it_effect_low_pass">लो-पास</string>
+
+    <string name="mix_it_effect_high_pass">हाई-पास</string>
+
+    <string name="mix_it_bass_swap">बास स्वैप</string>
+
+    <string name="mix_it_bass_swap_subtitle">बीट पर बास को एक गाने से दूसरे में सौंपें</string>
+
+    <string name="mix_it_swap_point">स्वैप पॉइंट</string>
+
+    <string name="mix_it_auto">अपने-आप</string>
+
+    <string name="mix_it_reset">डिफ़ॉल्ट पर रीसेट करें</string>
+
+    <string name="mix_it_beat_note">इको, फ़िल्टर और बास स्वैप को गाने की बीट चाहिए; उसके बिना, Mix it सिर्फ़ फ़ेड करता है</string>
+    <string name="mix_it_where_it_starts">कहाँ से शुरू हो</string>
+    <string name="mix_it_song1_starts_at">गाना 1 %1$s पर मिक्स शुरू करता है</string>
+    <string name="mix_it_song2_comes_in_at">गाना 2 %1$s पर आता है</string>
+    <string name="mix_it_earlier">पहले</string>
+    <string name="mix_it_later">बाद में</string>
+    <string name="mix_it_bpm_mixer">BPM मिक्सर</string>
+    <string name="mix_it_bpm_pair">गाना 1 · %1$s BPM → गाना 2 · %2$s BPM</string>
+    <string name="mix_it_bpm_waiting">बीट ढूँढी जा रही है…</string>
+    <string name="mix_it_tempo_match1">गाना 1 से मिलाएँ</string>
+    <string name="mix_it_tempo_match2">गाना 2 से मिलाएँ</string>
+    <string name="mix_it_tempo_original">मूल गति</string>
+    <string name="mix_it_tempo_faster">मिक्स के दौरान %1$s %2$d%% तेज़ चलता है</string>
+    <string name="mix_it_tempo_slower">मिक्स के दौरान %1$s %2$d%% धीमा चलता है</string>
+    <string name="mix_it_tempo_too_far">मिलाने के लिए बहुत अलग; दोनों अपनी गति से चलते हैं</string>
+    <string name="mix_it_sound">आवाज़</string>
+    <string name="mix_it_reset_pair">यह मिक्स रीसेट करें</string>
+    <string name="mix_it_mixing_now">अभी मिक्स हो रहा है। बदलाव अगले मिक्स पर लागू होंगे।</string>
+    <string name="mix_it_nothing_next">आने वाला कोई Automix ट्रांज़िशन नहीं है</string>
+    <string name="mix_it_preview">इस मिक्स का पूर्वावलोकन करें</string>
+    <string name="mix_it_preview_stop">पूर्वावलोकन रोकें</string>
+    <string name="mix_it_tempo_blend">ब्लेंड</string>
+    <string name="mix_it_tempo_glides">गाना 1 की टेम्पो से गाना 2 की टेम्पो तक धीरे-धीरे बदलती है</string>
+    <string name="mix_it_mute">मिक्स के दौरान म्यूट करें</string>
+    <string name="mix_it_mute_subtitle">गाना 1 के म्यूट किए बैंड बास बदलने पर हटते हैं; गाना 2 के बैंड वहीं से आते हैं</string>
+    <string name="mix_it_band_lows">लो</string>
+    <string name="mix_it_band_mids">मिड</string>
+    <string name="mix_it_band_highs">हाई</string>
+    <string name="mix_it_starts_at">शुरू %1$s</string>
+    <string name="mix_it_ends_at">समाप्ति %1$s · लंबाई %2$s</string>
+    <string name="mix_it_length_seconds">%1$s s</string>
+
     <string name="blur_unfocused_lyrics">अकेंद्रित बोल धुंधले करें</string>
 
     <string name="blur_unfocused_lyrics_subtitle">वर्तमान पंक्ति पर ध्यान केंद्रित रखता है</string>
@@ -780,10 +862,8 @@
 
     <string name="sort_songs">गाने क्रमबद्ध करें</string>
 
-    <string name="source_already_added">पहले से %1$s के रूप में जोड़ा गया</string>
 
 
-    <string name="source_unrecognised">Shift इस लिंक को पहचान नहीं सका</string>
 
 
 
@@ -1130,7 +1210,6 @@
     <string name="font_footer">पुराना विकल्प वह मोटा और सटा हुआ फ़ॉन्ट वापस लाता है जो ऐप Apple Music से मिलाए जाने से पहले इस्तेमाल करता था।</string>
     <string name="bit_perfect_output">बिट-परफ़ेक्ट आउटपुट</string>
     <string name="bit_perfect_bypassed_footer">बिट-परफ़ेक्ट आउटपुट तैयार है, इसलिए धुंधली सेटिंग्स बायपास हैं और Dolby Atmos वर्शन नहीं माँगे जाते। DAC डिस्कनेक्ट होने या मोड बंद होने पर ये फिर से काम करेंगी।</string>
-    <string name="bit_perfect_sheet_warning">ट्रैक को बिना बदलाव DAC पर भेजता है। इक्वलाइज़र, लाउडनेस नॉर्मलाइज़ेशन, क्रॉसफ़ेड, ऑटोमिक्स, प्लेबैक स्पीड और Shift का वॉल्यूम बायपास हो जाते हैं।</string>
     <string name="bit_perfect_mode_off_subtitle">ऑडियो Android के मिक्सर और Shift के इफ़ेक्ट से होकर जाता है।</string>
     <string name="bit_perfect_mode_usb_android">USB DAC</string>
     <string name="bit_perfect_mode_usb_android_request">जब Android और DAC डिकोड किए गए ऑडियो के PCM फ़ॉर्मैट का समर्थन करते हैं, तब बिट-परफ़ेक्ट प्लेबैक का अनुरोध करता है।</string>
@@ -1152,8 +1231,6 @@
     <string name="usb_allow_fixed_volume_confirm_message">Shift इस तरह के DAC का वॉल्यूम सेट नहीं कर सकता, इसलिए यह फ़ुल स्केल पर चलता है और सिर्फ़ DAC का अपना नॉब, अगर हो, आवाज़ नियंत्रित करता है। संवेदनशील हेडफ़ोन पर यह ख़तरनाक रूप से तेज़ हो सकता है।</string>
     <string name="convert_for_limited_dac">कम क्षमता वाले DAC के लिए बदलें</string>
     <string name="convert_for_limited_dac_subtitle">USB और वायर्ड। सिर्फ़ तब रीसैंपल करता है जब कोई ट्रैक आपके DAC की सबसे ऊँची सैंपल रेट से ऊपर हो।</string>
-    <string name="bit_perfect_confirm_title">बिट-परफ़ेक्ट आउटपुट चालू करें?</string>
-    <string name="bit_perfect_confirm_message">DAC को म्यूज़िक फ़ुल स्केल पर मिलता है, और फ़ोन के वॉल्यूम बटन काम करना बंद कर सकते हैं। चलाने से पहले DAC या एम्पलीफ़ायर की आवाज़ कम कर लें।</string>
     <string name="bit_perfect_status_active">%1$s · %2$s kHz · %3$d-बिट</string>
     <string name="bit_perfect_status_dac_limited">%1$s · %2$s kHz · %3$d-बिट · DAC की अधिकतम सीमा, इस ट्रैक के फ़ॉर्मैट से बदला गया</string>
     <string name="bit_perfect_status_inexact">%1$s · सटीक नहीं: यह सोर्स लॉसलेस PCM नहीं है</string>
@@ -1415,17 +1492,11 @@
     <string name="local_tab_hi_res">Hi-Res</string>
     <string name="local_filter_hi_res_only">केवल Hi-Res</string>
     <string name="no_hi_res_tracks">यहाँ कोई Hi-Res ट्रैक नहीं है</string>
-    <string name="advanced_audio">Advanced audio</string>
-    <string name="advanced_audio_subtitle">USB driver, headphone jack mode, and precision overrides</string>
     <string name="usb_dac_driver">USB DAC driver</string>
-    <string name="usb_dac_driver_subtitle">इस DAC पर लागू होता है। Android 14+ अन्य ऐप्स के साथ ऑडियो साझा करता है; Direct USB विशेष नियंत्रण लेता है।</string>
-    <string name="usb_dac_driver_default_subtitle">USB DAC के लिए डिफ़ॉल्ट। Android 14+ अन्य ऐप्स के साथ ऑडियो साझा करता है; Direct USB विशेष नियंत्रण लेता है।</string>
-    <string name="usb_dac_driver_android_14">Android 14+ USB</string>
+    <string name="usb_dac_driver_subtitle">चालू: Shift इस DAC पर सीधे चलाता है और इसे अकेले इस्तेमाल करता है। बंद: Android Audio Engine इस पर चलाता है और इसे दूसरे ऐप्स के साथ साझा करता है।</string>
+    <string name="usb_dac_driver_default_subtitle">आपके लगाए गए USB DAC के लिए। चालू: Shift DAC पर सीधे चलाता है और इसे अकेले इस्तेमाल करता है। बंद: Android Audio Engine DAC पर चलाता है और इसे दूसरे ऐप्स के साथ साझा करता है।</string>
+    <string name="usb_dac_driver_android_14">Android Audio Engine</string>
     <string name="usb_dac_driver_direct">Direct USB</string>
-    <string name="wired_hires_output">Headphone jack hi-res</string>
-    <string name="wired_hires_output_subtitle">केवल हेडफ़ोन जैक। Auto hi-res को सीधे चलाता है; AudioTrack 32-bit float सटीकता बनाए रखता है।</string>
-    <string name="wired_hires_auto">Auto (Bit-Perfect)</string>
-    <string name="wired_hires_standard">Standard AudioTrack</string>
     <string name="output_precision_subtitle">Auto preserves hi-res tracks on supported DACs, DAPs, and LDAC.</string>
     <string name="bit_perfect_off_summary">Off · Equalizer and effects enabled</string>
     <string name="reset_dac_settings">सहेजी गई DAC सेटिंग रीसेट करें</string>
@@ -1602,7 +1673,11 @@
     <string name="onboarding_add_server">सर्वर या एडऑन जोड़ें</string>
     <string name="onboarding_skip">अभी के लिए छोड़ें</string>
     <string name="settings_group_your_music">आपका संगीत</string>
-    <string name="settings_group_this_phone">यह फ़ोन</string>
+    <string name="settings_group_sound">ध्वनि</string>
+    <string name="settings_group_look">दिखावट और अनुभव</string>
+    <string name="settings_group_storage">डाउनलोड और स्टोरेज</string>
+    <string name="settings_group_system">सिस्टम</string>
+    <string name="settings_group_about">जानकारी</string>
     <string name="fluid_background">लिरिक्स का बहता बैकग्राउंड</string>
     <string name="fluid_background_subtitle">कवर के रंग लिरिक्स के पीछे बहते हैं, इन्हें Diffuse ऐप बनाता है</string>
     <string name="fluid_background_missing">मुफ़्त Diffuse ऐप ज़रूरी है। पाने के लिए टैप करें</string>
@@ -1735,8 +1810,8 @@
     <string name="show_audio_info_subtitle">Show codec, bit depth, sample rate, bitrate, and channels in Now Playing</string>
     <string name="player_amoled_black">AMOLED black background</string>
     <string name="player_amoled_black_subtitle">Use pure black behind Now Playing while keeping cover fades</string>
-    <string name="usb_dac_settings">USB DAC</string>
-    <string name="usb_dac_settings_summary">Bit-perfect, drivers &amp; UAC 2</string>
+    <string name="usb_dac_settings">ऑडियो और हार्डवेयर</string>
+    <string name="usb_dac_settings_summary">बिट-परफ़ेक्ट प्लेबैक, UAC2 इंजन</string>
     <string name="usb_uac2_section">UAC 2 &amp; direct engine</string>
     <string name="usb_uac2_footer">Direct USB only. Changes take effect the next time the DAC stream opens.</string>
     <string name="usb_queue_profile">USB queue profile</string>
@@ -1818,4 +1893,12 @@
     <string name="usb_hearing_fade_minutes_value">%dm</string>
     <string name="usb_ignore_audio_focus">Keep playing over phone videos</string>
     <string name="usb_ignore_audio_focus_subtitle">Ignore audio focus loss while using Direct USB so videos on the phone speaker do not pause your music (calls will not auto-pause either)</string>
+    <string name="bar_tab_playlists">बार में प्लेलिस्ट</string>
+    <string name="bar_tab_folders">बार में फ़ोल्डर</string>
+    <string name="settings_section_theme">थीम और रंग</string>
+    <string name="settings_section_lyrics">बोल</string>
+    <string name="settings_section_pages">पेज और नेविगेशन</string>
+    <string name="settings_section_motion">मोशन और इफ़ेक्ट</string>
+    <string name="settings_section_transitions">ट्रांज़िशन</string>
+    <string name="settings_section_queue">कतार और स्लीप टाइमर</string>
 </resources>

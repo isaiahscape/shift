@@ -5,7 +5,6 @@ import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.BaseAudioProcessor
 import androidx.media3.common.util.UnstableApi
 import app.shift.player.playback.audio.AudioBlock
-import app.shift.player.playback.audio.FloatAudioProcessor
 import app.shift.player.playback.audio.PcmBoundary
 import java.nio.ByteOrder
 import kotlin.math.abs

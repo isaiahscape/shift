@@ -64,62 +64,45 @@ fun AccountAndScrobblingScreen(
             )
         }
 
-        if (AppSettings.scrobblingAvailable) {
-            SettingsGroup(
-                header = stringResource(R.string.scrobbling),
-                footer = stringResource(R.string.scrobbling_footer),
-            ) {
+        SettingsGroup(
+            header = stringResource(R.string.scrobbling),
+            footer = stringResource(R.string.scrobbling_footer),
+        ) {
+            SettingsRow(
+                icon = SfIcons.Cloud,
+                title = "ListenBrainz",
+                subtitle = if (listenBrainzEnabled && listenBrainzToken.isNotBlank()) {
+                    stringResource(R.string.connected)
+                } else {
+                    stringResource(R.string.enter_token_to_enable)
+                },
+                trailing = {
+                    ExpressiveSwitch(
+                        checked = listenBrainzEnabled && listenBrainzToken.isNotBlank(),
+                        onCheckedChange = { checked ->
+                            if (checked && listenBrainzToken.isBlank()) {
+                                onOpenListenBrainzLogin()
+                            } else {
+                                AppSettings.setListenBrainzEnabled(checked)
+                            }
+                        },
+                    )
+                },
+                onClick = onOpenListenBrainzLogin,
+            )
+            if (listenBrainzEnabled && listenBrainzToken.isNotBlank()) {
+                CardGap()
                 SettingsRow(
-                    icon = SfIcons.Cloud,
-                    title = "ListenBrainz",
-                    subtitle = if (listenBrainzEnabled && listenBrainzToken.isNotBlank()) {
-                        stringResource(R.string.connected)
-                    } else {
-                        stringResource(R.string.enter_token_to_enable)
-                    },
+                    icon = SfIcons.GraphicEq,
+                    title = stringResource(R.string.scrobble_primary_artist_only),
+                    subtitle = stringResource(R.string.scrobble_primary_artist_only_subtitle),
                     trailing = {
                         ExpressiveSwitch(
-                            checked = listenBrainzEnabled && listenBrainzToken.isNotBlank(),
-                            onCheckedChange = { checked ->
-                                if (checked && listenBrainzToken.isBlank()) {
-                                    onOpenListenBrainzLogin()
-                                } else {
-                                    AppSettings.setListenBrainzEnabled(checked)
-                                }
-                            },
+                            checked = listenBrainzPrimaryArtistOnly,
+                            onCheckedChange = AppSettings::setListenBrainzPrimaryArtistOnly,
                         )
                     },
-                    onClick = onOpenListenBrainzLogin,
-                )
-                if (listenBrainzEnabled && listenBrainzToken.isNotBlank()) {
-                    CardGap()
-                    SettingsRow(
-                        icon = SfIcons.GraphicEq,
-                        title = stringResource(R.string.scrobble_primary_artist_only),
-                        subtitle = stringResource(R.string.scrobble_primary_artist_only_subtitle),
-                        trailing = {
-                            ExpressiveSwitch(
-                                checked = listenBrainzPrimaryArtistOnly,
-                                onCheckedChange = AppSettings::setListenBrainzPrimaryArtistOnly,
-                            )
-                        },
-                        onClick = { AppSettings.setListenBrainzPrimaryArtistOnly(!listenBrainzPrimaryArtistOnly) },
-                    )
-                }
-            }
-        } else {
-            // Left in place rather than dropped: a section that simply vanishes
-            // reads as a feature that never existed, and this one is coming back.
-            // The rows are dimmed and inert via `enabled = false`.
-            SettingsGroup(
-                header = stringResource(R.string.scrobbling),
-                footer = stringResource(R.string.scrobbling_paused_footer),
-            ) {
-                SettingsRow(
-                    icon = SfIcons.Cloud,
-                    title = "ListenBrainz",
-                    subtitle = stringResource(R.string.back_in_future_version),
-                    enabled = false,
+                    onClick = { AppSettings.setListenBrainzPrimaryArtistOnly(!listenBrainzPrimaryArtistOnly) },
                 )
             }
         }

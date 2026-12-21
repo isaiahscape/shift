@@ -1,12 +1,10 @@
 package app.shift.player.ui.components
 
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Size
 import app.shift.player.playback.AudioRouting
 import app.shift.player.playback.audio.LosslessOutput
 import app.shift.player.playback.audio.AudioFidelity
@@ -20,7 +18,6 @@ import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -68,10 +65,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -83,7 +77,6 @@ import app.shift.player.playback.audio.bitperfect.BitPerfectOutput
 import app.shift.player.playback.audio.bitperfect.UsbVolumeMode
 import app.shift.player.playback.dsd.DsdFilter
 import app.shift.player.playback.dsd.DsdFormat
-import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.isActive
 import java.util.Locale
 import kotlin.math.abs

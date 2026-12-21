@@ -34,8 +34,8 @@ import app.shift.player.ui.expressive.MenuRow
  *
  * Deliberately not one of the browse models: every surface in the app describes
  * a release with a different type — a [app.shift.player.data.model.ShelfItem]
- * on the home feed, a [app.shift.player.data.model.BrowseItem] in search, a
- * [app.shift.player.data.model.DetailPage] on the page itself, a plain album
+ * on the home feed, a [app.shift.player.data.model.DetailPage] on the page
+ * itself, a plain album
  * name on the Local Music tab — and the menu needs the same five things from
  * all of them.
  */

@@ -3,7 +3,6 @@ package app.shift.player.playback.audio.bitperfect.usb
 import app.shift.player.playback.audio.bitperfect.FailureKind
 import app.shift.player.playback.audio.bitperfect.TransportState
 import app.shift.player.playback.audio.bitperfect.WriteResult
-import dev.usbdac.BitPerfectBlocker
 import dev.usbdac.BitPerfectState
 import dev.usbdac.DacErrorCode
 import dev.usbdac.DacEvent
@@ -24,7 +23,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.nio.ByteBuffer

@@ -5,7 +5,6 @@ import app.shift.player.data.model.PlaybackSourceType
 import app.shift.player.data.model.QueueTier
 import app.shift.player.data.model.Song
 import app.shift.player.playback.QueueCoordinator
-import app.shift.player.playback.QueueCoordinator.asQueueEntry
 import app.shift.player.playback.QueueSource
 import app.shift.player.ui.screens.matching
 import app.shift.player.ui.screens.sortedForDetail

@@ -232,7 +232,6 @@
     <string name="after_this_song">Nach diesem Song</string>
     <string name="api_token">API-Token</string>
     <string name="audio_quality_connection">Bei %1$s</string>
-    <string name="back_in_future_version">Kommt in einer zukünftigen Version zurück</string>
     <string name="buttons">Schaltflächen</string>
     <string name="clear_name">Namen löschen</string>
     <string name="connect_account_first">Verbinde zuerst ein Konto</string>
@@ -363,7 +362,6 @@
     <string name="save_name">Namen speichern</string>
     <string name="saved_to_downloads">In Downloads gespeichert</string>
     <string name="scrobbling_footer">Scrobble deine Wiedergaben zu Last.fm und ListenBrainz.</string>
-    <string name="scrobbling_paused_footer">Last.fm und ListenBrainz sind für diese Version pausiert und kehren später zurück. Bestehende Verbindungen bleiben gespeichert.</string>
     <string name="search_this_list">Diese Liste durchsuchen</string>
     <string name="share">Teilen</string>
     <string name="sharing_as">Teilen als @%1$s</string>
@@ -670,6 +668,90 @@
 
     <string name="automix_performance_warning">Höhere Leistung analysiert schneller, verbraucht aber mehr Akku.</string>
 
+    <string name="mix_it">Mix it</string>
+
+
+    <string name="mix_it_use">Mix it verwenden</string>
+
+    <string name="mix_it_on">An</string>
+
+    <string name="mix_it_song1">Titel 1</string>
+
+    <string name="mix_it_song2">Titel 2</string>
+
+    <string name="mix_it_song1_fade">Titel 1 blendet aus</string>
+
+    <string name="mix_it_song2_fade">Titel 2 blendet ein</string>
+
+    <string name="mix_it_presets">Voreinstellungen</string>
+
+    <string name="mix_it_preset_smooth">Sanfte Überblendung</string>
+
+    <string name="mix_it_preset_club">Bass-Wechsel im Club</string>
+
+    <string name="mix_it_preset_echo">Echo-Einsatz</string>
+
+    <string name="mix_it_preset_filter">Filterfahrt</string>
+
+    <string name="mix_it_length">Länge</string>
+
+    <string name="mix_it_length_auto">Automatisch</string>
+
+
+    <string name="mix_it_song1_effect">Effekt Titel 1</string>
+
+    <string name="mix_it_song2_effect">Effekt Titel 2</string>
+
+    <string name="mix_it_effect_fade">Überblendung</string>
+
+    <string name="mix_it_effect_echo">Echo</string>
+
+    <string name="mix_it_effect_low_pass">Tiefpass</string>
+
+    <string name="mix_it_effect_high_pass">Hochpass</string>
+
+    <string name="mix_it_bass_swap">Bass-Wechsel</string>
+
+    <string name="mix_it_bass_swap_subtitle">Übergibt den Bass im Takt von einem Titel zum anderen</string>
+
+    <string name="mix_it_swap_point">Wechselpunkt</string>
+
+    <string name="mix_it_auto">Automatisch</string>
+
+    <string name="mix_it_reset">Auf Standard zurücksetzen</string>
+
+    <string name="mix_it_beat_note">Echo, Filter und Bass-Wechsel brauchen den Beat eines Titels; ohne ihn blendet Mix it nur aus</string>
+    <string name="mix_it_where_it_starts">Wo es beginnt</string>
+    <string name="mix_it_song1_starts_at">Titel 1 beginnt den Mix bei %1$s</string>
+    <string name="mix_it_song2_comes_in_at">Titel 2 setzt bei %1$s ein</string>
+    <string name="mix_it_earlier">Früher</string>
+    <string name="mix_it_later">Später</string>
+    <string name="mix_it_bpm_mixer">BPM-Mixer</string>
+    <string name="mix_it_bpm_pair">Titel 1 · %1$s BPM → Titel 2 · %2$s BPM</string>
+    <string name="mix_it_bpm_waiting">Beat wird gesucht…</string>
+    <string name="mix_it_tempo_match1">Titel 1 angleichen</string>
+    <string name="mix_it_tempo_match2">Titel 2 angleichen</string>
+    <string name="mix_it_tempo_original">Originalgeschwindigkeit</string>
+    <string name="mix_it_tempo_faster">%1$s spielt während des Mixes %2$d%% schneller</string>
+    <string name="mix_it_tempo_slower">%1$s spielt während des Mixes %2$d%% langsamer</string>
+    <string name="mix_it_tempo_too_far">Zu weit auseinander zum Angleichen; beide spielen in ihrem eigenen Tempo</string>
+    <string name="mix_it_sound">Klang</string>
+    <string name="mix_it_reset_pair">Diesen Mix zurücksetzen</string>
+    <string name="mix_it_mixing_now">Gerade wird gemixt. Änderungen gelten für den nächsten Mix.</string>
+    <string name="mix_it_nothing_next">Kein Automix-Übergang in Sicht</string>
+    <string name="mix_it_preview">Diesen Mix vorhören</string>
+    <string name="mix_it_preview_stop">Vorschau beenden</string>
+    <string name="mix_it_tempo_blend">Überblenden</string>
+    <string name="mix_it_tempo_glides">Gleitet vom Tempo aus Song 1 zu Song 2</string>
+    <string name="mix_it_mute">Während des Mixes stummschalten</string>
+    <string name="mix_it_mute_subtitle">Stummgeschaltete Bänder von Song 1 fallen beim Bass-Wechsel weg, die von Song 2 setzen dort ein</string>
+    <string name="mix_it_band_lows">Bässe</string>
+    <string name="mix_it_band_mids">Mitten</string>
+    <string name="mix_it_band_highs">Höhen</string>
+    <string name="mix_it_starts_at">Beginnt %1$s</string>
+    <string name="mix_it_ends_at">Endet %1$s · Länge %2$s</string>
+    <string name="mix_it_length_seconds">%1$s s</string>
+
     <string name="blur_unfocused_lyrics">Nicht aktive Songtexte weichzeichnen</string>
 
     <string name="blur_unfocused_lyrics_subtitle">Hält den Fokus auf der aktuellen Zeile</string>
@@ -780,10 +862,8 @@
 
     <string name="sort_songs">Titel sortieren</string>
 
-    <string name="source_already_added">Bereits als %1$s hinzugefügt</string>
 
 
-    <string name="source_unrecognised">Shift konnte diesen Link nicht erkennen</string>
 
 
 
@@ -1130,7 +1210,6 @@
     <string name="font_footer">„Klassisch“ bringt die kräftigere, engere Schrift zurück, die die App verwendete, bevor sie an Apple Music angepasst wurde.</string>
     <string name="bit_perfect_output">Bit-perfekte Ausgabe</string>
     <string name="bit_perfect_bypassed_footer">Die bit-perfekte Ausgabe ist bereit, daher werden die ausgegrauten Einstellungen umgangen und keine Dolby-Atmos-Versionen angefordert. Sie funktionieren wieder, wenn der DAC getrennt oder der Modus ausgeschaltet wird.</string>
-    <string name="bit_perfect_sheet_warning">Sendet den Titel unverändert an den DAC. Equalizer, Lautstärkenormalisierung, Überblendung, Automix, Wiedergabegeschwindigkeit und die Lautstärke von Shift werden umgangen.</string>
     <string name="bit_perfect_mode_off_subtitle">Der Ton läuft über den Android-Mixer und die Effekte von Shift.</string>
     <string name="bit_perfect_mode_usb_android">USB-DAC</string>
     <string name="bit_perfect_mode_usb_android_request">Fordert eine bitgenaue Wiedergabe für dekodiertes Audio an, wenn Android und der DAC dessen PCM-Format unterstützen.</string>
@@ -1152,8 +1231,6 @@
     <string name="usb_allow_fixed_volume_confirm_message">Shift kann die Lautstärke dieser Art von DAC nicht einstellen. Er spielt daher mit voller Aussteuerung, und nur sein eigener Regler, falls vorhanden, ändert die Lautstärke. Mit empfindlichen Kopfhörern kann das gefährlich laut sein.</string>
     <string name="convert_for_limited_dac">Für einfachere DACs umwandeln</string>
     <string name="convert_for_limited_dac_subtitle">USB und kabelgebunden. Wird nur neu abgetastet, wenn ein Titel über der höchsten Abtastrate deines DACs liegt.</string>
-    <string name="bit_perfect_confirm_title">Bit-perfekte Ausgabe einschalten?</string>
-    <string name="bit_perfect_confirm_message">Der DAC erhält die Musik mit voller Aussteuerung, und die Lautstärketasten des Telefons funktionieren möglicherweise nicht mehr. Dreh den DAC oder Verstärker vor der Wiedergabe herunter.</string>
     <string name="bit_perfect_status_active">%1$s · %2$s kHz · %3$d Bit</string>
     <string name="bit_perfect_status_dac_limited">%1$s · %2$s kHz · %3$d Bit · DAC-Maximum, aus dem Format dieses Titels umgewandelt</string>
     <string name="bit_perfect_status_inexact">%1$s · nicht exakt: Diese Quelle ist kein verlustfreies PCM</string>
@@ -1415,17 +1492,11 @@
     <string name="local_tab_hi_res">Hi-Res</string>
     <string name="local_filter_hi_res_only">Nur Hi-Res</string>
     <string name="no_hi_res_tracks">Keine Hi-Res-Titel vorhanden</string>
-    <string name="advanced_audio">Advanced audio</string>
-    <string name="advanced_audio_subtitle">USB driver, headphone jack mode, and precision overrides</string>
     <string name="usb_dac_driver">USB DAC driver</string>
-    <string name="usb_dac_driver_subtitle">Gilt für diesen DAC. Android 14+ teilt Audio mit anderen Apps; Direct USB übernimmt die exklusive Steuerung.</string>
-    <string name="usb_dac_driver_default_subtitle">Standard für USB-DACs. Android 14+ teilt Audio mit anderen Apps; Direct USB übernimmt die exklusive Steuerung.</string>
-    <string name="usb_dac_driver_android_14">Android 14+ USB</string>
+    <string name="usb_dac_driver_subtitle">An: Shift spielt direkt über diesen DAC ab und hat ihn für sich allein. Aus: Die Android Audio Engine spielt darüber ab und teilt ihn mit anderen Apps.</string>
+    <string name="usb_dac_driver_default_subtitle">Für USB-DACs, die du anschließt. An: Shift spielt direkt über den DAC ab und hat ihn für sich allein. Aus: Die Android Audio Engine spielt darüber ab und teilt ihn mit anderen Apps.</string>
+    <string name="usb_dac_driver_android_14">Android Audio Engine</string>
     <string name="usb_dac_driver_direct">Direct USB</string>
-    <string name="wired_hires_output">Headphone jack hi-res</string>
-    <string name="wired_hires_output_subtitle">Nur Kopfhörerbuchse. Auto spielt hi-res direkt ab; AudioTrack behält 32-Bit-Float-Genauigkeit bei.</string>
-    <string name="wired_hires_auto">Auto (Bit-Perfect)</string>
-    <string name="wired_hires_standard">Standard AudioTrack</string>
     <string name="output_precision_subtitle">Auto preserves hi-res tracks on supported DACs, DAPs, and LDAC.</string>
     <string name="bit_perfect_off_summary">Off · Equalizer and effects enabled</string>
     <string name="reset_dac_settings">Gespeicherte DAC-Einstellungen zurücksetzen</string>
@@ -1602,7 +1673,11 @@
     <string name="onboarding_add_server">Server oder Add-on hinzufügen</string>
     <string name="onboarding_skip">Vorerst überspringen</string>
     <string name="settings_group_your_music">Deine Musik</string>
-    <string name="settings_group_this_phone">Dieses Smartphone</string>
+    <string name="settings_group_sound">Klang</string>
+    <string name="settings_group_look">Aussehen &amp; Bedienung</string>
+    <string name="settings_group_storage">Downloads &amp; Speicher</string>
+    <string name="settings_group_system">System</string>
+    <string name="settings_group_about">Info</string>
     <string name="fluid_background">Fließender Songtext-Hintergrund</string>
     <string name="fluid_background_subtitle">Die Farben des Covers fließen hinter dem Songtext, gezeichnet von der Diffuse-App</string>
     <string name="fluid_background_missing">Benötigt die kostenlose Diffuse-App. Zum Herunterladen tippen</string>
@@ -1735,8 +1810,8 @@
     <string name="show_audio_info_subtitle">Show codec, bit depth, sample rate, bitrate, and channels in Now Playing</string>
     <string name="player_amoled_black">AMOLED black background</string>
     <string name="player_amoled_black_subtitle">Use pure black behind Now Playing while keeping cover fades</string>
-    <string name="usb_dac_settings">USB DAC</string>
-    <string name="usb_dac_settings_summary">Bit-perfect, drivers &amp; UAC 2</string>
+    <string name="usb_dac_settings">Audio &amp; Hardware</string>
+    <string name="usb_dac_settings_summary">Bitgenaue Wiedergabe, UAC2-Engine</string>
     <string name="usb_uac2_section">UAC 2 &amp; direct engine</string>
     <string name="usb_uac2_footer">Direct USB only. Changes take effect the next time the DAC stream opens.</string>
     <string name="usb_queue_profile">USB queue profile</string>
@@ -1818,4 +1893,12 @@
     <string name="usb_hearing_fade_minutes_value">%dm</string>
     <string name="usb_ignore_audio_focus">Keep playing over phone videos</string>
     <string name="usb_ignore_audio_focus_subtitle">Ignore audio focus loss while using Direct USB so videos on the phone speaker do not pause your music (calls will not auto-pause either)</string>
+    <string name="bar_tab_playlists">Playlists in der Leiste</string>
+    <string name="bar_tab_folders">Ordner in der Leiste</string>
+    <string name="settings_section_theme">Design &amp; Farbe</string>
+    <string name="settings_section_lyrics">Songtexte</string>
+    <string name="settings_section_pages">Seiten &amp; Navigation</string>
+    <string name="settings_section_motion">Bewegung &amp; Effekte</string>
+    <string name="settings_section_transitions">Übergänge</string>
+    <string name="settings_section_queue">Warteschlange &amp; Schlaftimer</string>
 </resources>

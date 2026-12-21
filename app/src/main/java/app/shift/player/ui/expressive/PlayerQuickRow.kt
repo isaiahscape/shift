@@ -126,7 +126,7 @@ internal fun PlayerQuickRow(actions: PlayerQuickActions, onSleepTimer: () -> Uni
                 QuickButton(
                     which = Quick.AUTOMIX,
                     icon = MenuIcons.Waveform,
-                    label = stringResource(R.string.automix_overview),
+                    label = stringResource(R.string.mix_it),
                     on = null,
                     onClick = open,
                 ),

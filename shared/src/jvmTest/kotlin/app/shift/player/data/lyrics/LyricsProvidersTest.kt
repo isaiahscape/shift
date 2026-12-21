@@ -99,14 +99,14 @@ class LyricsProvidersTest {
 
     @Test
     fun retiredSourcesFallOutOfASavedOrder() {
-        val saved = "GENIUS,YOUTUBE_MUSIC,LRCLIB,YOUTUBE_TRANSCRIPT,YOUTUBE_AUTO_CAPTIONS,KUGOU".split(",")
+        val saved = "GENIUS,YOUTUBE_MUSIC,LRCLIB,YOUTUBE_TRANSCRIPT,SIMP_MUSIC,YOUTUBE_AUTO_CAPTIONS,KUGOU".split(",")
             .mapNotNull { name -> LyricsSource.entries.firstOrNull { it.name == name } }
         val kept = listOf(LyricsSource.GENIUS, LyricsSource.LRCLIB, LyricsSource.KUGOU)
         assertEquals(kept, saved)
         val ordered = LyricsSource.ordered(saved)
         assertEquals(kept, ordered.filter { it in kept })
         assertEquals(LyricsSource.offered.toSet(), ordered.toSet())
-        assertEquals(14, LyricsSource.entries.size)
+        assertEquals(13, LyricsSource.entries.size)
     }
 
     private fun result(source: LyricsSource, text: String, wordTimed: Boolean = false) =

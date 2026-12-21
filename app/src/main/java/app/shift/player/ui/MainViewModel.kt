@@ -294,7 +294,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 // Apply it as soon as the already-running automatic attempt completes.
                 selectedLyricsSource = source
             }
-            LyricsProviderState.API_KEY_REQUIRED -> Unit
             LyricsProviderState.NOT_FETCHED, LyricsProviderState.NOT_FOUND, LyricsProviderState.UNAVAILABLE, null -> {
                 selectedLyricsSource = source
                 fetchLyricsProvider(request, lyricsGeneration, source)
@@ -922,6 +921,26 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             type = group.type,
         )
     }
+
+    /**
+     * A Library category (`local:cat:<TAB>`) as the root of a tab of its own — Playlists or
+     * Folders in the floating bar — built from Library's [root] so it follows the same
+     * library. The same page object for as long as [root] is the same, so a tab's page is
+     * not rebuilt on every recomposition.
+     */
+    fun categoryRoot(tab: LocalFolderTab, root: DetailPage): DetailPage {
+        categoryRoots[tab]?.takeIf { it.first === root }?.let { return it.second }
+        val title = when (tab) {
+            LocalFolderTab.PLAYLISTS -> text(R.string.playlists)
+            LocalFolderTab.FOLDERS -> text(R.string.folders)
+            else -> root.title
+        }
+        val page = root.copy(browseId = tab.categoryBrowseId(), title = title, subtitle = "")
+        categoryRoots[tab] = root to page
+        return page
+    }
+
+    private val categoryRoots = mutableMapOf<LocalFolderTab, Pair<DetailPage, DetailPage>>()
 
     /** Opens a Walkman Hub category (`local:cat:<TAB>`) on the navigation stack. */
     fun openLocalCategory(tab: LocalFolderTab, title: String) {

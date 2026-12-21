@@ -126,7 +126,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.shift.player.data.NerdStats
 import app.shift.player.data.lyrics.LyricLine
@@ -152,10 +151,10 @@ import app.shift.player.ui.haptics.Haptic
 import app.shift.player.ui.haptics.rememberHaptics
 import app.shift.player.ui.icons.ShiftIcons
 import app.shift.player.ui.theme.isPerceptuallyNeutral
+import app.shift.player.ui.theme.HideNavigationBar
 import app.shift.player.ui.theme.stableStatusBarInsets
 import coil3.compose.AsyncImage
 import kotlin.math.PI
-import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlinx.coroutines.CancellationException
@@ -371,6 +370,9 @@ internal fun StageNowPlaying(
     PlayerBackHandler(enabled = inlineLyricsOpen && args.pane == PlayerPane.Main) {
         inlineLyricsOpen = false
     }
+    // Inline lyrics are Stage's own, so the player's rule (landscape, or its
+    // full lyrics) does not see them; ask for the same room here.
+    HideNavigationBar(!args.preview && inlineLyricsOpen && args.pane == PlayerPane.Main)
 
     // Dock coordination so pulling down smoothly morphs Stage back into the mini player bar.
     val dock = args.dock
@@ -496,7 +498,6 @@ internal fun StageNowPlaying(
                         safeInsets = safeInsets,
                         gutter = gutter,
                         compact = isCompactLandscape,
-                        scrollable = needsVerticalScroll,
                         frameWidth = frameWidth,
                         inlineLyricsOpen = inlineLyricsOpen,
                         onToggleInlineLyrics = { inlineLyricsOpen = !inlineLyricsOpen },
@@ -1032,7 +1033,6 @@ private fun StageLandscapeLayout(
     safeInsets: WindowInsets,
     gutter: Dp,
     compact: Boolean,
-    scrollable: Boolean,
     frameWidth: Dp,
     inlineLyricsOpen: Boolean,
     onToggleInlineLyrics: () -> Unit,
@@ -1150,7 +1150,6 @@ private fun StageLandscapeLayout(
                     .windowInsetsPadding(
                         safeInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Bottom + WindowInsetsSides.End),
                     )
-                    .let { if (scrollable) it.verticalScroll(rememberScrollState()) else it }
                     .padding(end = gutter, start = 12.dp),
             ) {
                 Row(
@@ -1187,23 +1186,32 @@ private fun StageLandscapeLayout(
                         modifier = Modifier.menuAnchor(),
                     )
                 }
-                if (!scrollable) Spacer(Modifier.weight(1f))
-                StageControlDeck(
-                    args = args,
-                    data = data,
-                    palette = palette,
-                    compact = compact,
-                    inlineLyricsOpen = inlineLyricsOpen,
-                    onToggleInlineLyrics = onToggleInlineLyrics,
-                    qualityLabel = qualityLabel,
-                    showTotalDuration = showTotalDuration,
-                    playPauseMotion = playPauseMotion,
-                    artworkAnimator = artworkAnimator,
+                // Centred under the header while it fits; scrolls once it does not
+                // (a short landscape window, or a larger Display size), so the
+                // last rows are never measured into whatever height is left.
+                Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = if (compact) 10.dp else 18.dp),
-                )
-                if (!scrollable) Spacer(Modifier.weight(1f))
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    StageControlDeck(
+                        args = args,
+                        data = data,
+                        palette = palette,
+                        compact = compact,
+                        inlineLyricsOpen = inlineLyricsOpen,
+                        onToggleInlineLyrics = onToggleInlineLyrics,
+                        qualityLabel = qualityLabel,
+                        showTotalDuration = showTotalDuration,
+                        playPauseMotion = playPauseMotion,
+                        artworkAnimator = artworkAnimator,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .padding(bottom = if (compact) 10.dp else 18.dp),
+                    )
+                }
             }
         }
     }

@@ -105,13 +105,11 @@ import app.shift.player.data.model.ROW_ART_PX
 import app.shift.player.data.model.artworkAt
 import app.shift.player.ui.graphics.rememberCompactArtworkRequest
 import app.shift.player.ui.icons.ShiftIcons
-import androidx.compose.material3.darkColorScheme
 import app.shift.player.data.model.QueueEntryIdentity
 import app.shift.player.data.model.QueueTier
 import app.shift.player.data.model.Song
 import app.shift.player.playback.autoplaySectionStart
 import app.shift.player.ui.AppUi
-import app.shift.player.ui.components.PillSegmentedControl
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import kotlin.math.abs

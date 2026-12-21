@@ -1,14 +1,8 @@
 package app.shift.player
 
-import android.media.AudioFormat
 import app.shift.player.playback.AudioOutputStatus
 import app.shift.player.playback.AudioRouting
-import app.shift.player.playback.audio.DirectAudioProbe
-import app.shift.player.playback.audio.TransportType
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AudioTelemetryHonestyTest {

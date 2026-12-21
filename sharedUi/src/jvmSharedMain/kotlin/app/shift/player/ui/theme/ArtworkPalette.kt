@@ -32,7 +32,6 @@ import app.shift.player.ui.player.PlayerPlatform
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.pow
-import kotlin.math.sqrt
 
 /**
  * The colours an album, playlist or artist page paints itself in.

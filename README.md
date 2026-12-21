@@ -37,7 +37,7 @@ Shift plays **your own music**: local files on your phone or DAP, SMB and WebDAV
   </tr>
 </table>
 
-<sub>Vinyl (black) and Poster inspired by <a href="https://github.com/realidkroo/Mochy-Music">Mochy Music</a>; Stage inspired by <a href="https://github.com/mornyeapp/Mornye">Mornye</a>. See <a href="CREDITS.md">CREDITS.md</a> for full attributions.</sub>
+<sub>Vinyl (black) and Poster inspired by <a href="https://github.com/realidkroo/Mochy-Music">Mochy Music</a>, whose Mix It editor Mix it is adapted from; Stage inspired by <a href="https://github.com/mornyeapp/Mornye">Mornye</a>. See <a href="CREDITS.md">CREDITS.md</a> for full attributions.</sub>
 
 <details>
 <summary><strong>More screenshots</strong></summary>

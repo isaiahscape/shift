@@ -275,6 +275,9 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
      */
     fun isAnalysing(trackId: String): Boolean = trackId in running
 
+    /** Nothing is being analysed or waiting to be: room for look-ahead work (see Mix it). */
+    fun isIdle(): Boolean = running.isEmpty()
+
     /**
      * Queues [trackId] (playing at [uri]) for analysis if it is not already
      * done or in flight. Cheap to call repeatedly; callers re-request as

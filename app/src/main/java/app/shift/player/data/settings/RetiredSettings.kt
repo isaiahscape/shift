@@ -46,6 +46,12 @@ internal object RetiredSettings {
         "glass_performance",
         "progressive_blur",
         "replay_genres",
+        // One global fixed-volume switch, replaced by an approval saved per DAC.
+        "usb_allow_fixed_volume",
+        // A Listen Together pill under the player that nothing showed or set.
+        "show_listen_together_button",
+        // A TV nickname the setup saved but nothing showed or changed.
+        "tv_nickname",
     )
 
     fun removeFrom(prefs: SharedPreferences) {

@@ -2,7 +2,6 @@ package app.shift.player.ui.screens
 
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -43,7 +42,6 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -84,7 +82,6 @@ import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
@@ -96,8 +93,7 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.SystemUpdate
-import androidx.compose.material.icons.rounded.Upgrade
+import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -124,7 +120,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -342,7 +337,8 @@ private fun UpdaterRow(onUpdate: () -> Unit) {
     }
     Box(Modifier.fillMaxWidth().shimmer(active = shown == UpdateStatus.Checking)) {
         SettingsRow(
-            icon = if (shown is UpdateStatus.Available) Icons.Rounded.Upgrade else Icons.Rounded.SystemUpdate,
+            // Android's own Software updates icon, as in the top bar.
+            icon = Icons.Outlined.SystemUpdate,
             title = title,
             subtitle = AppUpdateChecker.preferredAbi(),
             enabled = shown != UpdateStatus.Checking,
@@ -823,7 +819,8 @@ private fun ReleaseBody(release: WhatsNew.Release) {
         }
         return
     }
-    notes.summary?.let {
+    // Under the title, only what the title does not already say.
+    app.shift.player.data.releases.ReleaseNotesParser.summaryBelow(release.headline, notes.summary)?.let {
         Text(
             text = it,
             style = MaterialTheme.typography.bodyLarge,

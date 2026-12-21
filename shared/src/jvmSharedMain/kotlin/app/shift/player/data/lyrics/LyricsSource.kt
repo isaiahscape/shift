@@ -47,11 +47,6 @@ enum class LyricsSource(
         detail = "Syllable by syllable, on community mirrors",
         wordSynced = true,
     ),
-    SIMP_MUSIC(
-        label = "SimpMusic",
-        detail = "Matched on the exact YouTube video",
-        wordSynced = true,
-    ),
     UNISON(
         label = "Unison",
         detail = "Contributed by listeners, so it has what nobody licensed",
@@ -103,7 +98,7 @@ enum class LyricsSource(
 
         /** Every source a listener can see and choose, in default priority. */
         internal val standard: List<LyricsSource> = listOf(
-            LYRICS_PLUS, BETTER_LYRICS, LRC_RED, LRCLIB, SIMP_MUSIC, DEEZER,
+            LYRICS_PLUS, BETTER_LYRICS, LRC_RED, LRCLIB, DEEZER,
             NETEASE, QQ_MUSIC, KUGOU,
         )
         val offered: List<LyricsSource> = standard + entries.filterNot { it.hidden || it in standard }

@@ -45,8 +45,6 @@ import androidx.compose.ui.unit.Constraints
 import app.shift.player.data.model.Song
 import app.shift.player.ui.theme.rememberArtworkPlayerAnalysis
 import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.shift.player.data.settings.LyricsStyle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle

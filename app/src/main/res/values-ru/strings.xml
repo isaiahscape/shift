@@ -240,7 +240,6 @@
     <string name="after_this_song">После этой песни</string>
     <string name="api_token">API-токен</string>
     <string name="audio_quality_connection">Через %1$s</string>
-    <string name="back_in_future_version">Вернётся в будущей версии</string>
     <string name="buttons">Кнопки</string>
     <string name="clear_name">Очистить имя</string>
     <string name="connect_account_first">Сначала подключите аккаунт</string>
@@ -379,7 +378,6 @@
     <string name="save_name">Сохранить название</string>
     <string name="saved_to_downloads">Сохранено в Загрузки</string>
     <string name="scrobbling_footer">Отправляйте свои прослушивания в Last.fm и ListenBrainz.</string>
-    <string name="scrobbling_paused_footer">Last.fm и ListenBrainz приостановлены для этого релиза и вернутся позже. Существующие подключения остаются сохранёнными.</string>
     <string name="search_this_list">Искать в этом списке</string>
     <string name="share">Поделиться</string>
     <string name="sharing_as">Публикация от имени @%1$s</string>
@@ -695,6 +693,90 @@
 
     <string name="automix_performance_warning">Высокая производительность быстрее анализирует треки, но сильнее садит батарею.</string>
 
+    <string name="mix_it">Mix it</string>
+
+
+    <string name="mix_it_use">Использовать Mix it</string>
+
+    <string name="mix_it_on">Вкл.</string>
+
+    <string name="mix_it_song1">Трек 1</string>
+
+    <string name="mix_it_song2">Трек 2</string>
+
+    <string name="mix_it_song1_fade">Трек 1 затухает</string>
+
+    <string name="mix_it_song2_fade">Трек 2 нарастает</string>
+
+    <string name="mix_it_presets">Пресеты</string>
+
+    <string name="mix_it_preset_smooth">Плавное сведение</string>
+
+    <string name="mix_it_preset_club">Смена баса в клубе</string>
+
+    <string name="mix_it_preset_echo">Спад с эхом</string>
+
+    <string name="mix_it_preset_filter">Проход фильтром</string>
+
+    <string name="mix_it_length">Длительность</string>
+
+    <string name="mix_it_length_auto">Автоматически</string>
+
+
+    <string name="mix_it_song1_effect">Эффект трека 1</string>
+
+    <string name="mix_it_song2_effect">Эффект трека 2</string>
+
+    <string name="mix_it_effect_fade">Затухание</string>
+
+    <string name="mix_it_effect_echo">Эхо</string>
+
+    <string name="mix_it_effect_low_pass">Низкочастотный фильтр</string>
+
+    <string name="mix_it_effect_high_pass">Высокочастотный фильтр</string>
+
+    <string name="mix_it_bass_swap">Смена баса</string>
+
+    <string name="mix_it_bass_swap_subtitle">Передаёт бас от одного трека к другому на бите</string>
+
+    <string name="mix_it_swap_point">Точка смены</string>
+
+    <string name="mix_it_auto">Автоматически</string>
+
+    <string name="mix_it_reset">Сбросить до стандартных</string>
+
+    <string name="mix_it_beat_note">Эхо, фильтры и смена баса требуют бита трека; без него Mix it только затухает</string>
+    <string name="mix_it_where_it_starts">Где начинается</string>
+    <string name="mix_it_song1_starts_at">Трек 1 начинает микс на %1$s</string>
+    <string name="mix_it_song2_comes_in_at">Трек 2 вступает на %1$s</string>
+    <string name="mix_it_earlier">Раньше</string>
+    <string name="mix_it_later">Позже</string>
+    <string name="mix_it_bpm_mixer">BPM-микшер</string>
+    <string name="mix_it_bpm_pair">Трек 1 · %1$s BPM → Трек 2 · %2$s BPM</string>
+    <string name="mix_it_bpm_waiting">Поиск ритма…</string>
+    <string name="mix_it_tempo_match1">Подстроить под трек 1</string>
+    <string name="mix_it_tempo_match2">Подстроить под трек 2</string>
+    <string name="mix_it_tempo_original">Исходная скорость</string>
+    <string name="mix_it_tempo_faster">%1$s играет на %2$d%% быстрее во время микса</string>
+    <string name="mix_it_tempo_slower">%1$s играет на %2$d%% медленнее во время микса</string>
+    <string name="mix_it_tempo_too_far">Слишком разные темпы для подстройки; оба трека играют в своём темпе</string>
+    <string name="mix_it_sound">Звук</string>
+    <string name="mix_it_reset_pair">Сбросить этот микс</string>
+    <string name="mix_it_mixing_now">Микс идёт. Изменения применятся к следующему миксу.</string>
+    <string name="mix_it_nothing_next">Ближайшего перехода Automix нет</string>
+    <string name="mix_it_preview">Предпросмотр этого микса</string>
+    <string name="mix_it_preview_stop">Остановить предпросмотр</string>
+    <string name="mix_it_tempo_blend">Смешивание</string>
+    <string name="mix_it_tempo_glides">Плавно переходит от темпа трека 1 к темпу трека 2</string>
+    <string name="mix_it_mute">Выключить на время микса</string>
+    <string name="mix_it_mute_subtitle">Отключённые полосы трека 1 пропадают при смене баса, полосы трека 2 появляются там</string>
+    <string name="mix_it_band_lows">Низкие</string>
+    <string name="mix_it_band_mids">Средние</string>
+    <string name="mix_it_band_highs">Высокие</string>
+    <string name="mix_it_starts_at">Начало %1$s</string>
+    <string name="mix_it_ends_at">Конец %1$s · Длительность %2$s</string>
+    <string name="mix_it_length_seconds">%1$s с</string>
+
     <string name="blur_unfocused_lyrics">Размывать неактивные строки</string>
 
     <string name="blur_unfocused_lyrics_subtitle">Акцентирует внимание на текущей строке</string>
@@ -805,10 +887,8 @@
 
     <string name="sort_songs">Сортировать треки</string>
 
-    <string name="source_already_added">Уже добавлено как %1$s</string>
 
 
-    <string name="source_unrecognised">Shift не удалось распознать ссылку</string>
 
 
 
@@ -1159,7 +1239,6 @@
     <string name="font_footer">«Прежний» возвращает более жирный и плотный шрифт, который приложение использовало до того, как его привели в соответствие с Apple Music.</string>
     <string name="bit_perfect_output">Вывод Bit-Perfect</string>
     <string name="bit_perfect_bypassed_footer">Вывод Bit-Perfect готов, поэтому затенённые настройки не применяются, а версии Dolby Atmos не запрашиваются. Они снова заработают, когда ЦАП будет отключён или режим выключен.</string>
-    <string name="bit_perfect_sheet_warning">Отправляет трек на ЦАП без изменений. Эквалайзер, нормализация громкости, кроссфейд, автомикс, скорость воспроизведения и громкость Shift не применяются.</string>
     <string name="bit_perfect_mode_off_subtitle">Звук проходит через микшер Android и эффекты Shift.</string>
     <string name="bit_perfect_mode_usb_android">USB-ЦАП</string>
     <string name="bit_perfect_mode_usb_android_request">Запрашивает побитово точное воспроизведение декодированного звука, если Android и ЦАП поддерживают его формат PCM.</string>
@@ -1181,8 +1260,6 @@
     <string name="usb_allow_fixed_volume_confirm_message">Shift не может задать громкость такого ЦАП, поэтому он играет на полной шкале, а уровень регулирует только его собственная ручка, если она есть. С чувствительными наушниками это может быть опасно громко.</string>
     <string name="convert_for_limited_dac">Преобразование для слабых ЦАП</string>
     <string name="convert_for_limited_dac_subtitle">USB и проводные. Пересэмплирует только тогда, когда трек превышает максимальную частоту дискретизации вашего ЦАП.</string>
-    <string name="bit_perfect_confirm_title">Включить вывод Bit-Perfect?</string>
-    <string name="bit_perfect_confirm_message">ЦАП получает музыку на полной шкале, а кнопки громкости телефона могут перестать работать. Перед воспроизведением убавьте громкость ЦАП или усилителя.</string>
     <string name="bit_perfect_status_active">%1$s · %2$s кГц · %3$d бит</string>
     <string name="bit_perfect_status_dac_limited">%1$s · %2$s кГц · %3$d бит · максимум ЦАП, преобразовано из формата этого трека</string>
     <string name="bit_perfect_status_inexact">%1$s · неточно: этот источник не является PCM без потерь</string>
@@ -1456,17 +1533,11 @@
     <string name="local_tab_hi_res">Hi-Res</string>
     <string name="local_filter_hi_res_only">Только Hi-Res</string>
     <string name="no_hi_res_tracks">Здесь нет Hi-Res треков</string>
-    <string name="advanced_audio">Advanced audio</string>
-    <string name="advanced_audio_subtitle">USB driver, headphone jack mode, and precision overrides</string>
     <string name="usb_dac_driver">USB DAC driver</string>
-    <string name="usb_dac_driver_subtitle">Применяется к этому ЦАП. Android 14+ делит звук с другими приложениями; Direct USB берёт эксклюзивный контроль.</string>
-    <string name="usb_dac_driver_default_subtitle">По умолчанию для USB-ЦАП. Android 14+ делит звук с другими приложениями; Direct USB берёт эксклюзивный контроль.</string>
-    <string name="usb_dac_driver_android_14">Android 14+ USB</string>
+    <string name="usb_dac_driver_subtitle">Вкл.: Shift выводит звук прямо на этот DAC и использует его монопольно. Выкл.: Android Audio Engine выводит звук на него и делит его с другими приложениями.</string>
+    <string name="usb_dac_driver_default_subtitle">Для подключаемых USB DAC. Вкл.: Shift выводит звук прямо на DAC и использует его монопольно. Выкл.: Android Audio Engine выводит звук на него и делит его с другими приложениями.</string>
+    <string name="usb_dac_driver_android_14">Android Audio Engine</string>
     <string name="usb_dac_driver_direct">Direct USB</string>
-    <string name="wired_hires_output">Headphone jack hi-res</string>
-    <string name="wired_hires_output_subtitle">Только разъём для наушников. Авто воспроизводит hi-res напрямую; AudioTrack сохраняет 32-битную точность float.</string>
-    <string name="wired_hires_auto">Auto (Bit-Perfect)</string>
-    <string name="wired_hires_standard">Standard AudioTrack</string>
     <string name="output_precision_subtitle">Auto preserves hi-res tracks on supported DACs, DAPs, and LDAC.</string>
     <string name="bit_perfect_off_summary">Off · Equalizer and effects enabled</string>
     <string name="reset_dac_settings">Сбросить сохранённые настройки ЦАП</string>
@@ -1643,7 +1714,11 @@
     <string name="onboarding_add_server">Добавить сервер или плагин</string>
     <string name="onboarding_skip">Пропустить пока</string>
     <string name="settings_group_your_music">Ваша музыка</string>
-    <string name="settings_group_this_phone">Этот телефон</string>
+    <string name="settings_group_sound">Звук</string>
+    <string name="settings_group_look">Оформление и управление</string>
+    <string name="settings_group_storage">Загрузки и хранилище</string>
+    <string name="settings_group_system">Система</string>
+    <string name="settings_group_about">О приложении</string>
     <string name="fluid_background">Текучий фон текста</string>
     <string name="fluid_background_subtitle">Цвета обложки плавно движутся за текстом, их рисует приложение Diffuse</string>
     <string name="fluid_background_missing">Нужно бесплатное приложение Diffuse. Нажмите, чтобы скачать</string>
@@ -1780,8 +1855,8 @@
     <string name="show_audio_info_subtitle">Show codec, bit depth, sample rate, bitrate, and channels in Now Playing</string>
     <string name="player_amoled_black">AMOLED black background</string>
     <string name="player_amoled_black_subtitle">Use pure black behind Now Playing while keeping cover fades</string>
-    <string name="usb_dac_settings">USB DAC</string>
-    <string name="usb_dac_settings_summary">Bit-perfect, drivers &amp; UAC 2</string>
+    <string name="usb_dac_settings">Аудио и оборудование</string>
+    <string name="usb_dac_settings_summary">Битово точное воспроизведение, движок UAC2</string>
     <string name="usb_uac2_section">UAC 2 &amp; direct engine</string>
     <string name="usb_uac2_footer">Direct USB only. Changes take effect the next time the DAC stream opens.</string>
     <string name="usb_queue_profile">USB queue profile</string>
@@ -1863,4 +1938,12 @@
     <string name="usb_hearing_fade_minutes_value">%dm</string>
     <string name="usb_ignore_audio_focus">Keep playing over phone videos</string>
     <string name="usb_ignore_audio_focus_subtitle">Ignore audio focus loss while using Direct USB so videos on the phone speaker do not pause your music (calls will not auto-pause either)</string>
+    <string name="bar_tab_playlists">Плейлисты на панели</string>
+    <string name="bar_tab_folders">Папки на панели</string>
+    <string name="settings_section_theme">Тема и цвет</string>
+    <string name="settings_section_lyrics">Текст песен</string>
+    <string name="settings_section_pages">Страницы и навигация</string>
+    <string name="settings_section_motion">Анимации и эффекты</string>
+    <string name="settings_section_transitions">Переходы</string>
+    <string name="settings_section_queue">Очередь и таймер сна</string>
 </resources>

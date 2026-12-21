@@ -18,8 +18,6 @@ enum class SourceKind(
     val labels: List<String>,
     /** Whether an instance needs a URL before it can do anything — and so needs an editor. */
     val needsServer: Boolean,
-    /** Whether this kind can serve bit-exact audio when asked. */
-    val canServeLossless: Boolean,
 ) {
     /**
      * A Jellyfin server the user signed in to. Browsed, searched and streamed
@@ -32,7 +30,6 @@ enum class SourceKind(
         detail = "Your own Jellyfin server. Shift signs in with your account and plays your library from it.",
         labels = listOf("FLAC", "Lossless", "Hi-Res"),
         needsServer = true,
-        canServeLossless = true,
     ),
 
     /**
@@ -45,7 +42,6 @@ enum class SourceKind(
         detail = "Your own Plex Media Server. Shift signs in with your Plex account, or a server token, and plays your library from it.",
         labels = listOf("FLAC", "Lossless", "Hi-Res"),
         needsServer = true,
-        canServeLossless = true,
     ),
     ;
 

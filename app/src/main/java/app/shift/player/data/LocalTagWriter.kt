@@ -1,7 +1,6 @@
 package app.shift.player.data
 
 import android.content.Context
-import android.media.MediaMetadataRetriever
 import android.media.MediaScannerConnection
 import android.net.Uri
 import app.shift.player.data.model.Song

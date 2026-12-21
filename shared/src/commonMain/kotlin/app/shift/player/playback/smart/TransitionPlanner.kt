@@ -247,6 +247,22 @@ data class TransitionPlan(
     val echoSeconds: Double = 0.0,
     /** Why the policy landed where it did, when it declined to be more ambitious. */
     val policyReasons: List<String> = emptyList(),
+    /**
+     * Mix it Blend: the common speed factor both songs reach by the end of the blend,
+     * gliding there from 1 so the tempo slides from the outgoing song's to the incoming
+     * one's while the two stay on the same beat. 1 for no glide. See [glideFactor].
+     */
+    val glideTo: Double = 1.0,
+    /** Mix it band mutes: the outgoing song's bands that drop out at the swap, see [mixItBandGain]. */
+    val outMuted: Set<MixItBand> = emptySet(),
+    /** The incoming song's bands that stay out until the swap. */
+    val inMuted: Set<MixItBand> = emptySet(),
+    /**
+     * Mix it lead-in: seconds of Song 1 before [transitionStart] that are already part of
+     * the listener's mix window, Song 2 coming in only at [transitionStart]. Song 1 plays
+     * them at full volume, its tempo walking from 1 to [outgoingPlaybackRate]. 0 for none.
+     */
+    val leadInSeconds: Double = 0.0,
 ) {
     /** Convenience for the engine, which schedules in milliseconds. */
     val fadeMs: Long get() = (fadeSeconds * 1000).roundToLong()

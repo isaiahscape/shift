@@ -13,12 +13,15 @@ import androidx.media3.common.Player
 import app.shift.player.auth.AuthStore
 import app.shift.player.data.scrobbling.ScrobbleRetry
 import app.shift.player.data.lyrics.LyricsSource
-import app.shift.player.data.sources.SourceKind
 import app.shift.player.download.DownloadPathTemplate
 import app.shift.player.playback.AutoMixVisualFeed
 import app.shift.player.playback.EqLayout
 import app.shift.player.playback.EqualizerPreset
 import app.shift.player.playback.smart.AutomixPack
+import app.shift.player.playback.smart.MixItCodec
+import app.shift.player.playback.smart.MixItPair
+import app.shift.player.playback.smart.MixItPairs
+import app.shift.player.playback.smart.MixItShape
 import app.shift.player.ui.player.AutoMixArtworkPreferences
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -29,29 +32,6 @@ import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import java.io.File
 
-
-/**
- * Whether a stream started under this ceiling may be served by [kind].
- *
- * Asked per stream rather than written into
- * [SourceConfig.enabled][app.shift.player.data.sources.SourceConfig.enabled],
- * which is what this used to do — an `applyQualityPreset` call flipped the
- * source switches the moment a rung was picked. Two things
- * were wrong with that and both were reported together: picking a rung for
- * *mobile data* turned the sources off while sitting on Wi-Fi, and nothing
- * turned them back on when the connection changed, so a Wi-Fi ceiling of
- * Lossless still had no lossless source to reach. A ceiling is a property
- * of the connection in force; the switches on the Sources screen are the
- * user's standing choice. Storing the first in the second lost the second.
- *
- * Media servers are permitted on every rung. They are the only online source there
- * is, so refusing one would leave nothing to play rather than something
- * smaller; the ceiling reaches them as the bitrate they transcode to — see
- * [SourceResolver.requestForNow][app.shift.player.data.sources.SourceResolver.requestForNow].
- */
-fun AudioQuality.permits(kind: SourceKind): Boolean = when (kind) {
-    SourceKind.JELLYFIN, SourceKind.PLEX -> true
-}
 
 enum class DownloadSaveMode {
     MUSIC,
@@ -412,12 +392,6 @@ object AppSettings {
     val downloadsUseVisibleStorage: Boolean
         get() = downloadSaveMode.value != DownloadSaveMode.PRIVATE
 
-    /**
-     * Legacy compatibility mirror of [downloadsUseVisibleStorage].
-     * Kept in sync so existing callers and tests keep working.
-     */
-    val exportDownloads = MutableStateFlow(true)
-
     /** Whether the active network charges for data. `null` while offline. */
     val meteredConnection = MutableStateFlow<Boolean?>(null)
 
@@ -449,6 +423,22 @@ object AppSettings {
 
     /** The CPU budget used by Beat This! and vocal analysis for Automix. */
     val automixPerformanceMode = MutableStateFlow(AutomixPerformanceMode.BALANCED)
+
+    private val _mixItEnabled = MutableStateFlow(false)
+
+    /** Mix it: every Automix blend follows [mixIt] instead of Automix's own faders. Off by default. */
+    val mixItEnabled = _mixItEnabled.asStateFlow()
+    private val _mixIt = MutableStateFlow(MixItShape())
+
+    /** The listener's Mix it shape, always sanitized; see [app.shift.player.playback.smart.withMixIt]. */
+    val mixIt = _mixIt.asStateFlow()
+    private val _mixItPairs = MutableStateFlow<Map<String, MixItPair>>(emptyMap())
+
+    /**
+     * Mix it per song pair, keyed by [MixItPairs.key]: where each mix starts, its
+     * length and tempo. See [app.shift.player.playback.smart.withMixItPair].
+     */
+    val mixItPairs = _mixItPairs.asStateFlow()
     val skipSilence = MutableStateFlow(false)
 
     /** Requested PCM representation at the Android AudioTrack boundary. */
@@ -479,13 +469,7 @@ object AppSettings {
     /** Remembers the user's chosen USB driver across Bit-Perfect Off/On toggles. */
     val usbBitPerfectDriver = MutableStateFlow(defaultBitPerfectMode())
 
-    /**
-     * Lets direct USB play to a DAC with no volume control Shift can set:
-     * full scale, with the DAC's own knob (if any) the only volume. Off by
-     * default; enable explicitly only when the listener accepts the risk.
-     */
     val usbSoftwareVolume = MutableStateFlow(false)
-    val usbAllowFixedVolume = MutableStateFlow(false)
     val usbQueueProfile = MutableStateFlow("BALANCED")
     val usbAdaptiveQueue = MutableStateFlow(true)
     val usbSafetyPlugEnabled = MutableStateFlow(true)
@@ -644,8 +628,11 @@ object AppSettings {
      */
     val showBestPart = MutableStateFlow(false)
 
-    /** Show the output / Listen Together pill under the player's transport. */
-    val showListenTogetherButton = MutableStateFlow(false)
+    /** Playlists as a tab of the floating bar, between Library and Search. On unless turned off. */
+    val barPlaylistsTab = MutableStateFlow(true)
+
+    /** Folders as a tab of the floating bar, after Playlists. Off unless turned on. */
+    val barFoldersTab = MutableStateFlow(false)
 
     /** Freezes the main player's mesh gradient instead of letting it drift/crossfade. */
     val reduceAnimation = MutableStateFlow(false)
@@ -939,9 +926,6 @@ object AppSettings {
 
     // ── Scrobbling ──────────────────────────────────────────────────────
 
-    /** One release gate shared by the settings UI and the playback service. */
-    val scrobblingAvailable = true
-
     val listenBrainzEnabled = MutableStateFlow(false)
     val listenBrainzToken = MutableStateFlow("")
     val listenBrainzPrimaryArtistOnly = MutableStateFlow(false)
@@ -1033,6 +1017,9 @@ object AppSettings {
     /** The mix popup is up. Written by the player; tells the crossfade controller someone is looking. */
     val mixViewOpen = MutableStateFlow(false)
 
+    /** The Mix it editor is open: its decks are decoded over whole songs, so they drag anywhere. */
+    val mixItEditorOpen = MutableStateFlow(false)
+
 
     /**
      * How much of the *upcoming* transition has been analysed, for stats for
@@ -1120,7 +1107,6 @@ object AppSettings {
             val isLowRam = context.getSystemService(android.app.ActivityManager::class.java)?.isLowRamDevice == true
             val editor = prefs.edit()
                 .putBoolean(KEY_NERD_STATS, true)
-                .putBoolean(KEY_AUTO_ROMANIZE_LYRICS, true)
                 .putString(KEY_LOCAL_MUSIC_SCAN_MODE, LocalMusicScanMode.NOT_CONFIGURED.name)
                 .putInt(KEY_LOCAL_MUSIC_MIN_DURATION_SEC, DEFAULT_LOCAL_MIN_DURATION_SEC)
                 .putBoolean(KEY_LOCAL_MUSIC_RESPECT_NOMEDIA, true)
@@ -1132,6 +1118,7 @@ object AppSettings {
             migrateLegacyLocalMusicConfig(context)
         }
         RetiredSettings.removeFrom(prefs)
+        turnRomanizationOffOnce(prefs)
         moveSecretsOutOfSettings()
         app.shift.player.data.spotify.LocalPlaylistStore.init(context)
         app.shift.player.data.OfflinePlaylists.init(
@@ -1200,7 +1187,6 @@ object AppSettings {
             folderUri = folderUri,
         )
         downloadSaveMode.value = resolvedMode
-        exportDownloads.value = resolvedMode != DownloadSaveMode.PRIVATE
         downloadTemplate.value = DownloadPathTemplate.effective(
             prefs.getString(KEY_DOWNLOAD_TEMPLATE, null),
             isPlaylist = false,
@@ -1224,6 +1210,9 @@ object AppSettings {
                 prefs.getString(KEY_AUTOMIX_PERFORMANCE_MODE, null) ?: AutomixPerformanceMode.BALANCED.name,
             )
         }.getOrDefault(AutomixPerformanceMode.BALANCED)
+        _mixItEnabled.value = prefs.getBoolean(KEY_MIX_IT_ENABLED, false)
+        _mixIt.value = MixItCodec.decode(prefs.getString(KEY_MIX_IT_SHAPE, null))
+        _mixItPairs.value = MixItPairs.decode(prefs.getString(KEY_MIX_IT_PAIRS, null))
         skipSilence.value = prefs.getBoolean(KEY_SKIP_SILENCE, false)
         outputPcmMode.value = runCatching {
             OutputPcmMode.valueOf(
@@ -1242,7 +1231,6 @@ object AppSettings {
             WiredHiResDriver.valueOf(prefs.getString(KEY_WIRED_HIRES_DRIVER, null) ?: WiredHiResDriver.AUTO.name)
         }.getOrDefault(WiredHiResDriver.AUTO)
         usbSoftwareVolume.value = prefs.getBoolean("usb_software_volume", false)
-        usbAllowFixedVolume.value = prefs.getBoolean(KEY_USB_ALLOW_FIXED_VOLUME, false)
         usbQueueProfile.value = prefs.getString(KEY_USB_QUEUE_PROFILE, "BALANCED") ?: "BALANCED"
         usbAdaptiveQueue.value = prefs.getBoolean(KEY_USB_ADAPTIVE_QUEUE, true)
         usbSafetyPlugEnabled.value = prefs.getBoolean(KEY_USB_SAFETY_PLUG_ENABLED, true)
@@ -1319,7 +1307,8 @@ object AppSettings {
         repeatMode.value = prefs.getInt(KEY_REPEAT_MODE, Player.REPEAT_MODE_OFF)
         showNerdStats.value = prefs.getBoolean(KEY_NERD_STATS, false)
         showBestPart.value = prefs.getBoolean(KEY_BEST_PART, false)
-        showListenTogetherButton.value = prefs.getBoolean(KEY_LISTEN_TOGETHER_BUTTON, false)
+        barPlaylistsTab.value = prefs.getBoolean(KEY_BAR_PLAYLISTS_TAB, true)
+        barFoldersTab.value = prefs.getBoolean(KEY_BAR_FOLDERS_TAB, false)
         reduceAnimation.value = prefs.getBoolean(KEY_REDUCE_ANIMATION, false)
         keepScreenOn.value = runCatching {
             KeepScreenOnMode.valueOf(prefs.getString(KEY_KEEP_SCREEN_ON, null) ?: KeepScreenOnMode.OFF.name)
@@ -1718,6 +1707,33 @@ object AppSettings {
         prefs.edit().putString(KEY_AUTOMIX_PERFORMANCE_MODE, value.name).apply()
     }
 
+    fun setMixItEnabled(value: Boolean) {
+        _mixItEnabled.value = value
+        prefs.edit().putBoolean(KEY_MIX_IT_ENABLED, value).apply()
+    }
+
+    /** Stores [shape] sanitized, as one JSON string ([MixItCodec]), so backups carry it whole. */
+    fun setMixIt(shape: MixItShape) {
+        val clean = shape.sanitized()
+        _mixIt.value = clean
+        prefs.edit().putString(KEY_MIX_IT_SHAPE, MixItCodec.encode(clean)).apply()
+    }
+
+    fun resetMixIt() = setMixIt(MixItShape())
+
+    /** Saves [pair] for [fromId] playing into [toId]; a pair back at its defaults is forgotten. */
+    fun setMixItPair(fromId: String, toId: String, pair: MixItPair) {
+        val key = MixItPairs.key(fromId, toId)
+        val updated = _mixItPairs.value.toMutableMap()
+        val clean = pair.sanitized().copy(updatedAt = System.currentTimeMillis())
+        if (clean.isDefault) updated.remove(key) else updated[key] = clean
+        val kept = MixItPairs.trimmed(updated)
+        _mixItPairs.value = kept
+        prefs.edit().putString(KEY_MIX_IT_PAIRS, MixItPairs.encode(kept)).apply()
+    }
+
+    fun resetMixItPair(fromId: String, toId: String) = setMixItPair(fromId, toId, MixItPair())
+
     fun setSkipSilence(value: Boolean) {
         skipSilence.value = value
         prefs.edit().putBoolean(KEY_SKIP_SILENCE, value).apply()
@@ -1914,9 +1930,14 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_BEST_PART, value).apply()
     }
 
-    fun setShowListenTogetherButton(value: Boolean) {
-        showListenTogetherButton.value = value
-        prefs.edit().putBoolean(KEY_LISTEN_TOGETHER_BUTTON, value).apply()
+    fun setBarPlaylistsTab(value: Boolean) {
+        barPlaylistsTab.value = value
+        prefs.edit().putBoolean(KEY_BAR_PLAYLISTS_TAB, value).apply()
+    }
+
+    fun setBarFoldersTab(value: Boolean) {
+        barFoldersTab.value = value
+        prefs.edit().putBoolean(KEY_BAR_FOLDERS_TAB, value).apply()
     }
 
     fun setThemeMode(value: ThemeMode) {
@@ -2088,6 +2109,21 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_AUTO_ROMANIZE_LYRICS, value).apply()
     }
 
+    /**
+     * Romanized pronunciation under lyrics is off by default from 1.2.2, and
+     * that includes installs that already had it on: earlier versions switched
+     * it on for every new install, so most people never chose it. Done once per
+     * device; turning it back on afterwards sticks. The marker is
+     * [DEVICE_LOCAL], so a restored backup neither repeats nor skips it.
+     */
+    internal fun turnRomanizationOffOnce(prefs: SharedPreferences) {
+        if (prefs.getBoolean(KEY_ROMANIZE_OFF_DONE, false)) return
+        prefs.edit()
+            .putBoolean(KEY_AUTO_ROMANIZE_LYRICS, false)
+            .putBoolean(KEY_ROMANIZE_OFF_DONE, true)
+            .apply()
+    }
+
     fun setSyncedLyrics(value: Boolean) {
         syncedLyrics.value = value
         prefs.edit().putBoolean(KEY_SYNCED_LYRICS, value).apply()
@@ -2140,7 +2176,6 @@ object AppSettings {
     private val LEGACY_SOURCES = setOf(
         LyricsSource.LYRICS_PLUS,
         LyricsSource.BETTER_LYRICS,
-        LyricsSource.SIMP_MUSIC,
         LyricsSource.KUGOU,
         LyricsSource.LRCLIB,
         LyricsSource.GENIUS,
@@ -2446,11 +2481,6 @@ object AppSettings {
         prefs.edit().putBoolean("usb_software_volume", value).apply()
     }
 
-    fun setUsbAllowFixedVolume(value: Boolean) {
-        usbAllowFixedVolume.value = value
-        prefs.edit().putBoolean(KEY_USB_ALLOW_FIXED_VOLUME, value).apply()
-    }
-
     fun setUsbQueueProfile(value: String) {
         usbQueueProfile.value = value
         prefs.edit().putString(KEY_USB_QUEUE_PROFILE, value).apply()
@@ -2536,10 +2566,6 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_REPLAYGAIN_PREVENT_CLIPPING, value).apply()
     }
 
-    fun setExportDownloads(value: Boolean) {
-        setDownloadSaveMode(if (value) DownloadSaveMode.MUSIC else DownloadSaveMode.PRIVATE)
-    }
-
     fun setDownloadSaveMode(mode: DownloadSaveMode) {
         val effective = if (mode == DownloadSaveMode.CUSTOM && downloadFolderUri.value.isNullOrBlank()) {
             DownloadSaveMode.MUSIC
@@ -2547,7 +2573,6 @@ object AppSettings {
             mode
         }
         downloadSaveMode.value = effective
-        exportDownloads.value = effective != DownloadSaveMode.PRIVATE
         prefs.edit()
             .putString(KEY_DOWNLOAD_SAVE_MODE, effective.name)
             .putBoolean(KEY_EXPORT_DOWNLOADS, effective != DownloadSaveMode.PRIVATE)
@@ -2732,11 +2757,6 @@ object AppSettings {
     fun setDownloadedMusicViewType(value: LibraryViewType) {
         downloadedMusicViewType.value = value
         prefs.edit().putString(KEY_DOWNLOADED_MUSIC_VIEW_TYPE, value.name).apply()
-    }
-
-    fun setLocalMusicFolderUri(value: String) {
-        localMusicFolderUri.value = value
-        prefs.edit().putString(KEY_LOCAL_MUSIC_FOLDER_URI, value).apply()
     }
 
     fun setLocalMusicScanMode(value: LocalMusicScanMode) {
@@ -3296,6 +3316,7 @@ object AppSettings {
         "telemetry_fallback_id",
         KEY_FORCE_DOLBY_ATMOS,
         KEY_LOCAL_ALL_FILES_PROMPT_SHOWN,
+        KEY_ROMANIZE_OFF_DONE,
     )
 
     const val DEFAULT_LOCAL_MIN_DURATION_SEC = 30
@@ -3336,12 +3357,14 @@ object AppSettings {
     private const val KEY_AUTOMIX_MINI_ART_TRANSITION = "automix_mini_art_transition"
     private const val KEY_SLEEP_TIMER_FADE_OUT = "sleep_timer_fade_out"
     private const val KEY_AUTOMIX_PERFORMANCE_MODE = "automix_performance_mode"
+    private const val KEY_MIX_IT_ENABLED = "mix_it_enabled"
+    private const val KEY_MIX_IT_SHAPE = "mix_it_shape"
+    private const val KEY_MIX_IT_PAIRS = "mix_it_pairs"
     private const val KEY_SKIP_SILENCE = "skip_silence"
     private const val KEY_OUTPUT_PCM_MODE = "output_pcm_mode"
     private const val KEY_BIT_PERFECT_MODE = "bit_perfect_mode"
     private const val KEY_LAST_USB_DRIVER = "last_usb_bit_perfect_driver"
     private const val KEY_WIRED_HIRES_DRIVER = "wired_hires_driver"
-    private const val KEY_USB_ALLOW_FIXED_VOLUME = "usb_allow_fixed_volume"
     private const val KEY_CONVERT_FOR_LIMITED_DAC = "convert_for_limited_dac"
     private const val KEY_REPLAYGAIN_MODE = "replaygain_mode"
     private const val KEY_REPLAYGAIN_PREAMP_DB = "replaygain_preamp_db"
@@ -3377,7 +3400,8 @@ object AppSettings {
     private const val KEY_REPEAT_MODE = "repeat_mode"
     private const val KEY_NERD_STATS = "show_nerd_stats"
     private const val KEY_BEST_PART = "show_best_part"
-    private const val KEY_LISTEN_TOGETHER_BUTTON = "show_listen_together_button"
+    private const val KEY_BAR_PLAYLISTS_TAB = "bar_tab_playlists"
+    private const val KEY_BAR_FOLDERS_TAB = "bar_tab_folders"
     private const val KEY_CACHE_LIMIT = "audio_cache_limit_bytes"
     private const val KEY_REDUCE_ANIMATION = "reduce_animation"
     private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
@@ -3434,6 +3458,9 @@ object AppSettings {
     private const val KEY_WD_LYRICS_HIDE_PAUSED = "wd_lyrics_hide_paused"
     private const val KEY_TRANSLATION_LANGUAGE = "translation_language"
     private const val KEY_AUTO_ROMANIZE_LYRICS = "auto_romanize_lyrics"
+
+    /** Set once [turnRomanizationOffOnce] has run on this device. */
+    internal const val KEY_ROMANIZE_OFF_DONE = "default_reset_romanize_off_v1"
     private const val KEY_SIGNATURE_API_ENABLED = "signature_api_enabled"
     private const val KEY_APPLE_MUSIC_INFO = "apple_music_info"
     private const val KEY_MOTION_ART_QUALITY_WIFI = "motion_art_quality_wifi"

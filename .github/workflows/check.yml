@@ -36,6 +36,11 @@ jobs:
           distribution: 'temurin'
 
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          # Save the Gradle cache from this branch too; by default only the
+          # default branch writes it, and every other branch recompiles from
+          # scratch on each run.
+          cache-read-only: false
 
       - name: Write local.properties
         env:
@@ -49,8 +54,9 @@ jobs:
 
       - run: chmod +x gradlew
 
+      # shared and sharedUi run in "Shared module tests", alongside this job.
       - name: Run unit tests
-        run: ./gradlew :shared:jvmTest :sharedUi:jvmTest :app:testDevDebugUnitTest --build-cache --max-workers=3
+        run: ./gradlew :app:testDevDebugUnitTest --build-cache --max-workers=3
 
       # No other workflow builds the watch app.
       - name: Compile the watch app
@@ -62,9 +68,39 @@ jobs:
         with:
           name: android-test-reports
           path: |
+            app/build/reports/tests/
+          if-no-files-found: ignore
+
+  shared-tests:
+    name: Shared module tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+
+      - run: touch local.properties && chmod +x gradlew
+
+      - name: Run shared and sharedUi tests
+        run: ./gradlew :shared:jvmTest :sharedUi:jvmTest --build-cache --max-workers=3
+
+      - name: Upload test reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shared-test-reports
+          path: |
             shared/build/reports/tests/
             sharedUi/build/reports/tests/
-            app/build/reports/tests/
           if-no-files-found: ignore
 
   backend:
@@ -99,6 +135,11 @@ jobs:
           distribution: 'temurin'
 
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          # Save the Gradle cache from this branch too; by default only the
+          # default branch writes it, and every other branch recompiles from
+          # scratch on each run.
+          cache-read-only: false
 
       - name: Cache ARM64 native C++ build outputs
         uses: actions/cache@v4

@@ -1222,6 +1222,7 @@ class PlaybackService : MediaLibraryService() {
         crossfade = controller
         QueueShuffle.isCrossfadeTransitioning = { crossfade?.isTransitioning() == true }
         controller.start()
+        MixItPreviewer.attach(MixItPreview.forSession(scope, playerFactory, dsp, { player }, { crossfade }))
 
         mediaSession = MediaLibrarySession.Builder(
             this,
@@ -1394,8 +1395,12 @@ class PlaybackService : MediaLibraryService() {
                 override fun parkEchoes() {
                     dsp.parkEchoes()
                 }
+
+                override fun incomingBands(low: Float, mid: Float, high: Float) = dsp.activeFilter.setBands(low, mid, high)
+                override fun outgoingBands(low: Float, mid: Float, high: Float) = dsp.spareFilter.setBands(low, mid, high)
             },
             analysisRunningFor = { item -> trackAnalyzer.isAnalysing(item.mediaId) },
+            analyzerIdle = trackAnalyzer::isIdle,
             // The standby is still the spare when this runs — it only becomes
             // the session player at the handoff — so the incoming track is
             // levelled on its own sink before it renders a frame, and the
@@ -1880,6 +1885,7 @@ class PlaybackService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
+        MixItPreviewer.detach()
         DirectSourceGate.reset()
         crossfade?.cancelAutoMixVisual()
         queue.invalidateQueueUndo()

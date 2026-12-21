@@ -233,7 +233,6 @@
     <string name="after_this_song">אחרי השיר הזה</string>
     <string name="api_token">אסימון API</string>
     <string name="audio_quality_connection">בעת חיבור ל-%1$s</string>
-    <string name="back_in_future_version">יחזור בגרסה עתידית</string>
     <string name="buttons">כפתורים</string>
     <string name="clear_name">נקה שם</string>
     <string name="connect_account_first">חבר חשבון תחילה</string>
@@ -332,7 +331,6 @@
     <string name="save_name">שמור שם</string>
     <string name="saved_to_downloads">נשמר בהורדות</string>
     <string name="scrobbling_footer">תעד את ההאזנות שלך ל-Last.fm ו-ListenBrainz.</string>
-    <string name="scrobbling_paused_footer">Last.fm ו-ListenBrainz מושהים בגרסה זו ויחזרו מאוחר יותר. חיבורים קיימים נשארים שמורים.</string>
     <string name="search_this_list">חפש ברשימה זו</string>
     <string name="share">שתף</string>
     <string name="sharing_as">משתף כ-@%1$s</string>
@@ -672,6 +670,90 @@
 
     <string name="automix_performance_warning">ביצועים גבוהים מנתחים מהר יותר, אך צורכים יותר סוללה.</string>
 
+    <string name="mix_it">Mix it</string>
+
+
+    <string name="mix_it_use">השתמש ב-Mix it</string>
+
+    <string name="mix_it_on">מופעל</string>
+
+    <string name="mix_it_song1">שיר 1</string>
+
+    <string name="mix_it_song2">שיר 2</string>
+
+    <string name="mix_it_song1_fade">שיר 1 דוהה</string>
+
+    <string name="mix_it_song2_fade">שיר 2 מופיע בהדרגה</string>
+
+    <string name="mix_it_presets">הגדרות מוכנות</string>
+
+    <string name="mix_it_preset_smooth">מיזוג חלק</string>
+
+    <string name="mix_it_preset_club">החלפת בס למועדון</string>
+
+    <string name="mix_it_preset_echo">נפילה עם הד</string>
+
+    <string name="mix_it_preset_filter">מעבר עם פילטר</string>
+
+    <string name="mix_it_length">אורך</string>
+
+    <string name="mix_it_length_auto">אוטומטי</string>
+
+
+    <string name="mix_it_song1_effect">אפקט שיר 1</string>
+
+    <string name="mix_it_song2_effect">אפקט שיר 2</string>
+
+    <string name="mix_it_effect_fade">דהייה</string>
+
+    <string name="mix_it_effect_echo">הד</string>
+
+    <string name="mix_it_effect_low_pass">מסנן מעביר נמוכים</string>
+
+    <string name="mix_it_effect_high_pass">מסנן מעביר גבוהים</string>
+
+    <string name="mix_it_bass_swap">החלפת בס</string>
+
+    <string name="mix_it_bass_swap_subtitle">מעביר את הבס משיר אחד לשני בדיוק על הביט</string>
+
+    <string name="mix_it_swap_point">נקודת החלפה</string>
+
+    <string name="mix_it_auto">אוטומטי</string>
+
+    <string name="mix_it_reset">איפוס לברירת המחדל</string>
+
+    <string name="mix_it_beat_note">הד, מסננים והחלפת בס דורשים את הביט של השיר; בלעדיו, Mix it מבצע דהייה בלבד</string>
+    <string name="mix_it_where_it_starts">היכן מתחיל</string>
+    <string name="mix_it_song1_starts_at">שיר 1 מתחיל לערבב ב-%1$s</string>
+    <string name="mix_it_song2_comes_in_at">שיר 2 נכנס ב-%1$s</string>
+    <string name="mix_it_earlier">מוקדם יותר</string>
+    <string name="mix_it_later">מאוחר יותר</string>
+    <string name="mix_it_bpm_mixer">מיקסר BPM</string>
+    <string name="mix_it_bpm_pair">שיר 1 · %1$s BPM → שיר 2 · %2$s BPM</string>
+    <string name="mix_it_bpm_waiting">מחפש את הביט…</string>
+    <string name="mix_it_tempo_match1">התאם לשיר 1</string>
+    <string name="mix_it_tempo_match2">התאם לשיר 2</string>
+    <string name="mix_it_tempo_original">מהירויות מקוריות</string>
+    <string name="mix_it_tempo_faster">%1$s מתנגן ב-%2$d%% מהר יותר במהלך המיקס</string>
+    <string name="mix_it_tempo_slower">%1$s מתנגן ב-%2$d%% לאט יותר במהלך המיקס</string>
+    <string name="mix_it_tempo_too_far">רחוקים מדי להתאמה; שניהם מתנגנים במהירות שלהם</string>
+    <string name="mix_it_sound">צליל</string>
+    <string name="mix_it_reset_pair">אפס את המיקס הזה</string>
+    <string name="mix_it_mixing_now">מתבצע מיקס עכשיו. השינויים יחולו על המיקס הבא.</string>
+    <string name="mix_it_nothing_next">אין מעבר Automix בקרוב</string>
+    <string name="mix_it_preview">תצוגה מקדימה של המיקס הזה</string>
+    <string name="mix_it_preview_stop">עצירת התצוגה המקדימה</string>
+    <string name="mix_it_tempo_blend">מיזוג</string>
+    <string name="mix_it_tempo_glides">עובר מהקצב של שיר 1 לקצב של שיר 2</string>
+    <string name="mix_it_mute">השתקה במהלך המיקס</string>
+    <string name="mix_it_mute_subtitle">רצועות שהושתקו בשיר 1 נעלמות בהחלפת הבסים, ורצועות שיר 2 נכנסות שם</string>
+    <string name="mix_it_band_lows">נמוכים</string>
+    <string name="mix_it_band_mids">בינוניים</string>
+    <string name="mix_it_band_highs">גבוהים</string>
+    <string name="mix_it_starts_at">מתחיל ב-%1$s</string>
+    <string name="mix_it_ends_at">מסתיים ב-%1$s · אורך %2$s</string>
+    <string name="mix_it_length_seconds">%1$s שנ׳</string>
+
     <string name="blur_unfocused_lyrics">טשטש מילים שאינן בפוקוס</string>
 
     <string name="blur_unfocused_lyrics_subtitle">שומר על המיקוד בשורה הנוכחית</string>
@@ -782,10 +864,8 @@
 
     <string name="sort_songs">מיין שירים</string>
 
-    <string name="source_already_added">כבר נוסף בתור %1$s</string>
 
 
-    <string name="source_unrecognised">Shift לא זיהה את הקישור הזה</string>
 
 
 
@@ -1132,7 +1212,6 @@
     <string name="font_footer">האפשרות קלאסי מחזירה את הגופן העבה והצפוף יותר שהאפליקציה השתמשה בו לפני שהותאמה ל-Apple Music.</string>
     <string name="bit_perfect_output">פלט Bit-Perfect</string>
     <string name="bit_perfect_bypassed_footer">פלט Bit-Perfect מוכן, ולכן ההגדרות המעומעמות אינן פעילות ולא מתבקשות גרסאות Dolby Atmos. הן יפעלו שוב כשה-DAC ינותק או כשהמצב ייכבה.</string>
-    <string name="bit_perfect_sheet_warning">שולח את הרצועה ל-DAC ללא שינוי. האקולייזר, נרמול העוצמה, ה-Crossfade, ה-Automix, מהירות ההשמעה ועוצמת הקול של Shift אינם פעילים.</string>
     <string name="bit_perfect_mode_off_subtitle">השמע עובר דרך המיקסר של Android והאפקטים של Shift.</string>
     <string name="bit_perfect_mode_usb_android">USB DAC</string>
     <string name="bit_perfect_mode_usb_android_request">מבקש השמעה מדויקת ברמת הביט של השמע המפוענח כאשר Android וה-DAC תומכים בתבנית ה-PCM שלו.</string>
@@ -1154,8 +1233,6 @@
     <string name="usb_allow_fixed_volume_confirm_message">Shift לא יכול לקבוע את עוצמת הקול של DAC מסוג זה, ולכן הוא מנגן בעוצמה מלאה ורק הכפתור שלו עצמו, אם יש כזה, שולט בעוצמה. הצליל עלול להיות חזק באופן מסוכן עם אוזניות רגישות.</string>
     <string name="convert_for_limited_dac">המרה לרכיבי DAC מוגבלים</string>
     <string name="convert_for_limited_dac_subtitle">USB וחיווט. ממיר תדר דגימה רק כשרצועה גבוהה ממקסימום קצב הדגימה של ה-DAC שלך.</string>
-    <string name="bit_perfect_confirm_title">להפעיל פלט Bit-Perfect?</string>
-    <string name="bit_perfect_confirm_message">ה-DAC מקבל את המוזיקה בעוצמה מלאה, וייתכן שכפתורי עוצמת הקול של הטלפון יפסיקו לעבוד. יש להנמיך את ה-DAC או המגבר לפני ההשמעה.</string>
     <string name="bit_perfect_status_active">%1$s · %2$s kHz · %3$d-bit</string>
     <string name="bit_perfect_status_dac_limited">%1$s · %2$s kHz · %3$d-bit · מקסימום ה-DAC, הומר מהפורמט של הרצועה</string>
     <string name="bit_perfect_status_inexact">%1$s · לא מדויק: המקור הזה אינו PCM ללא אובדן</string>
@@ -1417,17 +1494,11 @@
     <string name="local_tab_hi_res">Hi-Res</string>
     <string name="local_filter_hi_res_only">Hi-Res בלבד</string>
     <string name="no_hi_res_tracks">אין כאן רצועות Hi-Res</string>
-    <string name="advanced_audio">Advanced audio</string>
-    <string name="advanced_audio_subtitle">USB driver, headphone jack mode, and precision overrides</string>
     <string name="usb_dac_driver">USB DAC driver</string>
-    <string name="usb_dac_driver_subtitle">חל על DAC זה. ב-Android 14 ומעלה האודיו משותף עם אפליקציות אחרות; Direct USB לוקח שליטה בלעדית.</string>
-    <string name="usb_dac_driver_default_subtitle">ברירת מחדל ל-DAC ב-USB. ב-Android 14 ומעלה האודיו משותף עם אפליקציות אחרות; Direct USB לוקח שליטה בלעדית.</string>
-    <string name="usb_dac_driver_android_14">Android 14+ USB</string>
+    <string name="usb_dac_driver_subtitle">פעיל: Shift מנגן ישירות ל-DAC הזה ומשתמש בו בלעדית. כבוי: Android Audio Engine מנגן אליו ומשתף אותו עם אפליקציות אחרות.</string>
+    <string name="usb_dac_driver_default_subtitle">עבור DAC USB שמחברים. פעיל: Shift מנגן ישירות ל-DAC ומשתמש בו בלעדית. כבוי: Android Audio Engine מנגן אליו ומשתף אותו עם אפליקציות אחרות.</string>
+    <string name="usb_dac_driver_android_14">Android Audio Engine</string>
     <string name="usb_dac_driver_direct">Direct USB</string>
-    <string name="wired_hires_output">Headphone jack hi-res</string>
-    <string name="wired_hires_output_subtitle">רק שקע אוזניות. אוטומטי מנגן hi-res ישירות; AudioTrack שומר על דיוק של 32 סיביות צף.</string>
-    <string name="wired_hires_auto">Auto (Bit-Perfect)</string>
-    <string name="wired_hires_standard">Standard AudioTrack</string>
     <string name="output_precision_subtitle">Auto preserves hi-res tracks on supported DACs, DAPs, and LDAC.</string>
     <string name="bit_perfect_off_summary">Off · Equalizer and effects enabled</string>
     <string name="reset_dac_settings">איפוס הגדרות DAC שמורות</string>
@@ -1604,7 +1675,11 @@
     <string name="onboarding_add_server">הוספת שרת או תוסף</string>
     <string name="onboarding_skip">דילוג לעת עתה</string>
     <string name="settings_group_your_music">המוזיקה שלך</string>
-    <string name="settings_group_this_phone">הטלפון הזה</string>
+    <string name="settings_group_sound">צליל</string>
+    <string name="settings_group_look">מראה והתנהגות</string>
+    <string name="settings_group_storage">הורדות ואחסון</string>
+    <string name="settings_group_system">מערכת</string>
+    <string name="settings_group_about">אודות</string>
     <string name="fluid_background">רקע זורם למילים</string>
     <string name="fluid_background_subtitle">צבעי העטיפה זורמים מאחורי המילים, בציור של אפליקציית Diffuse</string>
     <string name="fluid_background_missing">דורש את אפליקציית Diffuse החינמית. הקישו כדי להוריד</string>
@@ -1739,8 +1814,8 @@
     <string name="show_audio_info_subtitle">Show codec, bit depth, sample rate, bitrate, and channels in Now Playing</string>
     <string name="player_amoled_black">AMOLED black background</string>
     <string name="player_amoled_black_subtitle">Use pure black behind Now Playing while keeping cover fades</string>
-    <string name="usb_dac_settings">USB DAC</string>
-    <string name="usb_dac_settings_summary">Bit-perfect, drivers &amp; UAC 2</string>
+    <string name="usb_dac_settings">אודיו וחומרה</string>
+    <string name="usb_dac_settings_summary">השמעה Bit-perfect, מנוע UAC2</string>
     <string name="usb_uac2_section">UAC 2 &amp; direct engine</string>
     <string name="usb_uac2_footer">Direct USB only. Changes take effect the next time the DAC stream opens.</string>
     <string name="usb_queue_profile">USB queue profile</string>
@@ -1822,4 +1897,12 @@
     <string name="usb_hearing_fade_minutes_value">%dm</string>
     <string name="usb_ignore_audio_focus">Keep playing over phone videos</string>
     <string name="usb_ignore_audio_focus_subtitle">Ignore audio focus loss while using Direct USB so videos on the phone speaker do not pause your music (calls will not auto-pause either)</string>
+    <string name="bar_tab_playlists">פלייליסטים בסרגל</string>
+    <string name="bar_tab_folders">תיקיות בסרגל</string>
+    <string name="settings_section_theme">ערכת נושא וצבע</string>
+    <string name="settings_section_lyrics">מילים</string>
+    <string name="settings_section_pages">דפים וניווט</string>
+    <string name="settings_section_motion">תנועה ואפקטים</string>
+    <string name="settings_section_transitions">מעברים</string>
+    <string name="settings_section_queue">תור וטיימר שינה</string>
 </resources>

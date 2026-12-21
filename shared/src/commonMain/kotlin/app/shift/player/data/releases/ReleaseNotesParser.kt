@@ -139,4 +139,17 @@ object ReleaseNotesParser {
         }
         return if (end != null) text.substring(0, end + 1) else text
     }
+
+    /**
+     * What a release's summary still has to say under its [headline]: the summary
+     * without the sentence the headline was taken from, or null when that was all of
+     * it. So a one-line summary is not shown twice, once as the title and again below.
+     */
+    fun summaryBelow(headline: String?, summary: String?): String? {
+        val text = summary?.trim().orEmpty()
+        if (text.isEmpty()) return null
+        val title = headline?.trim().orEmpty()
+        if (title.isEmpty() || !text.startsWith(title)) return text
+        return text.removePrefix(title).trim().ifEmpty { null }
+    }
 }

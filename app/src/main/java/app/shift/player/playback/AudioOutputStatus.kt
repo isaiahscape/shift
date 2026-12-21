@@ -17,7 +17,6 @@ import app.shift.player.data.settings.OutputPcmMode
 import app.shift.player.playback.audio.DirectAudioProbe
 import app.shift.player.playback.audio.FallbackReason
 import app.shift.player.playback.audio.OutputNegotiationResult
-import app.shift.player.playback.audio.PcmEncoding
 import app.shift.player.playback.audio.TransportType
 import app.shift.player.playback.audio.bluetooth.BluetoothTelemetry
 import kotlinx.coroutines.flow.MutableStateFlow

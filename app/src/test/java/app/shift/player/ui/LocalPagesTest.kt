@@ -1,14 +1,19 @@
 package app.shift.player.ui
 
+import app.shift.player.TAB_FOLDERS
 import app.shift.player.TAB_HOME
 import app.shift.player.TAB_LOCAL
+import app.shift.player.TAB_PLAYLISTS
 import app.shift.player.TAB_SEARCH
 import app.shift.player.TAB_START
 import app.shift.player.data.LocalGroups
 import app.shift.player.data.model.Song
 import app.shift.player.data.stats.StoredBucket
 import app.shift.player.data.stats.TrackEntry
+import app.shift.player.isLibraryTab
 import app.shift.player.tabOrStart
+import app.shift.player.tabOrder
+import app.shift.player.tabRootId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -114,5 +119,26 @@ class LocalPagesTest {
         assertEquals(TAB_LOCAL, tabOrStart(TAB_LOCAL))
         assertEquals(TAB_HOME, tabOrStart(TAB_HOME))
         assertEquals(TAB_SEARCH, tabOrStart(TAB_SEARCH))
+        assertEquals(TAB_PLAYLISTS, tabOrStart(TAB_PLAYLISTS))
+        assertEquals(TAB_FOLDERS, tabOrStart(TAB_FOLDERS))
+    }
+
+    @Test
+    fun `Playlists and Folders sit between Library and Search when kept in the bar`() {
+        assertEquals(listOf(TAB_HOME, TAB_LOCAL, TAB_PLAYLISTS, TAB_SEARCH), tabOrder(playlists = true, folders = false))
+        assertEquals(listOf(TAB_HOME, TAB_LOCAL, TAB_PLAYLISTS, TAB_FOLDERS, TAB_SEARCH), tabOrder(playlists = true, folders = true))
+        assertEquals(listOf(TAB_HOME, TAB_LOCAL, TAB_FOLDERS, TAB_SEARCH), tabOrder(playlists = false, folders = true))
+        assertEquals(listOf(TAB_HOME, TAB_LOCAL, TAB_SEARCH), tabOrder(playlists = false, folders = false))
+    }
+
+    @Test
+    fun `each library tab opens its own page`() {
+        assertEquals("local:all", tabRootId(TAB_LOCAL))
+        assertEquals("local:cat:PLAYLISTS", tabRootId(TAB_PLAYLISTS))
+        assertEquals("local:cat:FOLDERS", tabRootId(TAB_FOLDERS))
+        assertNull(tabRootId(TAB_HOME))
+        assertNull(tabRootId(TAB_SEARCH))
+        assertTrue(isLibraryTab(TAB_PLAYLISTS) && isLibraryTab(TAB_FOLDERS) && isLibraryTab(TAB_LOCAL))
+        assertFalse(isLibraryTab(TAB_HOME) || isLibraryTab(TAB_SEARCH))
     }
 }

@@ -77,7 +77,6 @@ fun TvSetupScreen(
 
     val finish = {
         TvSettings.setTvPersonalization(
-            nickname = TvSettings.tvNickname.value,
             themeId = theme.id,
             version = 1,
         )

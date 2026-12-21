@@ -3,7 +3,6 @@ package app.shift.player.download
 import android.content.Context
 import android.net.Uri
 import app.shift.player.data.Http
-import app.shift.player.data.lyrics.WORD_LYRICS_FIELD
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
