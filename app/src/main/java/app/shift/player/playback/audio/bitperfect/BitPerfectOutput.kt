@@ -725,25 +725,9 @@ internal object BitPerfectOutput {
         UsbDirectDevices.onChanged?.invoke()
     }
 
-    /** Called by a settings toggle to request approval for the current DAC. */
-    fun requestCurrentFixedVolumeApproval() {
-        _fixedVolumeDevice.value?.takeIf { !it.approved }?.let {
-            declinedDuringAttachment = null
-            _fixedVolumeApprovalRequest.value = it
-        }
-    }
-
     fun dismissFixedVolumeApproval() {
         declinedDuringAttachment = _fixedVolumeApprovalRequest.value?.key
         _fixedVolumeApprovalRequest.value = null
-    }
-
-    fun revokeFixedVolume(context: Context) {
-        val device = UsbDirectDevices.manager(context)?.let(UsbDirectDevices::audioDevice) ?: return
-        context.getSharedPreferences(FIXED_VOLUME_PREFS, Context.MODE_PRIVATE).edit()
-            .remove(deviceKey(device)).apply()
-        refreshReady(context)
-        UsbDirectDevices.onChanged?.invoke()
     }
 
     /** The DAC's Feature Unit volume while direct USB output is open; null otherwise. */

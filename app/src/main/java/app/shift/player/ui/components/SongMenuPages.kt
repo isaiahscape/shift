@@ -77,7 +77,6 @@ import app.shift.player.data.settings.AppSettings
 import app.shift.player.data.sources.SourceRegistry
 import app.shift.player.sharedui.resources.Res as SharedRes
 import app.shift.player.sharedui.resources.choose_lyrics_provider
-import app.shift.player.sharedui.resources.lyrics_provider_api_key_required
 import app.shift.player.sharedui.resources.lyrics_provider_current
 import app.shift.player.sharedui.resources.lyrics_provider_fetching
 import app.shift.player.sharedui.resources.lyrics_provider_found
@@ -131,11 +130,10 @@ internal fun LyricsProviderPage(
             sources.forEach { source ->
                 val state = states[source] ?: LyricsProviderState.NOT_FETCHED
                 val current = source == currentSource
-                val enabled = !current && state != LyricsProviderState.API_KEY_REQUIRED
+                val enabled = !current
                 val status = when {
                     current -> sharedStringResource(SharedRes.string.lyrics_provider_current)
                     state == LyricsProviderState.FOUND -> sharedStringResource(SharedRes.string.lyrics_provider_found)
-                    state == LyricsProviderState.API_KEY_REQUIRED -> sharedStringResource(SharedRes.string.lyrics_provider_api_key_required)
                     state == LyricsProviderState.UNAVAILABLE -> sharedStringResource(SharedRes.string.lyrics_provider_unavailable)
                     state == LyricsProviderState.NOT_FOUND -> sharedStringResource(SharedRes.string.lyrics_provider_not_found)
                     state == LyricsProviderState.FETCHING -> sharedStringResource(SharedRes.string.lyrics_provider_fetching)
@@ -145,8 +143,7 @@ internal fun LyricsProviderPage(
                     state == LyricsProviderState.FETCHING -> MenuIcons.Waiting
                     current || state == LyricsProviderState.FOUND -> MenuIcons.Check
                     state == LyricsProviderState.NOT_FOUND ||
-                        state == LyricsProviderState.UNAVAILABLE ||
-                        state == LyricsProviderState.API_KEY_REQUIRED -> MenuIcons.Close
+                        state == LyricsProviderState.UNAVAILABLE -> MenuIcons.Close
                     else -> Icons.Rounded.Search
                 }
                 MenuRow(

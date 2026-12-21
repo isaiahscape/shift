@@ -388,12 +388,6 @@ object AppSettings {
     val downloadsUseVisibleStorage: Boolean
         get() = downloadSaveMode.value != DownloadSaveMode.PRIVATE
 
-    /**
-     * Legacy compatibility mirror of [downloadsUseVisibleStorage].
-     * Kept in sync so existing callers and tests keep working.
-     */
-    val exportDownloads = MutableStateFlow(true)
-
     /** Whether the active network charges for data. `null` while offline. */
     val meteredConnection = MutableStateFlow<Boolean?>(null)
 
@@ -455,13 +449,7 @@ object AppSettings {
     /** Remembers the user's chosen USB driver across Bit-Perfect Off/On toggles. */
     val usbBitPerfectDriver = MutableStateFlow(defaultBitPerfectMode())
 
-    /**
-     * Lets direct USB play to a DAC with no volume control Shift can set:
-     * full scale, with the DAC's own knob (if any) the only volume. Off by
-     * default; enable explicitly only when the listener accepts the risk.
-     */
     val usbSoftwareVolume = MutableStateFlow(false)
-    val usbAllowFixedVolume = MutableStateFlow(false)
     val usbQueueProfile = MutableStateFlow("BALANCED")
     val usbAdaptiveQueue = MutableStateFlow(true)
     val usbSafetyPlugEnabled = MutableStateFlow(true)
@@ -619,9 +607,6 @@ object AppSettings {
      * the song listeners replay most. On unless turned off.
      */
     val showBestPart = MutableStateFlow(false)
-
-    /** Show the output / Listen Together pill under the player's transport. */
-    val showListenTogetherButton = MutableStateFlow(false)
 
     /** Freezes the main player's mesh gradient instead of letting it drift/crossfade. */
     val reduceAnimation = MutableStateFlow(false)
@@ -1173,7 +1158,6 @@ object AppSettings {
             folderUri = folderUri,
         )
         downloadSaveMode.value = resolvedMode
-        exportDownloads.value = resolvedMode != DownloadSaveMode.PRIVATE
         downloadTemplate.value = DownloadPathTemplate.effective(
             prefs.getString(KEY_DOWNLOAD_TEMPLATE, null),
             isPlaylist = false,
@@ -1215,7 +1199,6 @@ object AppSettings {
             WiredHiResDriver.valueOf(prefs.getString(KEY_WIRED_HIRES_DRIVER, null) ?: WiredHiResDriver.AUTO.name)
         }.getOrDefault(WiredHiResDriver.AUTO)
         usbSoftwareVolume.value = prefs.getBoolean("usb_software_volume", false)
-        usbAllowFixedVolume.value = prefs.getBoolean(KEY_USB_ALLOW_FIXED_VOLUME, false)
         usbQueueProfile.value = prefs.getString(KEY_USB_QUEUE_PROFILE, "BALANCED") ?: "BALANCED"
         usbAdaptiveQueue.value = prefs.getBoolean(KEY_USB_ADAPTIVE_QUEUE, true)
         usbSafetyPlugEnabled.value = prefs.getBoolean(KEY_USB_SAFETY_PLUG_ENABLED, true)
@@ -1292,7 +1275,6 @@ object AppSettings {
         repeatMode.value = prefs.getInt(KEY_REPEAT_MODE, Player.REPEAT_MODE_OFF)
         showNerdStats.value = prefs.getBoolean(KEY_NERD_STATS, false)
         showBestPart.value = prefs.getBoolean(KEY_BEST_PART, false)
-        showListenTogetherButton.value = prefs.getBoolean(KEY_LISTEN_TOGETHER_BUTTON, false)
         reduceAnimation.value = prefs.getBoolean(KEY_REDUCE_ANIMATION, false)
         keepScreenOn.value = runCatching {
             KeepScreenOnMode.valueOf(prefs.getString(KEY_KEEP_SCREEN_ON, null) ?: KeepScreenOnMode.OFF.name)
@@ -1887,11 +1869,6 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_BEST_PART, value).apply()
     }
 
-    fun setShowListenTogetherButton(value: Boolean) {
-        showListenTogetherButton.value = value
-        prefs.edit().putBoolean(KEY_LISTEN_TOGETHER_BUTTON, value).apply()
-    }
-
     fun setThemeMode(value: ThemeMode) {
         themeMode.value = value
         prefs.edit().putString(KEY_THEME, value.name).apply()
@@ -2113,7 +2090,6 @@ object AppSettings {
     private val LEGACY_SOURCES = setOf(
         LyricsSource.LYRICS_PLUS,
         LyricsSource.BETTER_LYRICS,
-        LyricsSource.SIMP_MUSIC,
         LyricsSource.KUGOU,
         LyricsSource.LRCLIB,
         LyricsSource.GENIUS,
@@ -2419,11 +2395,6 @@ object AppSettings {
         prefs.edit().putBoolean("usb_software_volume", value).apply()
     }
 
-    fun setUsbAllowFixedVolume(value: Boolean) {
-        usbAllowFixedVolume.value = value
-        prefs.edit().putBoolean(KEY_USB_ALLOW_FIXED_VOLUME, value).apply()
-    }
-
     fun setUsbQueueProfile(value: String) {
         usbQueueProfile.value = value
         prefs.edit().putString(KEY_USB_QUEUE_PROFILE, value).apply()
@@ -2509,10 +2480,6 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_REPLAYGAIN_PREVENT_CLIPPING, value).apply()
     }
 
-    fun setExportDownloads(value: Boolean) {
-        setDownloadSaveMode(if (value) DownloadSaveMode.MUSIC else DownloadSaveMode.PRIVATE)
-    }
-
     fun setDownloadSaveMode(mode: DownloadSaveMode) {
         val effective = if (mode == DownloadSaveMode.CUSTOM && downloadFolderUri.value.isNullOrBlank()) {
             DownloadSaveMode.MUSIC
@@ -2520,7 +2487,6 @@ object AppSettings {
             mode
         }
         downloadSaveMode.value = effective
-        exportDownloads.value = effective != DownloadSaveMode.PRIVATE
         prefs.edit()
             .putString(KEY_DOWNLOAD_SAVE_MODE, effective.name)
             .putBoolean(KEY_EXPORT_DOWNLOADS, effective != DownloadSaveMode.PRIVATE)
@@ -2705,11 +2671,6 @@ object AppSettings {
     fun setDownloadedMusicViewType(value: LibraryViewType) {
         downloadedMusicViewType.value = value
         prefs.edit().putString(KEY_DOWNLOADED_MUSIC_VIEW_TYPE, value.name).apply()
-    }
-
-    fun setLocalMusicFolderUri(value: String) {
-        localMusicFolderUri.value = value
-        prefs.edit().putString(KEY_LOCAL_MUSIC_FOLDER_URI, value).apply()
     }
 
     fun setLocalMusicScanMode(value: LocalMusicScanMode) {
@@ -3314,7 +3275,6 @@ object AppSettings {
     private const val KEY_BIT_PERFECT_MODE = "bit_perfect_mode"
     private const val KEY_LAST_USB_DRIVER = "last_usb_bit_perfect_driver"
     private const val KEY_WIRED_HIRES_DRIVER = "wired_hires_driver"
-    private const val KEY_USB_ALLOW_FIXED_VOLUME = "usb_allow_fixed_volume"
     private const val KEY_CONVERT_FOR_LIMITED_DAC = "convert_for_limited_dac"
     private const val KEY_REPLAYGAIN_MODE = "replaygain_mode"
     private const val KEY_REPLAYGAIN_PREAMP_DB = "replaygain_preamp_db"
@@ -3350,7 +3310,6 @@ object AppSettings {
     private const val KEY_REPEAT_MODE = "repeat_mode"
     private const val KEY_NERD_STATS = "show_nerd_stats"
     private const val KEY_BEST_PART = "show_best_part"
-    private const val KEY_LISTEN_TOGETHER_BUTTON = "show_listen_together_button"
     private const val KEY_CACHE_LIMIT = "audio_cache_limit_bytes"
     private const val KEY_REDUCE_ANIMATION = "reduce_animation"
     private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"

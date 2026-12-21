@@ -27,7 +27,6 @@ object TvSettings {
     private lateinit var prefs: SharedPreferences
 
     val tvRefreshRate = MutableStateFlow("AUTO")
-    val tvNickname = MutableStateFlow("Listener")
     val tvTheme = MutableStateFlow("dynamic_artwork")
     val spatialAudioEnabled = MutableStateFlow(true)
     val tvSetupVersionCompleted = MutableStateFlow(0)
@@ -40,7 +39,6 @@ object TvSettings {
         prefs = preferences
         TvPinThrottle.init(preferences)
         tvRefreshRate.value = prefs.getString(KEY_TV_REFRESH_RATE, "AUTO") ?: "AUTO"
-        tvNickname.value = prefs.getString(KEY_TV_NICKNAME, "Listener") ?: "Listener"
         tvTheme.value = prefs.getString(KEY_TV_THEME, "dynamic_artwork") ?: "dynamic_artwork"
         spatialAudioEnabled.value = prefs.getBoolean(KEY_TV_SPATIAL_AUDIO, true)
         tvSetupVersionCompleted.value = prefs.getInt(KEY_TV_SETUP_VERSION, 0)
@@ -74,20 +72,13 @@ object TvSettings {
         save { putString(KEY_TV_REFRESH_RATE, value) }
     }
 
-    fun setTvPersonalization(nickname: String, themeId: String, version: Int = 1) {
-        tvNickname.value = nickname
+    fun setTvPersonalization(themeId: String, version: Int = 1) {
         tvTheme.value = themeId
         tvSetupVersionCompleted.value = version
         save {
-            putString(KEY_TV_NICKNAME, nickname)
             putString(KEY_TV_THEME, themeId)
             putInt(KEY_TV_SETUP_VERSION, version)
         }
-    }
-
-    fun setTvNickname(nickname: String) {
-        tvNickname.value = nickname
-        save { putString(KEY_TV_NICKNAME, nickname) }
     }
 
     fun setTvTheme(themeId: String) {
@@ -250,7 +241,6 @@ object TvSettings {
     private const val PIN_ALGORITHM = "PBKDF2WithHmacSHA256"
 
     private const val KEY_TV_REFRESH_RATE = "tv_refresh_rate"
-    private const val KEY_TV_NICKNAME = "tv_nickname"
     private const val KEY_TV_THEME = "tv_theme"
     private const val KEY_TV_SPATIAL_AUDIO = "tv_spatial_audio"
     private const val KEY_TV_SETUP_VERSION = "tv_setup_version"

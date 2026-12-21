@@ -185,7 +185,6 @@
     <string name="vinyl_automatic">자동</string>
     <string name="vinyl_hex_error">16진수 6자리를 입력하세요</string>
     <string name="rotate_player">Rotate player</string>
-    <string name="lyrics_provider_api_key_required">API key required</string>
     <string name="lyrics_provider_unavailable">Unavailable</string>
     <string name="lyrics_auto_sync">Auto-sync</string>
     <string name="lyrics_auto_sync_listening">Listening to vocals…</string>

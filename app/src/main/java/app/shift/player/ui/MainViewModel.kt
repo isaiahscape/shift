@@ -294,7 +294,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 // Apply it as soon as the already-running automatic attempt completes.
                 selectedLyricsSource = source
             }
-            LyricsProviderState.API_KEY_REQUIRED -> Unit
             LyricsProviderState.NOT_FETCHED, LyricsProviderState.NOT_FOUND, LyricsProviderState.UNAVAILABLE, null -> {
                 selectedLyricsSource = source
                 fetchLyricsProvider(request, lyricsGeneration, source)

@@ -22,7 +22,6 @@ class ProviderLyricsTest {
             LyricsSource.DEEZER,
             LyricsSource.NETEASE,
             LyricsSource.QQ_MUSIC,
-            LyricsSource.SIMP_MUSIC,
         )))
     }
 

@@ -273,8 +273,6 @@ interface PlayerSettingsSource {
     val showNerdStats: StateFlow<Boolean>
     /** Whether the "Best Part" button is offered on the artwork. */
     val showBestPart: StateFlow<Boolean> get() = DefaultTrue
-    /** Whether the output / Listen Together pill sits under the transport. */
-    val showListenTogetherButton: StateFlow<Boolean> get() = DefaultTrue
     val smartAnalysis: StateFlow<SmartAnalysis>
     /**
      * Automix's detailed stats line — both songs' analysis, then the planned

@@ -120,7 +120,6 @@ object LyricsRepository {
                     ?.also { remember(videoId, it.isrc) }
                     ?.lines
             LyricsSource.UNISON -> Unison.lyrics(title, artist, durationMs, album)
-            LyricsSource.SIMP_MUSIC -> SimpMusicLyrics.lyrics(videoId, durationMs)
             LyricsSource.NETEASE -> DirectCatalogLyrics.netEase(title, artist, durationMs)
             LyricsSource.QQ_MUSIC -> DirectCatalogLyrics.qqMusic(title, artist, durationMs)
             LyricsSource.DEEZER -> DirectCatalogLyrics.deezer(title, artist, durationMs)
