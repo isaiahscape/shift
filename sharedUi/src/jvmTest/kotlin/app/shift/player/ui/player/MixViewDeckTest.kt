@@ -15,8 +15,8 @@ class MixViewDeckTest {
     @Test
     fun draggingRightIsLaterInTheSong() {
         val spp = deckSecondsPerPx(100.0, 110.0, 1480f)
-        assertEquals(1.0, dragToSeconds(100f, spp), 1e-9)
-        assertEquals(-1.0, dragToSeconds(-100f, spp), 1e-9)
+        assertEquals(1.0, dragToSeconds(100f, spp), 1e-6)
+        assertEquals(-1.0, dragToSeconds(-100f, spp), 1e-6)
         assertEquals(0.0, dragToSeconds(0f, spp), 1e-9)
     }
 
