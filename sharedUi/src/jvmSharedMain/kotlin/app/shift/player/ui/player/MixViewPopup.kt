@@ -283,6 +283,8 @@ fun MixViewContent(view: MixTransitionView, progress: State<Float>, live: Boolea
         if (editing != null && mixIt != null) {
             val preview by mixIt.preview.collectAsStateWithLifecycle()
             Spacer(Modifier.height(16.dp))
+            MixViewWhereRows(editing)
+            Spacer(Modifier.height(14.dp))
             MixViewControls(editing, preview)
         }
     }

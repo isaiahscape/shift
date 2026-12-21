@@ -221,4 +221,8 @@
     <string name="mix_view_more">Daha fazla</string>
     <string name="mix_view_auto">Otomatik</string>
     <string name="mix_view_bpm_glide">%1$s → %2$s BPM</string>
+    <string name="mix_view_where">Nerede başlar</string>
+    <string name="mix_view_starts_ends">Başlangıç %1$s · Bitiş %2$s</string>
+    <string name="mix_view_comes_in">2. şarkı %1$s\'de girer</string>
+    <string name="mix_view_mixing_now">Şu an karıştırılıyor. Değişiklikler sonraki karışıma uygulanır.</string>
 </resources>

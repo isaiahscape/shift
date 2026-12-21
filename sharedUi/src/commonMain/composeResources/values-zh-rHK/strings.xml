@@ -220,4 +220,8 @@
     <string name="mix_view_more">更多</string>
     <string name="mix_view_auto">自動</string>
     <string name="mix_view_bpm_glide">%1$s → %2$s BPM</string>
+    <string name="mix_view_where">開始位置</string>
+    <string name="mix_view_starts_ends">開始 %1$s · 結束 %2$s</string>
+    <string name="mix_view_comes_in">歌曲 2 在 %1$s 進入</string>
+    <string name="mix_view_mixing_now">正在混音。變更將套用到下一次混音。</string>
 </resources>

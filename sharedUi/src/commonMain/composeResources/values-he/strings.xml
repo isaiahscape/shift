@@ -221,4 +221,8 @@
     <string name="mix_view_more">עוד</string>
     <string name="mix_view_auto">אוטומטי</string>
     <string name="mix_view_bpm_glide">%1$s → %2$s BPM</string>
+    <string name="mix_view_where">היכן זה מתחיל</string>
+    <string name="mix_view_starts_ends">מתחיל ב-%1$s · מסתיים ב-%2$s</string>
+    <string name="mix_view_comes_in">שיר 2 נכנס ב-%1$s</string>
+    <string name="mix_view_mixing_now">מיזוג עכשיו. השינויים יחולו על המיזוג הבא.</string>
 </resources>

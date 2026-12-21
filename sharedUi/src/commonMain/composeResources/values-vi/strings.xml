@@ -220,4 +220,8 @@
     <string name="mix_view_more">Thêm</string>
     <string name="mix_view_auto">Tự động</string>
     <string name="mix_view_bpm_glide">%1$s → %2$s BPM</string>
+    <string name="mix_view_where">Bắt đầu ở đâu</string>
+    <string name="mix_view_starts_ends">Bắt đầu %1$s · Kết thúc %2$s</string>
+    <string name="mix_view_comes_in">Bài 2 vào lúc %1$s</string>
+    <string name="mix_view_mixing_now">Đang phối trộn. Thay đổi sẽ áp dụng cho lần phối tiếp theo.</string>
 </resources>

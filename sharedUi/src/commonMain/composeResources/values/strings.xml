@@ -160,6 +160,10 @@
     <string name="mix_view_more">More</string>
     <string name="mix_view_auto">Auto</string>
     <string name="mix_view_bpm_glide">%1$s → %2$s BPM</string>
+    <string name="mix_view_where">Where it starts</string>
+    <string name="mix_view_starts_ends">Starts %1$s · Ends %2$s</string>
+    <string name="mix_view_comes_in">Song 2 comes in at %1$s</string>
+    <string name="mix_view_mixing_now">Mixing now. Changes apply to the next mix.</string>
     <string name="automix_overview_unavailable">No Automix transition coming up</string>
     <string name="listen_together_subtitle">Share a code and play the same music, in time</string>
     <string name="now_playing_layout">Now Playing layout</string>

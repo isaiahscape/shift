@@ -140,6 +140,17 @@ private const val MIN_MIX_SECONDS = 1.0
 /** A bar's beat when Song 1's tempo is not known yet: 120 BPM. */
 private const val UNKNOWN_BEAT_SECONDS = 0.5
 
+/** The mix length, in whole bars of [beatSeconds], that runs from [start] to [end]: 1 to [MIX_IT_MAX_BARS]. */
+fun mixItBarsBetween(start: Double, end: Double, beatSeconds: Double): Int {
+    val bar = 4 * (if (beatSeconds.isFinite() && beatSeconds > 0.0) beatSeconds else UNKNOWN_BEAT_SECONDS)
+    val span = end - start
+    if (!span.isFinite()) return 1
+    return (span / bar).roundToInt().coerceIn(1, MIX_IT_MAX_BARS)
+}
+
+/** One step of an editor's Earlier / Later: a bar at [bpm], or two seconds while the tempo is unknown. */
+fun mixItStepSeconds(bpm: Double): Double = if (bpm.isFinite() && bpm > 0.0) 4 * 60.0 / bpm else 2.0
+
 /** Seconds per beat of Song 1: the plan's grid, else its BPM, else 120 BPM. */
 fun mixItBeatSeconds(planBeatSeconds: Double, outgoingBpm: Double): Double = when {
     planBeatSeconds > 0.0 -> planBeatSeconds

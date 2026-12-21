@@ -82,6 +82,7 @@ import app.shift.player.playback.smart.MixItPairs
 import app.shift.player.playback.smart.MixItTempo
 import app.shift.player.playback.smart.mixItBeatSeconds
 import app.shift.player.playback.smart.mixItRates
+import app.shift.player.playback.smart.mixItStepSeconds
 import app.shift.player.ui.expressive.CardGap
 import app.shift.player.ui.expressive.ExpressiveChoice
 import app.shift.player.ui.expressive.ExpressiveSwitch
@@ -226,9 +227,9 @@ private fun PairSections(view: MixTransitionView, enabled: Boolean) {
     val inSeconds = view.incoming.durationMs / 1000.0
     val fade = view.outEnd - view.outStart
     val beat = mixItBeatSeconds(0.0, view.outgoing.bpm)
-    // One bar of Song 1 once its tempo is known; two seconds before that.
-    val step = if (view.outgoing.bpm > 0.0) 4 * beat else 2.0
-    val inStep = if (view.incoming.bpm > 0.0) 4 * 60.0 / view.incoming.bpm else 2.0
+    // One bar of each song once its tempo is known; two seconds before that.
+    val step = mixItStepSeconds(view.outgoing.bpm)
+    val inStep = mixItStepSeconds(view.incoming.bpm)
     val earliest = view.nowSeconds + MIN_AHEAD_SECONDS
 
     SettingsGroup(header = stringResource(R.string.mix_it_where_it_starts)) {

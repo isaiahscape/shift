@@ -220,4 +220,8 @@
     <string name="mix_view_more">Lainnya</string>
     <string name="mix_view_auto">Otomatis</string>
     <string name="mix_view_bpm_glide">%1$s → %2$s BPM</string>
+    <string name="mix_view_where">Titik mulai</string>
+    <string name="mix_view_starts_ends">Mulai %1$s · Selesai %2$s</string>
+    <string name="mix_view_comes_in">Lagu 2 masuk pada %1$s</string>
+    <string name="mix_view_mixing_now">Sedang dicampur. Perubahan berlaku untuk campuran berikutnya.</string>
 </resources>

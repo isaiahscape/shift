@@ -221,4 +221,8 @@
     <string name="mix_view_more">Plus</string>
     <string name="mix_view_auto">Auto</string>
     <string name="mix_view_bpm_glide">%1$s → %2$s BPM</string>
+    <string name="mix_view_where">Où ça commence</string>
+    <string name="mix_view_starts_ends">Début %1$s · Fin %2$s</string>
+    <string name="mix_view_comes_in">Le morceau 2 entre à %1$s</string>
+    <string name="mix_view_mixing_now">Mixage en cours. Les modifications s’appliquent au prochain mix.</string>
 </resources>

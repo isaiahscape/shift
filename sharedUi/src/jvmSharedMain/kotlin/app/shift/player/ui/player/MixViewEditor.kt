@@ -11,6 +11,23 @@
 package app.shift.player.ui.player
 
 import androidx.compose.foundation.background
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.LaunchedEffect
+import app.shift.player.playback.smart.mixItStepSeconds
+import app.shift.player.playback.smart.mixItBeatSeconds
+import app.shift.player.playback.smart.mixItBarsBetween
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Slider
+import androidx.compose.material3.RangeSlider
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -97,6 +114,53 @@ internal class MixViewEditing(
         }
     }
 
+    /**
+     * Song 1's seconds per beat, as the plan counts them: its beat grid across the mix when
+     * there is one, else its BPM, else 120 BPM — so bars saved here come back the same length.
+     */
+    val beatSeconds: Double
+        get() = if (view.beats > 0 && view.outEnd > view.outStart) {
+            (view.outEnd - view.outStart) / view.beats
+        } else {
+            mixItBeatSeconds(0.0, view.outgoing.bpm)
+        }
+
+    /** The earliest Song 1's mix may start: a little past the playhead, so it can still be armed. */
+    val earliestStart: Double get() = view.nowSeconds + MIN_AHEAD_SECONDS
+
+    /** Song 1's mix from [start] to [end], as the sliders set it: both kept inside the song and a bar apart. */
+    fun setWindow(start: Double, end: Double) {
+        val duration = view.outgoing.durationMs / 1000.0
+        if (duration <= 0.0) return
+        val bar = 4 * beatSeconds
+        val latestEnd = duration - END_ROOM_SECONDS
+        // No room left for a bar-long mix ahead of the playhead: nothing to place.
+        if (latestEnd - bar < earliestStart) return
+        val from = start.coerceIn(earliestStart, latestEnd - bar)
+        val to = end.coerceIn(from + bar, latestEnd)
+        savePair(pair.copy(outStartSeconds = from, bars = mixItBarsBetween(from, to, beatSeconds)))
+    }
+
+    /** Song 1's whole mix moved by [seconds], its length kept; it stops at either end rather than shrinking. */
+    fun moveWindow(seconds: Double) {
+        val duration = view.outgoing.durationMs / 1000.0
+        if (duration <= 0.0) return
+        val length = view.outEnd - view.outStart
+        val latestStart = duration - END_ROOM_SECONDS - length
+        if (latestStart < earliestStart) return
+        val from = (view.outStart + seconds).coerceIn(earliestStart, latestStart)
+        if (abs(from - view.outStart) < 0.05) return
+        setWindow(from, from + length)
+    }
+
+    /** Where Song 2 comes in, as its slider sets it. */
+    fun setEntry(seconds: Double) {
+        val duration = view.incoming.durationMs / 1000.0
+        if (duration <= 0.0) return
+        val latest = (duration - (view.inEnd - view.inStart) - 1.0).coerceAtLeast(0.0)
+        savePair(pair.copy(inCueSeconds = seconds.coerceIn(0.0, latest)))
+    }
+
     /** The length as the pill shows it: the pair's bars, or the planned mix's rounded to bars. */
     val shownBars: Int get() = pair.bars ?: (view.beats / 4f).roundToInt().coerceIn(1, MIX_IT_MAX_BARS)
 
@@ -110,6 +174,9 @@ internal class MixViewEditing(
     private companion object {
         /** How far ahead of the playhead Song 1's mix may be put, so it can still be armed. */
         const val MIN_AHEAD_SECONDS = 8.0
+
+        /** Room left after the mix so it ends before Song 1 does. */
+        const val END_ROOM_SECONDS = 0.5
     }
 }
 
@@ -172,6 +239,172 @@ internal fun MixViewControls(editing: MixViewEditing, preview: MixItPreviewState
             PreviewLine(if (preview.preparing) -1f else preview.progress)
         }
     }
+}
+
+/**
+ * "Where it starts": Song 1's mix as a range over the whole song — where it starts and
+ * where it ends — and where Song 2 comes in, each over its song's loudness outline.
+ * Values follow the finger and are saved on release; locked while a mix is playing.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun MixViewWhereRows(editing: MixViewEditing) {
+    val view = editing.view
+    val usable = editing.editable
+    val outSeconds = view.outgoing.durationMs / 1000.0
+    val inSeconds = view.incoming.durationMs / 1000.0
+    val colors = SliderDefaults.colors(
+        thumbColor = FaderColor,
+        activeTrackColor = FaderColor,
+        inactiveTrackColor = Color.White.copy(alpha = 0.2f),
+        disabledThumbColor = Color.White.copy(alpha = 0.4f),
+        disabledActiveTrackColor = Color.White.copy(alpha = 0.4f),
+        disabledInactiveTrackColor = Color.White.copy(alpha = 0.12f),
+    )
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(
+            text = stringResource(Res.string.mix_view_where),
+            color = Color.White,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+        )
+        if (!view.editable) {
+            Text(
+                text = stringResource(Res.string.mix_view_mixing_now),
+                color = SecondaryText,
+                fontSize = 13.sp,
+            )
+        }
+        if (outSeconds > 0.0) {
+            var dragging by remember(view.outStart, view.outEnd) {
+                mutableStateOf<ClosedFloatingPointRange<Float>?>(null)
+            }
+            // A move the plan turns back (snapped to the same beat, past a limit) leaves the
+            // thumbs where the saved mix is, a moment after release; so does a mix starting.
+            var released by remember { mutableIntStateOf(0) }
+            LaunchedEffect(released, usable) {
+                if (!usable) dragging = null
+                if (released == 0) return@LaunchedEffect
+                delay(SLIDER_SETTLE_MS)
+                dragging = null
+            }
+            val shown = dragging ?: view.outStart.toFloat()..view.outEnd.toFloat()
+            val step = mixItStepSeconds(view.outgoing.bpm)
+            WhereLabel(
+                text = stringResource(Res.string.mix_view_starts_ends, clock(shown.start.toDouble()), clock(shown.endInclusive.toDouble())),
+                enabled = usable,
+                onEarlier = { editing.moveWindow(-step) },
+                onLater = { editing.moveWindow(step) },
+            )
+            OutlinedTrack(view.outgoing.overview, outSeconds, playhead = view.nowSeconds) {
+                RangeSlider(
+                    value = shown.start.coerceIn(0f, outSeconds.toFloat())..shown.endInclusive.coerceIn(0f, outSeconds.toFloat()),
+                    onValueChange = { dragging = it },
+                    onValueChangeFinished = {
+                        dragging?.let { editing.setWindow(it.start.toDouble(), it.endInclusive.toDouble()) }
+                        released++
+                    },
+                    valueRange = 0f..outSeconds.toFloat(),
+                    enabled = usable,
+                    colors = colors,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+        if (inSeconds > 0.0) {
+            var dragging by remember(view.inStart) { mutableStateOf<Float?>(null) }
+            var released by remember { mutableIntStateOf(0) }
+            LaunchedEffect(released, usable) {
+                if (!usable) dragging = null
+                if (released == 0) return@LaunchedEffect
+                delay(SLIDER_SETTLE_MS)
+                dragging = null
+            }
+            val shown = dragging ?: view.inStart.toFloat()
+            val step = mixItStepSeconds(view.incoming.bpm)
+            WhereLabel(
+                text = stringResource(Res.string.mix_view_comes_in, clock(shown.toDouble())),
+                enabled = usable,
+                onEarlier = { editing.setEntry(view.inStart - step) },
+                onLater = { editing.setEntry(view.inStart + step) },
+            )
+            OutlinedTrack(view.incoming.overview, inSeconds, playhead = null) {
+                Slider(
+                    value = shown.coerceIn(0f, inSeconds.toFloat()),
+                    onValueChange = { dragging = it },
+                    onValueChangeFinished = {
+                        dragging?.let { editing.setEntry(it.toDouble()) }
+                        released++
+                    },
+                    valueRange = 0f..inSeconds.toFloat(),
+                    enabled = usable,
+                    colors = colors,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+    }
+}
+
+/** A slider's label, with a bar earlier / later either side of nothing but itself. */
+@Composable
+private fun WhereLabel(text: String, enabled: Boolean, onEarlier: () -> Unit, onLater: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = text,
+            color = SecondaryText,
+            fontSize = 13.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Spacer(Modifier.width(8.dp))
+        MixChip("−", selected = false, enabled = enabled, onClick = onEarlier)
+        Spacer(Modifier.width(6.dp))
+        MixChip("+", selected = false, enabled = enabled, onClick = onLater)
+    }
+}
+
+/** A slider laid over its song: the loudness outline behind, and the playhead as a thin line. */
+@Composable
+private fun OutlinedTrack(overview: FloatArray, duration: Double, playhead: Double?, slider: @Composable () -> Unit) {
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier
+                .matchParentSize()
+                .padding(horizontal = 10.dp, vertical = 6.dp)
+                .drawWithCache {
+                    val width = if (overview.isNotEmpty()) size.width / overview.size else 0f
+                    onDrawBehind {
+                        overview.forEachIndexed { i, level ->
+                            val h = (0.15f + 0.85f * level) * size.height
+                            drawRect(
+                                Color.White.copy(alpha = 0.16f),
+                                topLeft = Offset(i * width + width * 0.15f, (size.height - h) / 2f),
+                                size = Size(width * 0.7f, h),
+                            )
+                        }
+                        if (playhead != null && duration > 0.0) {
+                            val x = (playhead / duration).toFloat().coerceIn(0f, 1f) * size.width
+                            drawRect(Color.White.copy(alpha = 0.7f), Offset(x - 1f, 0f), Size(2f, size.height))
+                        }
+                    }
+                },
+        )
+        slider()
+    }
+}
+
+/** How long a released slider is shown before it follows the saved mix again. */
+private const val SLIDER_SETTLE_MS = 1_200L
+
+private fun clock(seconds: Double): String {
+    val whole = seconds.coerceAtLeast(0.0).roundToInt()
+    return String.format(Locale.ROOT, "%d:%02d", whole / 60, whole % 60)
 }
 
 /** The bars pill, opened: shorter, the length, longer, and back to Automix's own. */

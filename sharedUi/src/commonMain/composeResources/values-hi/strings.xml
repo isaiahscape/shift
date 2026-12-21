@@ -221,4 +221,8 @@
     <string name="mix_view_more">और</string>
     <string name="mix_view_auto">ऑटो</string>
     <string name="mix_view_bpm_glide">%1$s → %2$s BPM</string>
+    <string name="mix_view_where">यह कहाँ शुरू होता है</string>
+    <string name="mix_view_starts_ends">शुरू: %1$s · खत्म: %2$s</string>
+    <string name="mix_view_comes_in">गाना 2 %1$s पर आता है</string>
+    <string name="mix_view_mixing_now">अभी मिक्सिंग हो रही है। बदलाव अगले मिक्स पर लागू होंगे।</string>
 </resources>

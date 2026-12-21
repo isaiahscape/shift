@@ -118,6 +118,25 @@ class MixItPairTest {
     }
 
     @Test
+    fun barsBetweenTwoPointsRoundAndStayInRange() {
+        // 120 BPM: a bar is 2 s.
+        assertEquals(8, mixItBarsBetween(100.0, 116.0, 0.5))
+        assertEquals(8, mixItBarsBetween(100.0, 116.9, 0.5))
+        assertEquals(1, mixItBarsBetween(100.0, 100.2, 0.5))
+        assertEquals(MIX_IT_MAX_BARS, mixItBarsBetween(0.0, 10_000.0, 0.5))
+        // No tempo yet: 120 BPM stands in.
+        assertEquals(4, mixItBarsBetween(0.0, 8.0, 0.0))
+        assertEquals(1, mixItBarsBetween(5.0, Double.NaN, 0.5))
+    }
+
+    @Test
+    fun aStepIsOneBarOrTwoSeconds() {
+        assertEquals(2.0, mixItStepSeconds(120.0), 1e-9)
+        assertEquals(4 * 60.0 / 79.0, mixItStepSeconds(79.0), 1e-9)
+        assertEquals(2.0, mixItStepSeconds(0.0), 1e-9)
+    }
+
+    @Test
     fun blockedAndGaplessPlansAreLeftAlone() {
         val blocked = plan.copy(blocked = true)
         assertSame(blocked, blocked.with(MixItPair(outStartSeconds = 60.0)))

@@ -220,4 +220,8 @@
     <string name="mix_view_more">もっと見る</string>
     <string name="mix_view_auto">自動</string>
     <string name="mix_view_bpm_glide">%1$s → %2$s BPM</string>
+    <string name="mix_view_where">開始位置</string>
+    <string name="mix_view_starts_ends">開始 %1$s · 終了 %2$s</string>
+    <string name="mix_view_comes_in">曲2は %1$s から入ります</string>
+    <string name="mix_view_mixing_now">今ミックス中です。変更は次のミックスに適用されます。</string>
 </resources>

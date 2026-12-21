@@ -223,4 +223,8 @@
     <string name="mix_view_more">Ещё</string>
     <string name="mix_view_auto">Авто</string>
     <string name="mix_view_bpm_glide">%1$s → %2$s BPM</string>
+    <string name="mix_view_where">Где начинается</string>
+    <string name="mix_view_starts_ends">Начало %1$s · Конец %2$s</string>
+    <string name="mix_view_comes_in">Трек 2 вступает на %1$s</string>
+    <string name="mix_view_mixing_now">Идёт микширование. Изменения применятся к следующему миксу.</string>
 </resources>

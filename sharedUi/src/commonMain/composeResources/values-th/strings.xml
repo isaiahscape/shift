@@ -220,4 +220,8 @@
     <string name="mix_view_more">เพิ่มเติม</string>
     <string name="mix_view_auto">อัตโนมัติ</string>
     <string name="mix_view_bpm_glide">%1$s → %2$s BPM</string>
+    <string name="mix_view_where">เริ่มที่ไหน</string>
+    <string name="mix_view_starts_ends">เริ่ม %1$s · จบ %2$s</string>
+    <string name="mix_view_comes_in">เพลง 2 เข้ามาที่ %1$s</string>
+    <string name="mix_view_mixing_now">กำลังมิกซ์อยู่ การเปลี่ยนแปลงจะมีผลกับการมิกซ์ครั้งถัดไป</string>
 </resources>
