@@ -59,7 +59,10 @@ enum class MixItBand { LOWS, MIDS, HIGHS }
 data class MixItPair(
     /** Where Song 1 starts mixing, in seconds on its own timeline. */
     val outStartSeconds: Double? = null,
-    /** Where Song 2 comes in, in seconds on its own timeline. */
+    /**
+     * Where Song 2 comes in, in seconds on its own timeline. Below 0 the mix starts before
+     * Song 2 does: it comes in that far (in its own seconds) into the mix.
+     */
     val inCueSeconds: Double? = null,
     val tempo: MixItTempo = MixItTempo.AUTO,
     /**
@@ -84,10 +87,13 @@ data class MixItPair(
     /** The tempo mode in force: unchosen is Blend. */
     val effectiveTempo: MixItTempo get() = if (tempo == MixItTempo.AUTO) MixItTempo.BLEND else tempo
 
-    /** Start points finite and not negative; anything else reads as "Automix decides". */
+    /**
+     * Start points finite, Song 1's not negative and Song 2's no further before its start
+     * than the longest mix; anything else reads as "Automix decides".
+     */
     fun sanitized(): MixItPair = copy(
         outStartSeconds = outStartSeconds?.takeIf { it.isFinite() && it >= 0.0 },
-        inCueSeconds = inCueSeconds?.takeIf { it.isFinite() && it >= 0.0 },
+        inCueSeconds = inCueSeconds?.takeIf { it.isFinite() && it >= -MIX_IT_MAX_LENGTH_MS / 1000.0 },
         bars = null,
         // An old length in bars, counted at 120 BPM: a saved pair carries no tempo of its own.
         lengthMs = (lengthMs ?: bars?.takeIf { it > 0 }?.let { (it * 4 * UNKNOWN_BEAT_SECONDS * 1000).roundToLong() })
@@ -103,13 +109,18 @@ const val MIX_IT_MAX_LENGTH_MS = 600_000L
 const val MIX_IT_NUDGE_MS = 10L
 const val MIX_IT_NUDGE_HELD_MS = 100L
 
-/** [seconds] as `m:ss.mmm`, to the nearest millisecond and never negative: `3:12.450`. */
+/**
+ * [seconds] as `m:ss.mmm`, to the nearest millisecond: `3:12.450`. Before a song's start
+ * (Song 2 coming in partway into the mix) with a minus sign: `−0:01.250`.
+ */
 fun formatMixTime(seconds: Double): String {
-    val ms = if (seconds.isFinite()) (seconds * 1000).roundToLong().coerceAtLeast(0L) else 0L
+    val signed = if (seconds.isFinite()) (seconds * 1000).roundToLong().coerceAtLeast(-Long.MAX_VALUE) else 0L
+    val ms = abs(signed)
     val minutes = ms / 60_000
     val secs = (ms / 1000) % 60
     val millis = ms % 1000
-    return minutes.toString() + ":" + secs.toString().padStart(2, '0') + "." + millis.toString().padStart(3, '0')
+    return (if (signed < 0L) "\u2212" else "") +
+        minutes.toString() + ":" + secs.toString().padStart(2, '0') + "." + millis.toString().padStart(3, '0')
 }
 
 /** A length as seconds to the millisecond, `12.450`, for "%1$s s". */
@@ -183,6 +194,22 @@ fun mixWaveRange(editorOpen: Boolean, durationSeconds: Double, from: Double, to:
     if (editorOpen && known) return 0.0 to durationSeconds
     // Kept inside the song, so a whole song already decoded still covers the window.
     return from.coerceAtLeast(0.0) to (if (known) to.coerceAtMost(durationSeconds) else to)
+}
+
+/**
+ * How far through the blend, 0..1, a point [window] 0..1 across the Mix it window is, when
+ * the blend only starts [lead] of the way in (Song 2 coming in partway into the mix);
+ * negative before it starts.
+ */
+fun mixBlendAt(lead: Float, window: Float): Float {
+    val l = if (lead.isFinite()) lead.coerceIn(0f, 0.999f) else 0f
+    return (window - l) / (1f - l)
+}
+
+/** Where a point [blend] 0..1 through the blend sits across the Mix it window: [mixBlendAt]'s inverse. */
+fun mixWindowAt(lead: Float, blend: Float): Float {
+    val l = if (lead.isFinite()) lead.coerceIn(0f, 0.999f) else 0f
+    return l + (1f - l) * blend
 }
 
 /** Seconds per beat of Song 1: the plan's grid, else its BPM, else 120 BPM. */
@@ -328,17 +355,18 @@ fun TransitionPlan.withMixItPair(
         start = if (behind) transitionStart.coerceIn(0.0, latestStart) else spot
         if (behind) fade = fadeSeconds
 
-        // Where Song 2 comes in, snapped to its own downbeat.
+        // Where Song 2 comes in, exactly as placed. Below 0 it comes in partway into the mix.
         cue = p.inCueSeconds?.let { wanted ->
-            val snapped = wanted
-            snapped.coerceIn(0.0, (inDuration - ENTRY_ROOM_SECONDS - MIN_MIX_SECONDS * ratio).coerceAtLeast(0.0))
+            wanted.coerceIn(-fade * ratio, (inDuration - ENTRY_ROOM_SECONDS - MIN_MIX_SECONDS * ratio).coerceAtLeast(0.0))
         } ?: incomingCueTime
 
         // Then the length, trimmed to what both songs have left from those points.
         fade = fade
             .coerceAtMost(outDuration - start - END_ROOM_SECONDS)
-            .coerceAtMost((inDuration - cue - ENTRY_ROOM_SECONDS) / ratio)
+            .coerceAtMost((inDuration - cue.coerceAtLeast(0.0) - ENTRY_ROOM_SECONDS) / ratio)
             .coerceAtLeast(MIN_MIX_SECONDS)
+        // Song 2 always leaves at least the shortest mix of real overlap at the end.
+        cue = cue.coerceAtLeast(-(fade - MIN_MIX_SECONDS).coerceAtLeast(0.0) * ratio)
     } else if (rates != null) {
         fade = fade.coerceAtMost((inDuration - cue - ENTRY_ROOM_SECONDS) / ratio).coerceAtLeast(MIN_MIX_SECONDS)
     }
@@ -349,16 +377,24 @@ fun TransitionPlan.withMixItPair(
         lockable && transitionStyle == TransitionStyle.DJ_FILTER -> TransitionStyle.DJ_BLEND
         else -> transitionStyle
     }
+    // Song 2 coming in partway into the mix: Song 1 plays alone, at full volume, for the
+    // lead-in, already gliding its tempo; the blend proper starts when Song 2 does, on the
+    // same glide curve. The engine sees an ordinary mix from there, with Song 2 at its 0:00.
+    val lead = if (cue < 0.0) (-cue / ratio).coerceAtMost((fade - MIN_MIX_SECONDS).coerceAtLeast(0.0)) else 0.0
+    val glideAll = glide ?: 1.0
+    val atEntry = if (lead > 0.0) glideFactor(glideAll, (lead / fade).toFloat()) else 1.0
+    val blend = fade - lead
     return copy(
-        transitionStart = start,
+        transitionStart = start + lead,
         transitionEnd = start + fade,
-        fadeSeconds = fade,
-        transitionBeats = if (fade != fadeSeconds && beatSeconds > 0.0) (fade / beatSeconds).roundToInt() else transitionBeats,
-        incomingCueTime = cue,
-        outgoingPlaybackRate = outRate,
-        incomingPlaybackRate = inRate,
+        fadeSeconds = blend,
+        transitionBeats = if (blend != fadeSeconds && beatSeconds > 0.0) (blend / beatSeconds).roundToInt() else transitionBeats,
+        incomingCueTime = if (lead > 0.0) 0.0 else cue,
+        leadInSeconds = lead,
+        outgoingPlaybackRate = outRate * atEntry,
+        incomingPlaybackRate = inRate * atEntry,
         phaseLock = if (rates == null) phaseLock else lockable,
-        glideTo = glide ?: 1.0,
+        glideTo = glideAll / atEntry,
         outMuted = p.outMuted,
         inMuted = p.inMuted,
         transitionStyle = style,

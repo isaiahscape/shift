@@ -122,7 +122,8 @@ class MixItPairTest {
         assertEquals("0:00.000", formatMixTime(0.0))
         assertEquals("3:12.450", formatMixTime(192.45))
         assertEquals("1:00.000", formatMixTime(59.9996))
-        assertEquals("0:00.000", formatMixTime(-3.0))
+        assertEquals("\u22120:03.000", formatMixTime(-3.0))
+        assertEquals("\u22120:00.250", formatMixTime(-0.25))
         assertEquals("0:00.000", formatMixTime(Double.NaN))
         assertEquals("12.450", formatMixSeconds(12.45))
         assertEquals("0.500", formatMixSeconds(0.5))
@@ -201,6 +202,59 @@ class MixItPairTest {
         val moved = plan.with(MixItPair(lengthMs = 128_000L), now = 90.0)
         assertEquals(plan.transitionStart, moved.transitionStart, 1e-9)
         assertEquals(plan.fadeSeconds, moved.fadeSeconds, 1e-9)
+    }
+
+    @Test
+    fun songTwoCanComeInPartwayIntoTheMix() {
+        val pair = MixItPair(outStartSeconds = 100.0, inCueSeconds = -2.0, lengthMs = 8_000L)
+        val led = plan.with(pair)
+        val ratio = 120.0 / 124.0
+        val lead = 2.0 / ratio
+        // The window stays where it was put; the blend starts when Song 2 does, from its 0:00.
+        assertEquals(lead, led.leadInSeconds, 1e-9)
+        assertEquals(100.0 + lead, led.transitionStart, 1e-9)
+        assertEquals(108.0, led.transitionEnd, 1e-9)
+        assertEquals(8.0 - lead, led.fadeSeconds, 1e-9)
+        assertEquals(0.0, led.incomingCueTime, 1e-9)
+        // Song 1 has glided through the lead-in; the blend carries on along the same curve.
+        val atEntry = glideFactor(124.0 / 120.0, (lead / 8.0).toFloat())
+        assertEquals(atEntry, led.outgoingPlaybackRate, 1e-9)
+        assertEquals(ratio * atEntry, led.incomingPlaybackRate, 1e-9)
+        assertEquals(124.0 / 120.0, led.outgoingPlaybackRate * led.glideTo, 1e-9)
+        assertTrue(led.outgoingPlaybackRate > 1.0)
+    }
+
+    @Test
+    fun aLeadInAlwaysLeavesTheShortestMix() {
+        val led = plan.with(MixItPair(outStartSeconds = 100.0, inCueSeconds = -100.0, lengthMs = 8_000L))
+        assertEquals(MIX_IT_MIN_LENGTH_MS / 1000.0, led.fadeSeconds, 1e-9)
+        assertEquals(108.0, led.transitionEnd, 1e-9)
+        assertEquals(7.5, led.leadInSeconds, 1e-9)
+    }
+
+    @Test
+    fun aLeadInWithoutAGlideKeepsBothSpeeds() {
+        val led = plan.with(MixItPair(outStartSeconds = 100.0, inCueSeconds = -1.0, lengthMs = 8_000L, tempo = MixItTempo.ORIGINAL))
+        assertEquals(1.0, led.leadInSeconds, 1e-9)
+        assertEquals(1.0, led.outgoingPlaybackRate, 1e-9)
+        assertEquals(1.0, led.incomingPlaybackRate, 1e-9)
+        assertEquals(1.0, led.glideTo, 1e-9)
+    }
+
+    @Test
+    fun aNegativeEntryIsKeptWithinTheLongestMix() {
+        assertEquals(-2.5, MixItPair(inCueSeconds = -2.5).sanitized().inCueSeconds)
+        assertEquals(null, MixItPair(inCueSeconds = -1_000.0).sanitized().inCueSeconds)
+        assertEquals(null, MixItPair(outStartSeconds = -1.0).sanitized().outStartSeconds)
+    }
+
+    @Test
+    fun theWindowAndTheBlendMapBothWays() {
+        assertEquals(0.25f, mixWindowAt(0.25f, 0f), 1e-6f)
+        assertEquals(1f, mixWindowAt(0.25f, 1f), 1e-6f)
+        assertEquals(0.5f, mixBlendAt(0.25f, mixWindowAt(0.25f, 0.5f)), 1e-6f)
+        assertTrue(mixBlendAt(0.25f, 0.1f) < 0f)
+        assertEquals(0.3f, mixBlendAt(0f, 0.3f), 1e-6f)
     }
 
     @Test

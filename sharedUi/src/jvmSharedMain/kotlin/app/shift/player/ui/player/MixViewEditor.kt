@@ -106,12 +106,17 @@ class MixViewEditing internal constructor(
         setWindow(from, from + length)
     }
 
-    /** Where Song 2 comes in, to the millisecond. */
+    /**
+     * Where Song 2 comes in, to the millisecond. Below 0 the window starts before Song 2
+     * does, which then comes in partway into the mix — at most up to the shortest mix
+     * before the window's end.
+     */
     fun setEntry(seconds: Double) {
         val duration = knownLength(view.incoming.durationMs)
-        val latest = (duration - length * (view.inEnd - view.inStart) / (view.outEnd - view.outStart).coerceAtLeast(0.001) - 1.0)
-            .coerceAtLeast(0.0)
-        savePair(pair.copy(inCueSeconds = seconds.coerceIn(0.0, latest)))
+        val ratio = (view.inEnd - view.inStart) / (view.outEnd - view.outStart).coerceAtLeast(0.001)
+        val latest = (duration - length * ratio - 1.0).coerceAtLeast(0.0)
+        val earliest = -(length - MIX_IT_MIN_LENGTH_MS / 1000.0).coerceAtLeast(0.0) * ratio
+        savePair(pair.copy(inCueSeconds = seconds.coerceIn(earliest, latest)))
     }
 
     /** Nudges: the start alone, the end alone (the length follows), or Song 2's entry, by [seconds]. */

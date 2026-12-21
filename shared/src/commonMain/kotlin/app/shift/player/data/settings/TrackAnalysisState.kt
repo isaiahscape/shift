@@ -165,10 +165,16 @@ class MixTransitionView(
     val inRate: Double = 1.0,
     /** False while this blend is playing: it can no longer be changed. */
     val editable: Boolean = true,
+    /**
+     * Where across the window, 0..1, Song 2 comes in and the blend starts: above 0 when it
+     * was placed partway into the mix. [fadeOut], [fadeIn] and [bassSwapAt] already span
+     * the whole window; the fade handles and the playhead are drawn through it.
+     */
+    val leadIn: Float = 0f,
 ) {
     fun withDecks(outgoing: MixDeck, incoming: MixDeck) = MixTransitionView(
         outgoing, incoming, outStart, outEnd, inStart, inEnd, beats, beatMarks, fadeOut, fadeIn, bassSwapAt,
-        outId, inId, nowSeconds, outRate, inRate, editable,
+        outId, inId, nowSeconds, outRate, inRate, editable, leadIn,
     )
 }
 

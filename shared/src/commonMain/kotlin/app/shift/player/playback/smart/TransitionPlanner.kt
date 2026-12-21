@@ -257,6 +257,12 @@ data class TransitionPlan(
     val outMuted: Set<MixItBand> = emptySet(),
     /** The incoming song's bands that stay out until the swap. */
     val inMuted: Set<MixItBand> = emptySet(),
+    /**
+     * Mix it lead-in: seconds of Song 1 before [transitionStart] that are already part of
+     * the listener's mix window, Song 2 coming in only at [transitionStart]. Song 1 plays
+     * them at full volume, its tempo walking from 1 to [outgoingPlaybackRate]. 0 for none.
+     */
+    val leadInSeconds: Double = 0.0,
 ) {
     /** Convenience for the engine, which schedules in milliseconds. */
     val fadeMs: Long get() = (fadeSeconds * 1000).roundToLong()

@@ -43,6 +43,8 @@ import app.shift.player.playback.smart.withMixIt
 import app.shift.player.playback.smart.withMixItPair
 import app.shift.player.playback.smart.mixWaveRange
 import app.shift.player.playback.smart.glideFactor
+import app.shift.player.playback.smart.mixBlendAt
+import app.shift.player.playback.smart.mixWindowAt
 import app.shift.player.playback.smart.MixItPairs
 import app.shift.player.playback.smart.MixItPair
 import app.shift.player.data.settings.loudnessOverview
@@ -388,6 +390,9 @@ class CrossfadeController(
     private var rampStepMs = 0L
     private var rampStartMs = 0L
     private var rampStep = 0
+
+    /** A Mix it lead-in's length: Song 1's window starts this long before the blend. */
+    private var leadInMs = 0L
 
     /**
      * The style-specific half of the plan in flight — everything [rideFilters]
@@ -1227,10 +1232,12 @@ class CrossfadeController(
         plannedTransition = currentItem.mediaId to transitionStartMs
         val remaining = transitionStartMs - player.currentPosition
         if (remaining <= MIX_PREFETCH_MS && currentAnalysis.isUsable && nextAnalysis.isUsable) {
+            val ratio = plan.incomingPlaybackRate / plan.outgoingPlaybackRate.coerceAtLeast(0.01)
+            // The listener's whole window, a lead-in included.
             prefetchMixWaves(
                 currentItem, nextItem, duration, nextDuration,
-                plan.transitionStart, plan.transitionEnd, plan.incomingCueTime,
-                plan.incomingPlaybackRate / plan.outgoingPlaybackRate.coerceAtLeast(0.01),
+                plan.transitionStart - plan.leadInSeconds, plan.transitionEnd,
+                plan.incomingCueTime - plan.leadInSeconds * ratio, ratio,
             )
         }
         if (SleepTimer.afterTrack.value) {
@@ -1251,7 +1258,10 @@ class CrossfadeController(
         // ramp takes: it has to be at the incoming tempo by the fade, so it
         // starts that much earlier, from arming.
         val beatMs = (plan.beatSeconds * 1000).roundToLong()
-        val rampMs = if (beatMs > 0L) rampStepsFor(plan.outgoingPlaybackRate) * beatMs else 0L
+        // A Mix it lead-in is part of the listener's window: armed before it, so Song 1's
+        // tempo walk can start where the window does.
+        val leadMs = (plan.leadInSeconds * 1000).roundToLong().coerceAtLeast(0L)
+        val rampMs = maxOf(if (beatMs > 0L) rampStepsFor(plan.outgoingPlaybackRate) * beatMs else 0L, leadMs)
         if (remaining > ARM_LEAD_MS + rampMs) return
 
         begin(
@@ -1493,13 +1503,26 @@ class CrossfadeController(
         outgoingPlaybackRate = outgoingRate
         glideTo = renderStyle.glideTo
         glide = 1.0
-        rampSteps = if (beatMs > 0L) rampStepsFor(outgoingRate) else 0
-        rampStepMs = beatMs
-        rampStartMs = endMs - fade - rampSteps * beatMs
+        val leadMs = plan?.let { (it.leadInSeconds * 1000).roundToLong() }?.coerceAtLeast(0L) ?: 0L
+        leadInMs = leadMs
+        val beatRampMs = if (beatMs > 0L) rampStepsFor(outgoingRate) * beatMs else 0L
+        if (leadMs > 0L && leadMs >= beatRampMs) {
+            // Mix it lead-in: Song 1 walks its tempo across the whole lead-in, a beat (or a
+            // quarter second, with no grid) a step, arriving as Song 2 comes in. A lead-in
+            // shorter than the beat-paced ramp keeps that ramp, which starts earlier.
+            val stepMs = if (beatMs > 0L) beatMs else LEAD_STEP_MS
+            rampSteps = (leadMs / stepMs).toInt().coerceAtLeast(1)
+            rampStepMs = (leadMs / rampSteps).coerceAtLeast(1L)
+            rampStartMs = endMs - fade - leadMs
+        } else {
+            rampSteps = if (beatMs > 0L) rampStepsFor(outgoingRate) else 0
+            rampStepMs = beatMs
+            rampStartMs = endMs - fade - rampSteps * beatMs
+        }
         rampStep = 0
         render = renderStyle
         planInFlight = plan
-        armDeadline = SystemClock.elapsedRealtime() + ARM_TIMEOUT_MS + rampSteps * beatMs
+        armDeadline = SystemClock.elapsedRealtime() + ARM_TIMEOUT_MS + rampSteps * rampStepMs
         handedOff = false
         outgoing = out
         incoming = into
@@ -2059,9 +2082,11 @@ class CrossfadeController(
 
     private fun mixGeometry(): MixGeometry {
         val outEnd = fadeEndMs / 1000.0
-        val outStart = outEnd - (fadeMs / 1000.0).coerceAtLeast(0.5)
+        val lead = leadInMs / 1000.0
+        val outStart = outEnd - (fadeMs / 1000.0).coerceAtLeast(0.5) - lead
         val ratio = if (render.advanced) mediaRatio else 1.0
-        val inStart = incomingCueTimeMs / 1000.0
+        // A lead-in puts the window's start before Song 2's 0:00, where it was placed.
+        val inStart = incomingCueTimeMs / 1000.0 - lead * ratio
         return MixGeometry(outStart, outEnd, inStart, inStart + (outEnd - outStart) * ratio, ratio)
     }
 
@@ -2235,10 +2260,11 @@ class CrossfadeController(
     ) {
         if (!AppSettings.mixViewOpen.value || AppSettings.smartMixView.value != null) return
         mixPreviewAt = SystemClock.elapsedRealtime()
-        val outStart = plan.transitionStart
+        val outStart = plan.transitionStart - plan.leadInSeconds
         val outEnd = maxOf(plan.transitionEnd, outStart + 0.5)
-        val inStart = plan.incomingCueTime
         val ratio = plan.incomingPlaybackRate / plan.outgoingPlaybackRate.coerceAtLeast(0.01)
+        // A lead-in puts the window's start before Song 2's 0:00, where it was placed.
+        val inStart = plan.incomingCueTime - plan.leadInSeconds * ratio
         val geometry = MixGeometry(outStart, outEnd, inStart, inStart + (outEnd - outStart) * ratio, ratio)
         val currentAnalysing = state.current == TrackAnalysisState.WAITING || state.current == TrackAnalysisState.ANALYSING
         val nextAnalysing = state.next == TrackAnalysisState.WAITING || state.next == TrackAnalysisState.ANALYSING
@@ -2272,11 +2298,12 @@ class CrossfadeController(
         render = planned
         val samples = MIX_VIEW_FADER_POINTS
         val wallSpan = (plan.fadeMs * if (planned.advanced) ratio else 1.0).toFloat()
+        val lead = (plan.leadInSeconds / (outEnd - outStart)).toFloat()
         val fadeOut: FloatArray
         val fadeIn: FloatArray
         try {
-            fadeOut = FloatArray(samples) { ride.outgoingLevel(it / (samples - 1f), wallSpan).coerceIn(0f, 1f) }
-            fadeIn = FloatArray(samples) { ride.mixRise(it / (samples - 1f)).coerceIn(0f, 1f) }
+            fadeOut = windowFaders(lead, samples, outgoing = true, wallSpan)
+            fadeIn = windowFaders(lead, samples, outgoing = false, wallSpan)
         } finally {
             render = running
         }
@@ -2310,16 +2337,30 @@ class CrossfadeController(
                 beatMarks = beatMarks(currentAnalysis, outStart, outEnd, beatSeconds),
                 fadeOut = fadeOut,
                 fadeIn = fadeIn,
-                bassSwapAt = planned.bassSwapMarker,
+                bassSwapAt = planned.bassSwapMarker.let { if (it < 0f) it else mixWindowAt(lead, it) },
                 outId = ids.first,
                 inId = ids.second,
                 nowSeconds = nowSeconds,
                 outRate = plan.outgoingPlaybackRate,
                 inRate = plan.incomingPlaybackRate,
                 editable = true,
+                leadIn = lead,
             ),
             ids,
         )
+    }
+
+    /**
+     * The faders [render] rides, sampled [samples] times across the whole Mix it window: before
+     * a lead-in's end Song 1 is at full volume and Song 2 not playing yet.
+     */
+    private fun windowFaders(lead: Float, samples: Int, outgoing: Boolean, wallSpan: Float) = FloatArray(samples) {
+        val blend = mixBlendAt(lead, it / (samples - 1f))
+        when {
+            blend < 0f -> if (outgoing) 1f else 0f
+            outgoing -> ride.outgoingLevel(blend, wallSpan).coerceIn(0f, 1f)
+            else -> ride.mixRise(blend).coerceIn(0f, 1f)
+        }
     }
 
     /** A song's own seconds per beat for its deck's grid; 0 when it has no tempo yet. */
@@ -2415,8 +2456,9 @@ class CrossfadeController(
         val marks = beatMarks(outgoingAnalysis, outStart, outEnd, beatSeconds)
         val wallSpan = (fadeMs * if (render.advanced) mediaRatio else 1.0).toFloat()
         val samples = MIX_VIEW_FADER_POINTS
-        val fadeOut = FloatArray(samples) { ride.outgoingLevel(it / (samples - 1f), wallSpan).coerceIn(0f, 1f) }
-        val fadeIn = FloatArray(samples) { ride.mixRise(it / (samples - 1f)).coerceIn(0f, 1f) }
+        val lead = (leadInMs / 1000.0 / outSpan).toFloat()
+        val fadeOut = windowFaders(lead, samples, outgoing = true, wallSpan)
+        val fadeIn = windowFaders(lead, samples, outgoing = false, wallSpan)
 
         fun deck(item: MediaItem, player: ExoPlayer, analysis: TrackAnalysis, from: Double, to: Double) = MixDeck(
             title = item.mediaMetadata.title?.toString().orEmpty(),
@@ -2447,7 +2489,7 @@ class CrossfadeController(
             beatMarks = marks,
             fadeOut = fadeOut,
             fadeIn = fadeIn,
-            bassSwapAt = render.bassSwapMarker,
+            bassSwapAt = render.bassSwapMarker.let { if (it < 0f) it else mixWindowAt(lead, it) },
             outId = outItem.mediaId,
             inId = inItem.mediaId,
             nowSeconds = outStart,
@@ -2455,6 +2497,7 @@ class CrossfadeController(
             inRate = incomingPlaybackRate,
             // Playing now: the Mix it editor shows it but changes apply to the next one.
             editable = false,
+            leadIn = lead,
         )
         republishWaves()
     }
@@ -3231,9 +3274,15 @@ class CrossfadeController(
             // moved and the standby is the one to throw away.
             outgoing?.let { out ->
                 out.volume = 1f
-                // Sped up for a blend that never came: walk it back like any stretch.
-                if (outgoingPlaybackRate != 1.0) {
-                    beginEase(out, outgoingPlaybackRate, out.currentMediaItem?.let(analysisFor) ?: TrackAnalysis())
+                // Sped up for a blend that never came: walk it back like any stretch, from the
+                // speed its ramp actually reached — none yet, if it had not started.
+                val reached = if (rampSteps > 0) {
+                    1.0 + (outgoingPlaybackRate - 1.0) * rampStep.coerceIn(0, rampSteps) / rampSteps
+                } else {
+                    outgoingPlaybackRate
+                }
+                if (reached != 1.0) {
+                    beginEase(out, reached, out.currentMediaItem?.let(analysisFor) ?: TrackAnalysis())
                 }
             }
             incoming?.let(::retire)
@@ -3248,6 +3297,7 @@ class CrossfadeController(
         incomingPlaybackRate = 1.0
         outgoingPlaybackRate = 1.0
         rampSteps = 0
+        leadInMs = 0L
         outgoingAnalysis = TrackAnalysis()
         incomingAnalysis = TrackAnalysis()
         phase = Phase.IDLE
@@ -3719,6 +3769,9 @@ class CrossfadeController(
          * gets dropped.
          */
         const val ARM_LEAD_MS = 4_000L
+
+        /** A Mix it lead-in's tempo step when Song 1 has no beat grid. */
+        const val LEAD_STEP_MS = 250L
 
         /**
          * The earliest, in wall-clock ms before the next item starts, that

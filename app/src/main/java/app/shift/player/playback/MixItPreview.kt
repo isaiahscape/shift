@@ -164,7 +164,11 @@ internal class MixItPreview(
             val plan = req.plan
             val startMs = (plan.transitionStart * 1000).roundToLong()
             val fadeMs = plan.fadeMs.coerceAtLeast(1L)
-            val fromMs = (startMs - LEAD_IN_MS).coerceAtLeast(0L)
+            // A Mix it lead-in: the window starts this long before Song 2 comes in, Song 1
+            // walking its tempo across it, as the live mix does.
+            val leadMs = (plan.leadInSeconds * 1000).roundToLong().coerceAtLeast(0L)
+            val windowMs = startMs - leadMs
+            val fromMs = (windowMs - LEAD_IN_MS).coerceAtLeast(0L)
             val tailMs = maxOf(TAIL_MS, req.render.echoTailMs.toLong())
             val endMs = startMs + fadeMs + tailMs
             val ratio = plan.incomingPlaybackRate / plan.outgoingPlaybackRate.coerceAtLeast(0.01)
@@ -176,7 +180,8 @@ internal class MixItPreview(
             inPlayer.setMediaItem(req.incoming, (plan.incomingCueTime * 1000).roundToLong())
             outPlayer.volume = 1f
             inPlayer.volume = 0f
-            outPlayer.setPlaybackSpeed((speed * plan.outgoingPlaybackRate).toFloat())
+            var walk = if (leadMs > 0L) 1.0 else plan.outgoingPlaybackRate
+            outPlayer.setPlaybackSpeed((speed * walk).toFloat())
             inPlayer.setPlaybackSpeed((speed * plan.incomingPlaybackRate).toFloat())
             outPlayer.prepare()
             inPlayer.prepare()
@@ -206,7 +211,19 @@ internal class MixItPreview(
                 val now = SystemClock.elapsedRealtime()
                 if (!blending) {
                     position = outPlayer.currentPosition
+                    if (leadMs > 0L && position >= windowMs) {
+                        val rate = 1.0 + (plan.outgoingPlaybackRate - 1.0) *
+                            ((position - windowMs).toDouble() / leadMs).coerceIn(0.0, 1.0)
+                        if (abs(rate - walk) >= GLIDE_STEP) {
+                            walk = rate
+                            outPlayer.setPlaybackSpeed((speed * rate).toFloat())
+                        }
+                    }
                     if (position >= startMs) {
+                        if (walk != plan.outgoingPlaybackRate) {
+                            walk = plan.outgoingPlaybackRate
+                            outPlayer.setPlaybackSpeed((speed * walk).toFloat())
+                        }
                         blending = true
                         mediaMs = startMs.toDouble()
                         lastTick = now

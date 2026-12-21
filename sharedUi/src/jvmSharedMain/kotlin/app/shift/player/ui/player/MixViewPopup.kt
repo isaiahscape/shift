@@ -9,6 +9,8 @@ import app.shift.player.playback.smart.withHandle
 import app.shift.player.playback.smart.MixItShape
 import app.shift.player.playback.smart.MixItHandle
 import app.shift.player.playback.smart.MixItCurves
+import app.shift.player.playback.smart.mixBlendAt
+import app.shift.player.playback.smart.mixWindowAt
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.input.pointer.positionChange
@@ -596,8 +598,19 @@ private fun MixDecks(
                 .background(palette.panel.copy(alpha = 0.85f)),
         )
         val shown = draft
-        val outFader = shown?.let { shape -> FloatArray(FADER_POINTS) { MixItCurves.outGain(shape, it / (FADER_POINTS - 1f)) } }
-        val inFader = shown?.let { shape -> FloatArray(FADER_POINTS) { MixItCurves.inGain(shape, it / (FADER_POINTS - 1f)) } }
+        // Across the whole window: before a lead-in's end Song 1 is full and Song 2 not in yet.
+        val outFader = shown?.let { shape ->
+            FloatArray(FADER_POINTS) {
+                val blend = mixBlendAt(view.leadIn, it / (FADER_POINTS - 1f))
+                if (blend < 0f) 1f else MixItCurves.outGain(shape, blend)
+            }
+        }
+        val inFader = shown?.let { shape ->
+            FloatArray(FADER_POINTS) {
+                val blend = mixBlendAt(view.leadIn, it / (FADER_POINTS - 1f))
+                if (blend < 0f) 0f else MixItCurves.inGain(shape, blend)
+            }
+        }
         Canvas(
             Modifier
                 .fillMaxSize()
@@ -705,7 +718,7 @@ private fun MixDecks(
                 if (shape != null) {
                     val left = size.width * BoxStart
                     val boxWidth = size.width * (BoxEnd - BoxStart)
-                    for ((_, at) in fadeHandles(shape, left, boxWidth, topDeck, bottomDeck, deckHeight)) {
+                    for ((_, at) in fadeHandles(shape, view.leadIn, left, boxWidth, topDeck, bottomDeck, deckHeight)) {
                         drawCircle(palette.gripOutline, radius = 8.dp.toPx(), center = at)
                         drawCircle(palette.fader, radius = 5.5.dp.toPx(), center = at)
                     }
@@ -727,7 +740,9 @@ private fun MixDecks(
                     else -> null
                 }
                 landing?.let { (seconds, x, deckTop) ->
-                    val text = measurer.measure(formatMixTime(seconds.coerceAtLeast(0.0)), tagStyle)
+                    // Song 2 may come in partway into the mix, shown as a minus time; Song 1 may not.
+                    val shown = if (deckTop == topDeck) seconds.coerceAtLeast(0.0) else seconds
+                    val text = measurer.measure(formatMixTime(shown), tagStyle)
                     val pad = 6.dp.toPx()
                     val w = text.size.width + pad * 2
                     val h = text.size.height + pad
@@ -740,7 +755,8 @@ private fun MixDecks(
             // The playhead, through both decks at once: they are the same moment.
             // Gone once the blend is over rather than parked at its end.
             if (live) {
-                val x = size.width * (BoxStart + (BoxEnd - BoxStart) * progress.value.coerceIn(0f, 1f))
+                // Through the blend, which a lead-in starts partway across the window.
+                val x = size.width * (BoxStart + (BoxEnd - BoxStart) * mixWindowAt(view.leadIn, progress.value.coerceIn(0f, 1f)))
                 drawLine(
                     color = palette.playhead.copy(alpha = 0.9f),
                     start = Offset(x, topDeck - 6.dp.toPx()),
@@ -824,21 +840,25 @@ private const val GRIP_HEIGHT_FRACTION = 0.22f
 /** How long a released deck drag is shown before the deck follows the saved mix again. */
 private const val SETTLE_MS = 1_200L
 
-/** Where each of the four fade handles sits on the decks. */
+/** Where each of the four fade handles sits on the decks: across the blend, after any [lead]-in. */
 private fun fadeHandles(
     shape: MixItShape,
+    lead: Float,
     left: Float,
     boxWidth: Float,
     topDeck: Float,
     bottomDeck: Float,
     deckHeight: Float,
-): List<Pair<MixItHandle, Offset>> = listOf(
-    // Song 1 falls from its centre line to its floor; Song 2 rises from its floor to its centre line.
-    MixItHandle.OUT_START to Offset(left + boxWidth * shape.outFadeStart, topDeck + deckHeight / 2f),
-    MixItHandle.OUT_END to Offset(left + boxWidth * shape.outFadeEnd, topDeck + deckHeight),
-    MixItHandle.IN_START to Offset(left + boxWidth * shape.inFadeStart, bottomDeck + deckHeight),
-    MixItHandle.IN_END to Offset(left + boxWidth * shape.inFadeEnd, bottomDeck + deckHeight / 2f),
-)
+): List<Pair<MixItHandle, Offset>> {
+    fun x(blend: Float) = left + boxWidth * mixWindowAt(lead, blend)
+    return listOf(
+        // Song 1 falls from its centre line to its floor; Song 2 rises from its floor to its centre line.
+        MixItHandle.OUT_START to Offset(x(shape.outFadeStart), topDeck + deckHeight / 2f),
+        MixItHandle.OUT_END to Offset(x(shape.outFadeEnd), topDeck + deckHeight),
+        MixItHandle.IN_START to Offset(x(shape.inFadeStart), bottomDeck + deckHeight),
+        MixItHandle.IN_END to Offset(x(shape.inFadeEnd), bottomDeck + deckHeight / 2f),
+    )
+}
 
 /**
  * The decks' gestures: a touch on a fade handle drags it; a sideways drag on a deck slides
@@ -871,7 +891,8 @@ private suspend fun PointerInputScope.mixDeckGestures(
         // fade handles only while Mix it is on, which is when they are drawn.
         val (outLeftAt, outRightAt, inLeftAt) = gripOffsets()
         val edges = frameGrips(size.width.toFloat(), topDeck, bottomDeck, deckHeight, outLeftAt, outRightAt, inLeftAt)
-        val handles = if (!e.mixItOn) emptyList() else fadeHandles(e.shape, left, boxWidth, topDeck, bottomDeck, deckHeight)
+        val lead = e.view.leadIn
+        val handles = if (!e.mixItOn) emptyList() else fadeHandles(e.shape, lead, left, boxWidth, topDeck, bottomDeck, deckHeight)
         val nearestEdge = edges.minByOrNull { (it.second - down.position).getDistance() }
             ?.takeIf { (it.second - down.position).getDistance() <= reach }
         val nearestHandle = handles.minByOrNull { (it.second - down.position).getDistance() }
@@ -897,7 +918,7 @@ private suspend fun PointerInputScope.mixDeckGestures(
             drag(down.id) { change ->
                 change.consume()
                 moved = true
-                working = working.withHandle(handle, (change.position.x - left) / boxWidth)
+                working = working.withHandle(handle, mixBlendAt(lead, (change.position.x - left) / boxWidth))
                 onShape(working)
             }
             if (moved) onShapeRelease(working)
