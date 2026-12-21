@@ -109,7 +109,7 @@ class MixItPairTest {
 
     @Test
     fun lengthIsNotCappedAtSixteenBarsButFitsTheSongs() {
-        val huge = plan.with(MixItPair(outStartSeconds = 20.5, bars = MIX_IT_MAX_BARS))
+        val huge = plan.with(MixItPair(outStartSeconds = 20.5, bars = MIX_IT_MAX_BARS), now = 10.0)
         assertTrue(huge.fadeSeconds > 16 * 4 * 0.5)
         assertTrue(huge.transitionEnd <= 200.0)
         assertTrue(huge.incomingCueTime + huge.fadeSeconds * huge.incomingPlaybackRate <= 200.0)

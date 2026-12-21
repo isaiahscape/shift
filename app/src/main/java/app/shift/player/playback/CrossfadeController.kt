@@ -391,7 +391,7 @@ class CrossfadeController(
         }
 
     /** The blend's faders and filter moves, shared with the Mix it preview — see [BlendRide]. */
-    private val ride by lazy { BlendRide(routed = tracks, raw = filters) }
+    private val ride: BlendRide by lazy { BlendRide(routed = tracks, raw = filters) }
 
     /** The Automix plan the transition in flight was armed from, for the mix popup; null for a standard fade. */
     private var planInFlight: TransitionPlan? = null

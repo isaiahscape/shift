@@ -44,6 +44,7 @@ import app.shift.player.data.settings.LastPlayerScreen
 import app.shift.player.playback.AudioOutputStatus
 import app.shift.player.playback.AudioRouting
 import app.shift.player.playback.AutoMixVisualFeed
+import app.shift.player.ui.mixit.MixItSheetRequest
 import app.shift.player.playback.audio.bitperfect.BitPerfectOutput
 import app.shift.player.playback.audio.bitperfect.DacVolume
 import app.shift.player.playback.cast.CastController
@@ -175,7 +176,7 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override fun setLyricsOffsetFor(songId: String, value: Int) = AppSettings.setLyricsOffsetFor(songId, value)
         override fun setMixViewOpen(open: Boolean) {
             // The Mix it sheet reads the same previews: the popup closing never cuts it off.
-            AppSettings.mixViewOpen.value = open || app.shift.player.ui.mixit.MixItSheetRequest.open
+            AppSettings.mixViewOpen.value = open || MixItSheetRequest.open
         }
     }
 
