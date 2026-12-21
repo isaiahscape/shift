@@ -1078,7 +1078,6 @@ object AppSettings {
             val isLowRam = context.getSystemService(android.app.ActivityManager::class.java)?.isLowRamDevice == true
             val editor = prefs.edit()
                 .putBoolean(KEY_NERD_STATS, true)
-                .putBoolean(KEY_AUTO_ROMANIZE_LYRICS, true)
                 .putString(KEY_LOCAL_MUSIC_SCAN_MODE, LocalMusicScanMode.NOT_CONFIGURED.name)
                 .putInt(KEY_LOCAL_MUSIC_MIN_DURATION_SEC, DEFAULT_LOCAL_MIN_DURATION_SEC)
                 .putBoolean(KEY_LOCAL_MUSIC_RESPECT_NOMEDIA, true)
