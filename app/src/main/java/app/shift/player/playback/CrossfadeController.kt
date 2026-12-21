@@ -3170,8 +3170,8 @@ class CrossfadeController(
         return when {
             current == "analysing…" && upcoming == current -> "Automix · analysing both tracks…"
             next == null -> "Automix · $current"
-            current.endsWith(" BPM") && upcoming.endsWith(" BPM") ->
-                "Automix · ready · ${current.removeSuffix(" BPM")} → $upcoming"
+            // Both measured: the mix is set, so the line just says so.
+            current.endsWith(" BPM") && upcoming.endsWith(" BPM") -> "Automix · mixing"
             else -> "Automix · $current · next: $upcoming"
         }
     }
