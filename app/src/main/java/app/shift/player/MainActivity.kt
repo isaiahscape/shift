@@ -96,6 +96,8 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -316,6 +318,7 @@ import app.shift.player.ui.screens.LocalFolderState
 import app.shift.player.ui.screens.HomeDashboard
 import app.shift.player.ui.screens.homeGreeting
 import app.shift.player.ui.screens.LocalFolderTab
+import app.shift.player.ui.screens.hubIcon
 import app.shift.player.data.LocalGroups
 import app.shift.player.data.OfflinePlaylists
 import app.shift.player.data.toGroup
@@ -512,7 +515,7 @@ private fun ShiftApp(
     }
     var selectedTab by rememberSaveable(stateSaver = TabSaver) { mutableStateOf(TAB_START) }
     LaunchedEffect(selectedTab) {
-        if (selectedTab == TAB_LOCAL) viewModel.refreshLocalLibraryIfConfigured()
+        if (isLibraryTab(selectedTab)) viewModel.refreshLocalLibraryIfConfigured()
         // Also when Search comes back on screen without being tapped, or its list never loads.
         if (selectedTab == TAB_SEARCH && viewModel.searchSource.value == SearchSource.LIBRARY) viewModel.loadLibrarySongs()
     }
@@ -748,9 +751,8 @@ private fun ShiftApp(
     // takes — as does an album or artist opened out of a folder. Hence the
     // folder question rather than the prefix.
     val localRootPage by viewModel.localRootPage.collectAsStateWithLifecycle()
-    val activeLocalPage = detail ?: localRootPage.takeIf {
-        route == null && selectedTab == TAB_LOCAL
-    }
+    // A library tab's own root page: Library's whole device, or one of its categories.
+    val activeLocalPage = detail ?: viewModel.tabRootPage(selectedTab, localRootPage)?.takeIf { route == null }
     val isLocalDetail = activeLocalPage?.browseId.isDeviceFolder()
     val isLocalArtistDetail = detail != null && LocalGroups.isArtist(detail.browseId)
     // An album or playlist page: the one whose top bar carries its search,
@@ -765,7 +767,7 @@ private fun ShiftApp(
     // Whether the open release page's filter box is up. Held out here with the
     // sort control because the button that opens it sits in the top bar beside
     // it, and reset with the page so a filter never follows you to the next one.
-    val searchScopeKey = topDetail?.browseId ?: if (selectedTab == TAB_LOCAL) "local:all" else null
+    val searchScopeKey = topDetail?.browseId ?: tabRootId(selectedTab)
     var detailSearching by rememberSaveable(searchScopeKey) { mutableStateOf(false) }
     // A heart is this device's Liked playlist, which holds files. One rule for
     // every surface that draws one — the player and the track menu alike.
@@ -939,16 +941,12 @@ private fun ShiftApp(
     }
 
     val pageLists = rememberPageLists()
-    val currentListState = when {
-        selectedTab == TAB_HOME -> pageLists.home
-        selectedTab == TAB_LOCAL -> pageLists.library
-        else -> pageLists.search
-    }
+    val currentListState = pageLists.forTab(selectedTab)
 
     val detailTitleDrop = with(LocalDensity.current) { DETAIL_TITLE_DROP.toPx() }
     val scrolled by remember(currentListState, selectedTab, route, detailTitleDrop) {
         derivedStateOf {
-            val threshold = if (route == null && selectedTab == TAB_LOCAL) detailTitleDrop else 24f
+            val threshold = if (route == null && isLibraryTab(selectedTab)) detailTitleDrop else 24f
             currentListState.firstVisibleItemIndex > 0 ||
                 currentListState.firstVisibleItemScrollOffset > threshold
         }
@@ -989,7 +987,8 @@ private fun ShiftApp(
     // reason: an album opened from the folder replaces its page until Back.
     LaunchedEffect(detailStack.map { it.browseId }) {
         val open = detailStack.mapTo(HashSet()) { it.browseId }
-        open.add("local:all")
+        // Every library tab's root, not only Library's: each keeps its own state under a page.
+        ALL_TABS.mapNotNullTo(open, ::tabRootId)
         detailListStates.keys.retainAll(open)
         folderViews.states.keys.retainAll(open)
     }
@@ -1023,10 +1022,9 @@ private fun ShiftApp(
     val localMusicLabel = stringResource(R.string.local_music)
     val searchLabel = stringResource(R.string.search)
     val queueLabel = stringResource(R.string.queue)
-    val selectedBarIndex = TAB_ORDER.indexOf(selectedTab).coerceAtLeast(0)
-    val tabs = remember(homeLabel, localMusicLabel, searchLabel) {
-        buildBottomTabs(homeLabel, localMusicLabel, searchLabel)
-    }
+    // The tabs the listener keeps in the bar; one switched off while open hands over to Home.
+    val tabs = rememberBarTabs(homeLabel, localMusicLabel, searchLabel, selectedTab) { selectedTab = TAB_START }
+    val selectedBarIndex = tabs.order.indexOf(selectedTab).coerceAtLeast(0)
 
     val scope = rememberCoroutineScope()
 
@@ -1987,9 +1985,8 @@ private fun ShiftApp(
                         destination is AppDestination.Release ->
                             // Not only the top one: a back gesture shows the page under it.
                             detailStack.lastOrNull { it.browseId == destination.browseId }
-                        (destination as? AppDestination.Tab)?.index == TAB_LOCAL ->
-                            localRootPage
-                        else -> null
+                        // A library tab's root: the whole device, or one of its categories.
+                        else -> (destination as? AppDestination.Tab)?.let { viewModel.tabRootPage(it.index, localRootPage) }
                     }
                     // Held for the same reason, one step further on: a popped
                     // page is off the stack before it has finished animating
@@ -2002,13 +1999,10 @@ private fun ShiftApp(
                     // This state belongs to this AnimatedContent slot, not to
                     // whichever detail happens to be at the top of the stack
                     // while the slot is fading out.
-                    val pageDetailListState = if ((destination as? AppDestination.Tab)?.index == TAB_LOCAL) {
-                        pageLists.library
-                    } else {
-                        remember(key) {
+                    val pageDetailListState = (destination as? AppDestination.Tab)?.let { pageLists.rootList(it.index) }
+                        ?: remember(key) {
                             detailListStates.getOrPut(key) { LazyListState() }
                         }
-                    }
                     val pageContent: @Composable () -> Unit = {
                         if (pageRoute == AppRoute.History) {
                             HistoryScreen(
@@ -2512,7 +2506,7 @@ private fun ShiftApp(
                         null -> when {
                             detail != null && detailActiveShelf != null -> detailActiveShelf?.title.orEmpty()
                             detail != null -> detail.title
-                            else -> tabs[selectedBarIndex].label
+                            else -> tabs.tabs[selectedBarIndex].label
                         }
                     },
                     // Every page uses separated floating
@@ -2799,7 +2793,7 @@ private fun ShiftApp(
                 // A tab is a fresh start: everything pushed over the old one —
                 // routes and release pages alike — goes with it.
                 val onTabSelected: (Int) -> Unit = { barIndex ->
-                    val tabId = TAB_ORDER.getOrNull(barIndex)
+                    val tabId = tabs.order.getOrNull(barIndex)
                     if (tabId != null) {
                         navigator.clear()
                         detailSearching = false
@@ -2858,7 +2852,7 @@ private fun ShiftApp(
                         MiniQueueSheet(player = player, controller = controller, controlsLocked = controlsLocked)
                         QueueActionNoticeHost(queueNotice)
                         ExpressiveBars(
-                            tabs = tabs,
+                            tabs = tabs.tabs,
                             selectedIndex = selectedBarIndex,
                             onTabSelected = onTabSelected,
                             onActiveTabTap = onActiveTabTap,
@@ -3838,7 +3832,7 @@ private fun ShiftApp(
             viewModel = viewModel,
             onImportPlaylist = importLocalPlaylist,
             onSortApplied = {
-                val activeList = if (detail == null && selectedTab == TAB_LOCAL) pageLists.library else detailListState
+                val activeList = (if (detail == null) pageLists.rootList(selectedTab) else null) ?: detailListState
                 activeList.requestScrollToItem(0)
             },
         )
@@ -4280,7 +4274,20 @@ private class PageLists(
     val history: LazyListState,
     val search: LazyListState,
     val showAll: androidx.compose.foundation.lazy.grid.LazyGridState,
-)
+    val playlists: LazyListState,
+    val folders: LazyListState,
+) {
+    /** A library tab's own root list — each keeps its own place — or null for Home and Search. */
+    fun rootList(tab: Int): LazyListState? = when (tab) {
+        TAB_LOCAL -> library
+        TAB_PLAYLISTS -> playlists
+        TAB_FOLDERS -> folders
+        else -> null
+    }
+
+    /** The list a tab scrolls: its root's, Home's, or Search's. */
+    fun forTab(tab: Int): LazyListState = if (tab == TAB_HOME) home else rootList(tab) ?: search
+}
 
 @Composable
 private fun rememberPageLists(): PageLists {
@@ -4289,7 +4296,11 @@ private fun rememberPageLists(): PageLists {
     val history = rememberLazyListState()
     val search = rememberLazyListState()
     val showAll = rememberLazyGridState()
-    return remember(home, library, history, search, showAll) { PageLists(home, library, history, search, showAll) }
+    val playlists = rememberLazyListState()
+    val folders = rememberLazyListState()
+    return remember(home, library, history, search, showAll, playlists, folders) {
+        PageLists(home, library, history, search, showAll, playlists, folders)
+    }
 }
 
 /**
@@ -4598,28 +4609,88 @@ private object PlayerSheetShape : Shape {
 internal const val TAB_HOME = 1
 internal const val TAB_LOCAL = 2
 internal const val TAB_SEARCH = 3
+internal const val TAB_PLAYLISTS = 4
+internal const val TAB_FOLDERS = 5
 
 /** Where the app opens, and where Back ends up before it leaves. */
 internal const val TAB_START = TAB_HOME
 
-/** The tabs as the bar shows them. */
-private val TAB_ORDER = listOf(TAB_HOME, TAB_LOCAL, TAB_SEARCH)
+/** Every tab the bar can show, in its order; which of them it does is [tabOrder]. */
+internal val ALL_TABS = listOf(TAB_HOME, TAB_LOCAL, TAB_PLAYLISTS, TAB_FOLDERS, TAB_SEARCH)
+
+/** The tabs in the bar, with Playlists and Folders as the listener keeps them. */
+internal fun tabOrder(playlists: Boolean, folders: Boolean): List<Int> =
+    ALL_TABS.filter { tab ->
+        when (tab) {
+            TAB_PLAYLISTS -> playlists
+            TAB_FOLDERS -> folders
+            else -> true
+        }
+    }
+
+/** A tab showing the device library: Library itself, or one of its categories as a tab. */
+internal fun isLibraryTab(tab: Int): Boolean = tab == TAB_LOCAL || tab == TAB_PLAYLISTS || tab == TAB_FOLDERS
+
+/** The library category a tab shows, or null for one that is not a category. */
+internal fun tabCategory(tab: Int): LocalFolderTab? = when (tab) {
+    TAB_PLAYLISTS -> LocalFolderTab.PLAYLISTS
+    TAB_FOLDERS -> LocalFolderTab.FOLDERS
+    else -> null
+}
+
+/** The browse id of a library tab's root page, or null for Home and Search. */
+internal fun tabRootId(tab: Int): String? =
+    if (tab == TAB_LOCAL) "local:all" else tabCategory(tab)?.categoryBrowseId()
+
+/** A library tab's root page, from Library's own [root]; null for Home and Search. */
+private fun MainViewModel.tabRootPage(tab: Int, root: app.shift.player.data.model.DetailPage) =
+    if (tab == TAB_LOCAL) root else tabCategory(tab)?.let { categoryRoot(it, root) }
 
 /** [saved], or the start tab when it names one that is gone. */
-internal fun tabOrStart(saved: Int): Int = if (saved in TAB_ORDER) saved else TAB_START
+internal fun tabOrStart(saved: Int): Int = if (saved in ALL_TABS) saved else TAB_START
 
 private val TabSaver = Saver<Int, Int>(save = { it }, restore = ::tabOrStart)
 
-/** In [TAB_ORDER]. */
-private fun buildBottomTabs(
+/** The bar's tabs: their ids, in order, and how each is drawn. */
+@Immutable
+private class BarTabs(val order: List<Int>, val tabs: List<BottomTab>)
+
+/**
+ * The bar's tabs as the listener keeps them, collected here rather than in [ShiftApp],
+ * which has no register to spare. A tab switched off while it is the one open would
+ * leave nothing lit in the bar, so [onHidden] moves away from it.
+ */
+@Composable
+private fun rememberBarTabs(
     homeLabel: String,
     localMusicLabel: String,
     searchLabel: String,
-): List<BottomTab> = listOf(
-    BottomTab(homeLabel, ShiftIcons.Home),
-    BottomTab(localMusicLabel, ShiftIcons.TabLibrary),
-    BottomTab(searchLabel, ShiftIcons.TabSearch, standsOut = true),
-)
+    selectedTab: Int,
+    onHidden: () -> Unit,
+): BarTabs {
+    val playlistsOn by AppSettings.barPlaylistsTab.collectAsStateWithLifecycle()
+    val foldersOn by AppSettings.barFoldersTab.collectAsStateWithLifecycle()
+    val playlistsLabel = stringResource(R.string.playlists)
+    val foldersLabel = stringResource(R.string.folders)
+    val bar = remember(playlistsOn, foldersOn, homeLabel, localMusicLabel, searchLabel, playlistsLabel, foldersLabel) {
+        val order = tabOrder(playlistsOn, foldersOn)
+        BarTabs(
+            order,
+            order.map { tab ->
+                when (tab) {
+                    TAB_HOME -> BottomTab(homeLabel, ShiftIcons.Home)
+                    TAB_LOCAL -> BottomTab(localMusicLabel, ShiftIcons.TabLibrary)
+                    TAB_PLAYLISTS -> BottomTab(playlistsLabel, LocalFolderTab.PLAYLISTS.hubIcon())
+                    TAB_FOLDERS -> BottomTab(foldersLabel, LocalFolderTab.FOLDERS.hubIcon())
+                    else -> BottomTab(searchLabel, ShiftIcons.TabSearch, standsOut = true)
+                }
+            },
+        )
+    }
+    val hidden by rememberUpdatedState(onHidden)
+    LaunchedEffect(bar.order, selectedTab) { if (selectedTab !in bar.order) hidden() }
+    return bar
+}
 
 @Composable
 private fun localFolderTabsFor(
@@ -4947,7 +5018,7 @@ private fun PageDestinationSlot(
     // inside `horizontalSafeInsets`. All other pages share `windowBackground`
     // edge-to-edge and stay padded strictly clear of landscape cutouts/nav bars.
     val managesOwnHorizontalInsets = destination is AppDestination.Release ||
-        (destination as? AppDestination.Tab)?.index == TAB_LOCAL
+        (destination as? AppDestination.Tab)?.index?.let(::isLibraryTab) == true
     // A page arrives with the navigation bar up, for as long as the bar stays
     // anywhere, and its scrolling is what brings the bar back: see
     // [FloatingBarAutoHide]. Up again too whenever this page becomes the one on
@@ -5031,7 +5102,7 @@ private fun AnimatedContentTransitionScope<AppDestination>.pageTransitionSpec(
         )
     }
     val backwards = initial is AppDestination.Tab && target is AppDestination.Tab &&
-        TAB_ORDER.indexOf(target.index) < TAB_ORDER.indexOf(initial.index)
+        ALL_TABS.indexOf(target.index) < ALL_TABS.indexOf(initial.index)
     val from = if (backwards) -1 else 1
     return ContentTransform(
         targetContentEnter = slideInHorizontally(slide) { from * it / PAGE_TRAVEL } + fadeIn(fade),

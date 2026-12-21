@@ -1464,17 +1464,11 @@
     <string name="local_tab_hi_res">Hi-Res</string>
     <string name="local_filter_hi_res_only">僅 Hi-Res</string>
     <string name="no_hi_res_tracks">此處沒有 Hi-Res 曲目</string>
-    <string name="advanced_audio">Advanced audio</string>
-    <string name="advanced_audio_subtitle">USB driver, headphone jack mode, and precision overrides</string>
     <string name="usb_dac_driver">USB DAC driver</string>
-    <string name="usb_dac_driver_subtitle">僅套用於此 DAC。Android 14+ 會與其他應用程式共用音訊；Direct USB 則獨占控制。</string>
-    <string name="usb_dac_driver_default_subtitle">USB DAC 的預設值。Android 14+ 會與其他應用程式共用音訊；Direct USB 則獨占控制。</string>
-    <string name="usb_dac_driver_android_14">Android 14+ USB</string>
+    <string name="usb_dac_driver_subtitle">開啟：Shift 直接將音訊送到此 DAC，且獨占使用。關閉：Android Audio Engine 將音訊送到此 DAC，並與其他應用程式共用。</string>
+    <string name="usb_dac_driver_default_subtitle">適用於你插入的 USB DAC。開啟：Shift 直接將音訊送到 DAC，且獨占使用。關閉：Android Audio Engine 將音訊送到 DAC，並與其他應用程式共用。</string>
+    <string name="usb_dac_driver_android_14">Android Audio Engine</string>
     <string name="usb_dac_driver_direct">Direct USB</string>
-    <string name="wired_hires_output">Headphone jack hi-res</string>
-    <string name="wired_hires_output_subtitle">僅限耳機插孔。自動模式會直接播放 hi-res；AudioTrack 保留 32 位元浮點精度。</string>
-    <string name="wired_hires_auto">Auto (Bit-Perfect)</string>
-    <string name="wired_hires_standard">Standard AudioTrack</string>
     <string name="output_precision_subtitle">Auto preserves hi-res tracks on supported DACs, DAPs, and LDAC.</string>
     <string name="bit_perfect_off_summary">Off · Equalizer and effects enabled</string>
     <string name="reset_dac_settings">重設已儲存的 DAC 設定</string>
@@ -1651,7 +1645,11 @@
     <string name="onboarding_add_server">新增伺服器或外掛</string>
     <string name="onboarding_skip">暫時略過</string>
     <string name="settings_group_your_music">你的音樂</string>
-    <string name="settings_group_this_phone">此手機</string>
+    <string name="settings_group_sound">聲音</string>
+    <string name="settings_group_look">外觀與風格</string>
+    <string name="settings_group_storage">下載與儲存空間</string>
+    <string name="settings_group_system">系統</string>
+    <string name="settings_group_about">關於</string>
     <string name="fluid_background">流動歌詞背景</string>
     <string name="fluid_background_subtitle">封面的顏色在歌詞後流動，由 Diffuse 應用程式繪製</string>
     <string name="fluid_background_missing">需要免費的 Diffuse 應用程式。輕按以取得</string>
@@ -1782,8 +1780,8 @@
     <string name="show_audio_info_subtitle">Show codec, bit depth, sample rate, bitrate, and channels in Now Playing</string>
     <string name="player_amoled_black">AMOLED black background</string>
     <string name="player_amoled_black_subtitle">Use pure black behind Now Playing while keeping cover fades</string>
-    <string name="usb_dac_settings">USB DAC</string>
-    <string name="usb_dac_settings_summary">Bit-perfect, drivers &amp; UAC 2</string>
+    <string name="usb_dac_settings">音訊與硬體</string>
+    <string name="usb_dac_settings_summary">逐位元播放，UAC2 引擎</string>
     <string name="usb_uac2_section">UAC 2 &amp; direct engine</string>
     <string name="usb_uac2_footer">Direct USB only. Changes take effect the next time the DAC stream opens.</string>
     <string name="usb_queue_profile">USB queue profile</string>
@@ -1865,4 +1863,12 @@
     <string name="usb_hearing_fade_minutes_value">%dm</string>
     <string name="usb_ignore_audio_focus">Keep playing over phone videos</string>
     <string name="usb_ignore_audio_focus_subtitle">Ignore audio focus loss while using Direct USB so videos on the phone speaker do not pause your music (calls will not auto-pause either)</string>
+    <string name="bar_tab_playlists">底部列中的播放清單</string>
+    <string name="bar_tab_folders">底部列中的資料夾</string>
+    <string name="settings_section_theme">主題與色彩</string>
+    <string name="settings_section_lyrics">歌詞</string>
+    <string name="settings_section_pages">頁面與導覽</string>
+    <string name="settings_section_motion">動態與效果</string>
+    <string name="settings_section_transitions">轉場</string>
+    <string name="settings_section_queue">播放佇列與睡眠計時器</string>
 </resources>

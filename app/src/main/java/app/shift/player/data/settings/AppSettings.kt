@@ -628,6 +628,12 @@ object AppSettings {
      */
     val showBestPart = MutableStateFlow(false)
 
+    /** Playlists as a tab of the floating bar, between Library and Search. On unless turned off. */
+    val barPlaylistsTab = MutableStateFlow(true)
+
+    /** Folders as a tab of the floating bar, after Playlists. Off unless turned on. */
+    val barFoldersTab = MutableStateFlow(false)
+
     /** Freezes the main player's mesh gradient instead of letting it drift/crossfade. */
     val reduceAnimation = MutableStateFlow(false)
 
@@ -1301,6 +1307,8 @@ object AppSettings {
         repeatMode.value = prefs.getInt(KEY_REPEAT_MODE, Player.REPEAT_MODE_OFF)
         showNerdStats.value = prefs.getBoolean(KEY_NERD_STATS, false)
         showBestPart.value = prefs.getBoolean(KEY_BEST_PART, false)
+        barPlaylistsTab.value = prefs.getBoolean(KEY_BAR_PLAYLISTS_TAB, true)
+        barFoldersTab.value = prefs.getBoolean(KEY_BAR_FOLDERS_TAB, false)
         reduceAnimation.value = prefs.getBoolean(KEY_REDUCE_ANIMATION, false)
         keepScreenOn.value = runCatching {
             KeepScreenOnMode.valueOf(prefs.getString(KEY_KEEP_SCREEN_ON, null) ?: KeepScreenOnMode.OFF.name)
@@ -1920,6 +1928,16 @@ object AppSettings {
     fun setShowBestPart(value: Boolean) {
         showBestPart.value = value
         prefs.edit().putBoolean(KEY_BEST_PART, value).apply()
+    }
+
+    fun setBarPlaylistsTab(value: Boolean) {
+        barPlaylistsTab.value = value
+        prefs.edit().putBoolean(KEY_BAR_PLAYLISTS_TAB, value).apply()
+    }
+
+    fun setBarFoldersTab(value: Boolean) {
+        barFoldersTab.value = value
+        prefs.edit().putBoolean(KEY_BAR_FOLDERS_TAB, value).apply()
     }
 
     fun setThemeMode(value: ThemeMode) {
@@ -3382,6 +3400,8 @@ object AppSettings {
     private const val KEY_REPEAT_MODE = "repeat_mode"
     private const val KEY_NERD_STATS = "show_nerd_stats"
     private const val KEY_BEST_PART = "show_best_part"
+    private const val KEY_BAR_PLAYLISTS_TAB = "bar_tab_playlists"
+    private const val KEY_BAR_FOLDERS_TAB = "bar_tab_folders"
     private const val KEY_CACHE_LIMIT = "audio_cache_limit_bytes"
     private const val KEY_REDUCE_ANIMATION = "reduce_animation"
     private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"

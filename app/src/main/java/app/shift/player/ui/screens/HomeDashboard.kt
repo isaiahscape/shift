@@ -250,7 +250,7 @@ private fun ShortcutRow(onOpen: (LocalFolderTab, String) -> Unit, onOpenLibrary:
     }
 }
 
-private fun LocalFolderTab.hubIcon(): ImageVector =
+internal fun LocalFolderTab.hubIcon(): ImageVector =
     ALL_LOCAL_HUB_CATEGORIES.firstOrNull { it.tab == this }?.icon ?: Icons.Rounded.MusicNote
 
 @Composable

@@ -1466,17 +1466,11 @@
     <string name="local_tab_hi_res">Hi-Res</string>
     <string name="local_filter_hi_res_only">ハイレゾのみ</string>
     <string name="no_hi_res_tracks">ハイレゾ曲はありません</string>
-    <string name="advanced_audio">Advanced audio</string>
-    <string name="advanced_audio_subtitle">USB driver, headphone jack mode, and precision overrides</string>
     <string name="usb_dac_driver">USB DAC driver</string>
-    <string name="usb_dac_driver_subtitle">この DAC に適用されます。Android 14+ は他のアプリと音声を共有し、Direct USB は排他的に制御します。</string>
-    <string name="usb_dac_driver_default_subtitle">USB DAC の既定値です。Android 14+ は他のアプリと音声を共有し、Direct USB は排他的に制御します。</string>
-    <string name="usb_dac_driver_android_14">Android 14+ USB</string>
+    <string name="usb_dac_driver_subtitle">オン：Shift はこの DAC に直接再生し、ほかのアプリとは共有せず独占します。オフ：Android Audio Engine がこの DAC で再生し、ほかのアプリと共有します。</string>
+    <string name="usb_dac_driver_default_subtitle">接続した USB DAC 向けです。オン：Shift が DAC に直接再生し、独占します。オフ：Android Audio Engine が DAC で再生し、ほかのアプリと共有します。</string>
+    <string name="usb_dac_driver_android_14">Android Audio Engine</string>
     <string name="usb_dac_driver_direct">Direct USB</string>
-    <string name="wired_hires_output">Headphone jack hi-res</string>
-    <string name="wired_hires_output_subtitle">ヘッドホン端子のみ。自動では hi-res を直接再生し、AudioTrack は 32 ビット浮動小数点の精度を維持します。</string>
-    <string name="wired_hires_auto">Auto (Bit-Perfect)</string>
-    <string name="wired_hires_standard">Standard AudioTrack</string>
     <string name="output_precision_subtitle">Auto preserves hi-res tracks on supported DACs, DAPs, and LDAC.</string>
     <string name="bit_perfect_off_summary">Off · Equalizer and effects enabled</string>
     <string name="reset_dac_settings">保存した DAC 設定をリセット</string>
@@ -1653,7 +1647,11 @@
     <string name="onboarding_add_server">サーバーまたはアドオンを追加</string>
     <string name="onboarding_skip">今はスキップ</string>
     <string name="settings_group_your_music">あなたの音楽</string>
-    <string name="settings_group_this_phone">このスマートフォン</string>
+    <string name="settings_group_sound">サウンド</string>
+    <string name="settings_group_look">外観</string>
+    <string name="settings_group_storage">ダウンロードとストレージ</string>
+    <string name="settings_group_system">システム</string>
+    <string name="settings_group_about">情報</string>
     <string name="fluid_background">歌詞の流れる背景</string>
     <string name="fluid_background_subtitle">Diffuse アプリが描くジャケットの色が歌詞の後ろで流れます</string>
     <string name="fluid_background_missing">無料の Diffuse アプリが必要です。タップして入手</string>
@@ -1784,8 +1782,8 @@
     <string name="show_audio_info_subtitle">Show codec, bit depth, sample rate, bitrate, and channels in Now Playing</string>
     <string name="player_amoled_black">AMOLED black background</string>
     <string name="player_amoled_black_subtitle">Use pure black behind Now Playing while keeping cover fades</string>
-    <string name="usb_dac_settings">USB DAC</string>
-    <string name="usb_dac_settings_summary">Bit-perfect, drivers &amp; UAC 2</string>
+    <string name="usb_dac_settings">オーディオとハードウェア</string>
+    <string name="usb_dac_settings_summary">ビットパーフェクト再生、UAC2 エンジン</string>
     <string name="usb_uac2_section">UAC 2 &amp; direct engine</string>
     <string name="usb_uac2_footer">Direct USB only. Changes take effect the next time the DAC stream opens.</string>
     <string name="usb_queue_profile">USB queue profile</string>
@@ -1867,4 +1865,12 @@
     <string name="usb_hearing_fade_minutes_value">%dm</string>
     <string name="usb_ignore_audio_focus">Keep playing over phone videos</string>
     <string name="usb_ignore_audio_focus_subtitle">Ignore audio focus loss while using Direct USB so videos on the phone speaker do not pause your music (calls will not auto-pause either)</string>
+    <string name="bar_tab_playlists">バーのプレイリスト</string>
+    <string name="bar_tab_folders">バーのフォルダ</string>
+    <string name="settings_section_theme">テーマと配色</string>
+    <string name="settings_section_lyrics">歌詞</string>
+    <string name="settings_section_pages">画面とナビゲーション</string>
+    <string name="settings_section_motion">モーションと効果</string>
+    <string name="settings_section_transitions">トランジション</string>
+    <string name="settings_section_queue">キューとスリープタイマー</string>
 </resources>
