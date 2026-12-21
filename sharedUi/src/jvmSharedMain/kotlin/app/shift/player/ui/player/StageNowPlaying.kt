@@ -494,7 +494,6 @@ internal fun StageNowPlaying(
                         safeInsets = safeInsets,
                         gutter = gutter,
                         compact = isCompactLandscape,
-                        scrollable = needsVerticalScroll,
                         frameWidth = frameWidth,
                         inlineLyricsOpen = inlineLyricsOpen,
                         onToggleInlineLyrics = { inlineLyricsOpen = !inlineLyricsOpen },
@@ -1030,7 +1029,6 @@ private fun StageLandscapeLayout(
     safeInsets: WindowInsets,
     gutter: Dp,
     compact: Boolean,
-    scrollable: Boolean,
     frameWidth: Dp,
     inlineLyricsOpen: Boolean,
     onToggleInlineLyrics: () -> Unit,
@@ -1148,7 +1146,6 @@ private fun StageLandscapeLayout(
                     .windowInsetsPadding(
                         safeInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Bottom + WindowInsetsSides.End),
                     )
-                    .let { if (scrollable) it.verticalScroll(rememberScrollState()) else it }
                     .padding(end = gutter, start = 12.dp),
             ) {
                 Row(
@@ -1185,23 +1182,32 @@ private fun StageLandscapeLayout(
                         modifier = Modifier.menuAnchor(),
                     )
                 }
-                if (!scrollable) Spacer(Modifier.weight(1f))
-                StageControlDeck(
-                    args = args,
-                    data = data,
-                    palette = palette,
-                    compact = compact,
-                    inlineLyricsOpen = inlineLyricsOpen,
-                    onToggleInlineLyrics = onToggleInlineLyrics,
-                    qualityLabel = qualityLabel,
-                    showTotalDuration = showTotalDuration,
-                    playPauseMotion = playPauseMotion,
-                    artworkAnimator = artworkAnimator,
+                // Centred under the header while it fits; scrolls once it does not
+                // (a short landscape window, or a larger Display size), so the
+                // last rows are never measured into whatever height is left.
+                Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = if (compact) 10.dp else 18.dp),
-                )
-                if (!scrollable) Spacer(Modifier.weight(1f))
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    StageControlDeck(
+                        args = args,
+                        data = data,
+                        palette = palette,
+                        compact = compact,
+                        inlineLyricsOpen = inlineLyricsOpen,
+                        onToggleInlineLyrics = onToggleInlineLyrics,
+                        qualityLabel = qualityLabel,
+                        showTotalDuration = showTotalDuration,
+                        playPauseMotion = playPauseMotion,
+                        artworkAnimator = artworkAnimator,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .padding(bottom = if (compact) 10.dp else 18.dp),
+                    )
+                }
             }
         }
     }
