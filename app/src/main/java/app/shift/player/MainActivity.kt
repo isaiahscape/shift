@@ -2783,9 +2783,9 @@ private fun ShiftApp(
                     // easing out of it and into this, so this is what is actually
                     // under the tab bar.
                     pageColor = chromePageColor,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .widthIn(max = bottomScrimMaxWidth(windowWidth, windowHeight)),
+                    // Full width in landscape too: capped, its fade stopped in two
+                    // straight edges beside the bars. Only the tap guard is capped.
+                    modifier = Modifier.align(Alignment.BottomCenter),
                 )
 
                 // Whichever bar is drawing reports its height here, for the
