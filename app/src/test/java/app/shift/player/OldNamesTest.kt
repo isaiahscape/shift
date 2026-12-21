@@ -83,7 +83,7 @@ class OldNamesTest {
         )
 
         val CREDITS_AND_POLICY = setOf(
-            "NOTICE", "README.md", "MAINTAINERS.md", "CONTRIBUTING.md", "AGENTS.md",
+            "NOTICE", "README.md", "CREDITS.md", "MAINTAINERS.md", "CONTRIBUTING.md", "AGENTS.md",
             "docs/STANDARDS.md", "docs/UPSTREAM-SYNC-POLICY.md",
             // Says which backups to keep restoring.
             ".agents/rules/data-network.md",
