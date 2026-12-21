@@ -77,4 +77,21 @@ class ReleaseNotesParserTest {
         assertEquals("see the page", ReleaseNotesParser.stripMarkdown("see [the page](https://example.invalid)"))
         assertEquals("tap play", ReleaseNotesParser.stripMarkdown("tap *play*"))
     }
+
+    @Test
+    fun theSummaryUnderTheTitleNeverRepeatsIt() {
+        val oneLine = "Stage, USB DAC, and more."
+        val headline = ReleaseNotesParser.headline("Shift v1.2.1", "v1.2.1", oneLine)
+        assertEquals(oneLine, headline)
+        assertNull(ReleaseNotesParser.summaryBelow(headline, oneLine))
+
+        val twoLines = "Mix it, new bar tabs, and a tidier Settings. Shape the mix between any two songs yourself."
+        val title = ReleaseNotesParser.headline("Shift v1.2.2", "v1.2.2", twoLines)
+        assertEquals("Mix it, new bar tabs, and a tidier Settings.", title)
+        assertEquals("Shape the mix between any two songs yourself.", ReleaseNotesParser.summaryBelow(title, twoLines))
+
+        // A release named for itself keeps its whole summary underneath.
+        assertEquals(twoLines, ReleaseNotesParser.summaryBelow("Big summer update", twoLines))
+        assertNull(ReleaseNotesParser.summaryBelow("Anything", null))
+    }
 }

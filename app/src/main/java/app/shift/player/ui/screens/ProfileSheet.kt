@@ -819,7 +819,8 @@ private fun ReleaseBody(release: WhatsNew.Release) {
         }
         return
     }
-    notes.summary?.let {
+    // Under the title, only what the title does not already say.
+    app.shift.player.data.releases.ReleaseNotesParser.summaryBelow(release.headline, notes.summary)?.let {
         Text(
             text = it,
             style = MaterialTheme.typography.bodyLarge,
