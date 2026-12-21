@@ -73,7 +73,7 @@ import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Sort
-import androidx.compose.material.icons.rounded.Upgrade
+import androidx.compose.material.icons.outlined.SystemUpdate
 import app.shift.player.data.listentogether.ServerConnectionState
 import app.shift.player.ui.expressive.ExpressiveBars
 import app.shift.player.ui.expressive.MiniPlayerControls
@@ -2637,12 +2637,9 @@ private fun ShiftApp(
                             updateNotice?.let { update ->
                                 IconButton(onClick = { showUpdateDialog = true }) {
                                     Icon(
-                                        // An arrow rising out of a bar, not the
-                                        // little phone-with-an-arrow: at 24dp the
-                                        // handset outline is mush, and the glyph
-                                        // has to read as "newer version" rather
-                                        // than as "something about your device".
-                                        Icons.Rounded.Upgrade,
+                                        // The phone with a down arrow that Android's own
+                                        // Software updates row uses, so it reads as an update.
+                                        Icons.Outlined.SystemUpdate,
                                         contentDescription = stringResource(R.string.update_available, update.version),
                                         tint = MaterialTheme.colorScheme.primary,
                                     )

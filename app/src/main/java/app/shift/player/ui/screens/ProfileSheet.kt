@@ -93,8 +93,7 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.SystemUpdate
-import androidx.compose.material.icons.rounded.Upgrade
+import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -338,7 +337,8 @@ private fun UpdaterRow(onUpdate: () -> Unit) {
     }
     Box(Modifier.fillMaxWidth().shimmer(active = shown == UpdateStatus.Checking)) {
         SettingsRow(
-            icon = if (shown is UpdateStatus.Available) Icons.Rounded.Upgrade else Icons.Rounded.SystemUpdate,
+            // Android's own Software updates icon, as in the top bar.
+            icon = Icons.Outlined.SystemUpdate,
             title = title,
             subtitle = AppUpdateChecker.preferredAbi(),
             enabled = shown != UpdateStatus.Checking,
