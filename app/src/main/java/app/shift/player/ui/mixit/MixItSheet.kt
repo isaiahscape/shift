@@ -266,6 +266,7 @@ private fun themeDeckPalette(): MixDeckPalette {
             faderOutline = c.surface,
             tag = c.primaryContainer,
             tagText = c.onPrimaryContainer,
+            windowTint = c.primary.copy(alpha = 0.14f),
         )
     }
 }

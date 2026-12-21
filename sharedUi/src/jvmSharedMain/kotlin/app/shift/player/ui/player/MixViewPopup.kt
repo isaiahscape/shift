@@ -174,6 +174,8 @@ class MixDeckPalette(
     /** The live time readout while a deck or edge is dragged; null for none. */
     val tag: Color? = null,
     val tagText: Color = Color.White,
+    /** A soft fill over the mix window between its start and end, so it reads as a band; null for none. */
+    val windowTint: Color? = null,
 ) {
     companion object {
         val Dj = MixDeckPalette(
@@ -523,10 +525,8 @@ private fun MixDecks(
     val outColors = fixed ?: coverOut
     val inColors = fixed ?: coverIn
     val pending = view.outgoing.analysing || view.incoming.analysing
-    // Mix it: how far each deck has been dragged (px) until the plan catches up, the shape
-    // being reshaped by a finger, and whether the bars pill is open.
-    var outShift by remember { mutableFloatStateOf(0f) }
-    var inShift by remember { mutableFloatStateOf(0f) }
+    // Mix it: how far a finger has moved each mix window or edge (px) until the plan catches
+    // up, and the shape being reshaped. Right is always later in the song.
     // What the finger is moving now, so the tag shows that and not a drag still settling.
     var dragging by remember { mutableStateOf<String?>(null) }
     // The frame's edges as a finger holds them, px from where they stand.
@@ -534,18 +534,15 @@ private fun MixDecks(
     var outRight by remember { mutableFloatStateOf(0f) }
     var inLeft by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(view.outStart, view.outEnd) {
-        outShift = 0f
         outLeft = 0f
         outRight = 0f
     }
     LaunchedEffect(view.inStart) {
-        inShift = 0f
         inLeft = 0f
     }
     // Another pair of songs: nothing held for the last one carries over.
     LaunchedEffect(view.outId, view.inId) {
-        outShift = 0f
-        inShift = 0f
+        dragging = null
         outLeft = 0f
         outRight = 0f
         inLeft = 0f
@@ -559,8 +556,6 @@ private fun MixDecks(
         if (released == 0) return@LaunchedEffect
         delay(SETTLE_MS)
         dragging = null
-        outShift = 0f
-        inShift = 0f
         outLeft = 0f
         outRight = 0f
         inLeft = 0f
@@ -573,8 +568,7 @@ private fun MixDecks(
     // A blend starting mid-drag ends the edit: nothing it held is left on the decks.
     LaunchedEffect(canEdit) {
         if (canEdit) return@LaunchedEffect
-        outShift = 0f
-        inShift = 0f
+        dragging = null
         outLeft = 0f
         outRight = 0f
         inLeft = 0f
@@ -612,18 +606,29 @@ private fun MixDecks(
                         Modifier.pointerInput(view.outId, view.inId) {
                             mixDeckGestures(
                                 editing = { latestEditing },
+                                // A drag on a deck moves its mix window along the song: right is later.
                                 onDeckDrag = { outgoing, px ->
                                     touches++
-                                    dragging = if (outgoing) "outShift" else "inShift"
-                                    if (outgoing) outShift += px else inShift += px
+                                    if (outgoing) {
+                                        dragging = "outFrame"
+                                        outLeft += px
+                                        outRight += px
+                                    } else {
+                                        dragging = "inFrame"
+                                        inLeft += px
+                                    }
                                 },
                                 onDeckRelease = { outgoing ->
                                     latestEditing?.let { e ->
                                         val v = e.view
-                                        val (start, end) = if (outgoing) v.outStart to v.outEnd else v.inStart to v.inEnd
-                                        val shift = if (outgoing) outShift else inShift
-                                        // The waveform moved under the frame: dragged left, the mix comes later in the song.
-                                        e.shift(outgoing, -shift * deckSecondsPerPx(start, end, size.width.toFloat()))
+                                        val width = size.width.toFloat()
+                                        if (outgoing) {
+                                            // Where the window is drawn, not a step on top of an unsettled save.
+                                            val target = v.outStart + dragToSeconds(outLeft, deckSecondsPerPx(v.outStart, v.outEnd, width))
+                                            e.moveWindow(target - e.start)
+                                        } else {
+                                            e.setEntry(v.inStart + dragToSeconds(inLeft, deckSecondsPerPx(v.inStart, v.inEnd, width)))
+                                        }
                                     }
                                     released++
                                 },
@@ -644,12 +649,13 @@ private fun MixDecks(
                                         val width = size.width.toFloat()
                                         // An edge moved along its song: only that end of the mix moves with it.
                                         when (edge) {
-                                            FrameEdge.OUT_LEFT ->
-                                                e.setWindow(v.outStart + outLeft * deckSecondsPerPx(v.outStart, v.outEnd, width), v.outEnd)
-                                            FrameEdge.OUT_RIGHT ->
-                                                e.setWindow(v.outStart, v.outEnd + outRight * deckSecondsPerPx(v.outStart, v.outEnd, width))
+                                            // Both edges where they are drawn, the other one included.
+                                            FrameEdge.OUT_LEFT, FrameEdge.OUT_RIGHT -> {
+                                                val spp = deckSecondsPerPx(v.outStart, v.outEnd, width)
+                                                e.setWindow(v.outStart + dragToSeconds(outLeft, spp), v.outEnd + dragToSeconds(outRight, spp))
+                                            }
                                             FrameEdge.IN_LEFT ->
-                                                e.setEntry(v.inStart + inLeft * deckSecondsPerPx(v.inStart, v.inEnd, width))
+                                                e.setEntry(v.inStart + dragToSeconds(inLeft, deckSecondsPerPx(v.inStart, v.inEnd, width)))
                                         }
                                     }
                                     released++
@@ -674,12 +680,13 @@ private fun MixDecks(
             val bottomDeck = size.height - DeckBottomInset.toPx() - deckHeight
             drawDeck(
                 view, outgoing = true, top = topDeck, height = deckHeight, colors = outColors, sweep = sweep,
-                shift = outShift, faderOverride = outFader, frameLeftShift = outLeft, frameRightShift = outRight,
+                faderOverride = outFader, frameLeftShift = outLeft, frameRightShift = outRight,
                 palette = palette,
             )
             drawDeck(
                 view, outgoing = false, top = bottomDeck, height = deckHeight, colors = inColors, sweep = sweep,
-                shift = inShift, faderOverride = inFader, frameLeftShift = inLeft, palette = palette,
+                // Song 2's whole window moves with its entry: its length is Song 1's.
+                faderOverride = inFader, frameLeftShift = inLeft, frameRightShift = inLeft, palette = palette,
             )
             // The frame's edges as grips: where Song 1's mix starts and ends, where Song 2 comes in.
             if (canEdit) {
@@ -714,9 +721,9 @@ private fun MixDecks(
                 val landing: Triple<Double, Float, Float>? = when (dragging) {
                     FrameEdge.OUT_LEFT.name -> Triple(view.outStart + outLeft * outSpp, left + outLeft, topDeck)
                     FrameEdge.OUT_RIGHT.name -> Triple(view.outEnd + outRight * outSpp, right + outRight, topDeck)
-                    "outShift" -> Triple(view.outStart - outShift * outSpp, left, topDeck)
+                    "outFrame" -> Triple(view.outStart + outLeft * outSpp, left + outLeft, topDeck)
                     FrameEdge.IN_LEFT.name -> Triple(view.inStart + inLeft * inSpp, left + inLeft, bottomDeck)
-                    "inShift" -> Triple(view.inStart - inShift * inSpp, left, bottomDeck)
+                    "inFrame" -> Triple(view.inStart + inLeft * inSpp, left + inLeft, bottomDeck)
                     else -> null
                 }
                 landing?.let { (seconds, x, deckTop) ->
@@ -795,6 +802,9 @@ private fun frameGrips(
         FrameEdge.IN_LEFT to Offset(left + inLeft, bottomDeck + rise),
     )
 }
+
+/** A drag of [dx] px along a deck as seconds of its song: right is later, always. */
+internal fun dragToSeconds(dx: Float, secondsPerPx: Double): Double = dx * secondsPerPx
 
 /**
  * A deck's seconds per pixel: it shows the blend [start]..[end] plus [ContextFraction] of it
@@ -945,6 +955,13 @@ private fun DrawScope.drawDeck(
     val half = height / 2f * 0.86f
     val fader = faderOverride ?: if (outgoing) view.fadeOut else view.fadeIn
 
+    // The editor's mix window as a lit band between its start and end, moving with a drag.
+    palette.windowTint?.let { tint ->
+        val from = boxLeft + frameLeftShift
+        val to = boxRight + frameRightShift
+        if (to > from) drawRect(tint, Offset(from, top), Size(to - from, height))
+    }
+
     // The span of this track the popup shows: the blend plus its context either side.
     val (gridStart, gridEnd) = if (outgoing) view.outStart to view.outEnd else view.inStart to view.inEnd
     val gridContext = (gridEnd - gridStart) * ContextFraction
@@ -957,12 +974,14 @@ private fun DrawScope.drawDeck(
         fun x(t: Double) = ((t - gridShownStart) * gridPps).toFloat() + shift
         clipRect(0f, top, size.width, floor) {
             val beatColor = palette.beatLine.copy(alpha = 0.22f)
-            for (n in gridBeats(deck.firstBeat, deck.beatSeconds, from, to)) {
+            // Never over the silence before a song starts or after it ends.
+            val songEnd = if (deck.durationMs > 0L) deck.durationMs / 1000.0 else Double.MAX_VALUE
+            for (n in gridBeats(deck.firstBeat, deck.beatSeconds, maxOf(from, 0.0), minOf(to, songEnd))) {
                 val at = x(deck.firstBeat + n * deck.beatSeconds)
                 drawLine(beatColor, Offset(at, top), Offset(at, floor), 1.dp.toPx())
             }
             for (bar in deck.downbeats) {
-                if (bar < from || bar > to) continue
+                if (bar < from || bar > to || bar < 0f || bar > songEnd) continue
                 drawLine(palette.beatLine.copy(alpha = 0.45f), Offset(x(bar.toDouble()), top), Offset(x(bar.toDouble()), floor), 1.5.dp.toPx())
             }
         }
