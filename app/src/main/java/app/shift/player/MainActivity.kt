@@ -279,7 +279,7 @@ import app.shift.player.ui.player.rememberMiniAutoMixArtwork
 import app.shift.player.ui.player.QueueBulkAction
 import kotlinx.coroutines.CompletableDeferred
 import app.shift.player.ui.mixit.MixItSheetHost
-import app.shift.player.ui.mixit.MixItSheetRequest
+import app.shift.player.ui.player.MixViewRequest
 import app.shift.player.ui.player.PlayerSheetMotion
 import app.shift.player.ui.player.sheet.PlayerSheet
 import app.shift.player.ui.player.sheet.PlayerSheetState
@@ -3070,12 +3070,12 @@ private fun ShiftApp(
                     PlayerQuickActions(
                         onCycleRepeat = { controller?.cycleRepeat() },
                         onToggleShuffle = { controller?.toggleShuffle() },
-                        // The Mix it sheet is mounted once below, so the menu only has to
-                        // close and ask for it; it lays the next transition out on its own.
+                        // The mix view lives in the player and is where Mix it is edited, so
+                        // the menu only has to close and ask for it; its More opens the sheet.
                         onAutomixOverview = if (automixOn) {
                             {
                                 songActions = null
-                                MixItSheetRequest.open = true
+                                MixViewRequest.open = true
                             }
                         } else {
                             null

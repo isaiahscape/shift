@@ -269,7 +269,14 @@ private val PlaceholderView = MixTransitionView(
 
 /** The popup's body: the outgoing track, both decks, the incoming track. */
 @Composable
-fun MixViewContent(view: MixTransitionView, progress: State<Float>, live: Boolean = true, mixIt: MixItHost? = null) {
+fun MixViewContent(
+    view: MixTransitionView,
+    progress: State<Float>,
+    live: Boolean = true,
+    mixIt: MixItHost? = null,
+    /** The sliders and chips under the decks; off where the host shows its own (the Mix it sheet). */
+    controls: Boolean = true,
+) {
     val sweep = rememberSkeletonSweep(
         view.outgoing.analysing || view.incoming.analysing || view.outgoing.decoding || view.incoming.decoding,
     )
@@ -280,7 +287,7 @@ fun MixViewContent(view: MixTransitionView, progress: State<Float>, live: Boolea
         MixDecks(view, progress, live, sweep, editing)
         Spacer(Modifier.height(12.dp))
         DeckHeader(view.incoming, sweep, Modifier.padding(horizontal = 14.dp))
-        if (editing != null && mixIt != null) {
+        if (controls && editing != null && mixIt != null) {
             val preview by mixIt.preview.collectAsStateWithLifecycle()
             Spacer(Modifier.height(16.dp))
             MixViewWhereRows(editing)
@@ -468,16 +475,40 @@ private fun MixDecks(
     // being reshaped by a finger, and whether the bars pill is open.
     var outShift by remember { mutableFloatStateOf(0f) }
     var inShift by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(view.outStart) { outShift = 0f }
-    LaunchedEffect(view.inStart) { inShift = 0f }
+    // The frame's edges as a finger holds them, px from where they stand.
+    var outLeft by remember { mutableFloatStateOf(0f) }
+    var outRight by remember { mutableFloatStateOf(0f) }
+    var inLeft by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(view.outStart, view.outEnd) {
+        outShift = 0f
+        outLeft = 0f
+        outRight = 0f
+    }
+    LaunchedEffect(view.inStart) {
+        inShift = 0f
+        inLeft = 0f
+    }
+    // Another pair of songs: nothing held for the last one carries over.
+    LaunchedEffect(view.outId, view.inId) {
+        outShift = 0f
+        inShift = 0f
+        outLeft = 0f
+        outRight = 0f
+        inLeft = 0f
+    }
     // A release that changes nothing (snapped back to the same beat, held at an end) never
     // moves the plan: the deck slides home after a moment instead of staying displaced.
     var released by remember { mutableIntStateOf(0) }
-    LaunchedEffect(released) {
+    // Every touch and every move restarts the wait, so nothing is reset under a finger.
+    var touches by remember { mutableIntStateOf(0) }
+    LaunchedEffect(released, touches) {
         if (released == 0) return@LaunchedEffect
         delay(SETTLE_MS)
         outShift = 0f
         inShift = 0f
+        outLeft = 0f
+        outRight = 0f
+        inLeft = 0f
     }
     var draft by remember { mutableStateOf<MixItShape?>(null) }
     var shaping by remember { mutableStateOf(false) }
@@ -490,6 +521,9 @@ private fun MixDecks(
         if (canEdit) return@LaunchedEffect
         outShift = 0f
         inShift = 0f
+        outLeft = 0f
+        outRight = 0f
+        inLeft = 0f
         draft = null
         shaping = false
         lengthOpen = false
@@ -523,15 +557,43 @@ private fun MixDecks(
                         Modifier.pointerInput(view.outId, view.inId) {
                             mixDeckGestures(
                                 editing = { latestEditing },
-                                onDeckDrag = { outgoing, px -> if (outgoing) outShift += px else inShift += px },
+                                onDeckDrag = { outgoing, px ->
+                                    touches++
+                                    if (outgoing) outShift += px else inShift += px
+                                },
                                 onDeckRelease = { outgoing ->
                                     latestEditing?.let { e ->
                                         val v = e.view
                                         val (start, end) = if (outgoing) v.outStart to v.outEnd else v.inStart to v.inEnd
-                                        val pxPerSecond = size.width / ((end - start) * (1 + 2 * ContextFraction))
                                         val shift = if (outgoing) outShift else inShift
                                         // The waveform moved under the frame: dragged left, the mix comes later in the song.
-                                        if (pxPerSecond > 0) e.shift(outgoing, -shift / pxPerSecond)
+                                        e.shift(outgoing, -shift * deckSecondsPerPx(start, end, size.width.toFloat()))
+                                    }
+                                    released++
+                                },
+                                onEdgeDrag = { edge, px ->
+                                    touches++
+                                    when (edge) {
+                                        FrameEdge.OUT_LEFT -> outLeft += px
+                                        FrameEdge.OUT_RIGHT -> outRight += px
+                                        FrameEdge.IN_LEFT -> inLeft += px
+                                    }
+                                },
+                                gripOffsets = { Triple(outLeft, outRight, inLeft) },
+                                onTouch = { touches++ },
+                                onEdgeRelease = { edge ->
+                                    latestEditing?.let { e ->
+                                        val v = e.view
+                                        val width = size.width.toFloat()
+                                        // An edge moved along its song: only that end of the mix moves with it.
+                                        when (edge) {
+                                            FrameEdge.OUT_LEFT ->
+                                                e.setWindow(v.outStart + outLeft * deckSecondsPerPx(v.outStart, v.outEnd, width), v.outEnd)
+                                            FrameEdge.OUT_RIGHT ->
+                                                e.setWindow(v.outStart, v.outEnd + outRight * deckSecondsPerPx(v.outStart, v.outEnd, width))
+                                            FrameEdge.IN_LEFT ->
+                                                e.setEntry(v.inStart + inLeft * deckSecondsPerPx(v.inStart, v.inEnd, width))
+                                        }
                                     }
                                     released++
                                 },
@@ -553,8 +615,24 @@ private fun MixDecks(
             val deckHeight = DeckHeight.toPx()
             val topDeck = DeckTop.toPx()
             val bottomDeck = size.height - DeckBottomInset.toPx() - deckHeight
-            drawDeck(view, outgoing = true, top = topDeck, height = deckHeight, colors = outColors, sweep = sweep, shift = outShift, faderOverride = outFader)
-            drawDeck(view, outgoing = false, top = bottomDeck, height = deckHeight, colors = inColors, sweep = sweep, shift = inShift, faderOverride = inFader)
+            drawDeck(
+                view, outgoing = true, top = topDeck, height = deckHeight, colors = outColors, sweep = sweep,
+                shift = outShift, faderOverride = outFader, frameLeftShift = outLeft, frameRightShift = outRight,
+            )
+            drawDeck(
+                view, outgoing = false, top = bottomDeck, height = deckHeight, colors = inColors, sweep = sweep,
+                shift = inShift, faderOverride = inFader, frameLeftShift = inLeft,
+            )
+            // The frame's edges as grips: where Song 1's mix starts and ends, where Song 2 comes in.
+            if (canEdit) {
+                val grip = Size(5.dp.toPx(), 26.dp.toPx())
+                val corner = CornerRadius(2.5.dp.toPx())
+                for ((_, at) in frameGrips(size.width, topDeck, bottomDeck, deckHeight, outLeft, outRight, inLeft)) {
+                    drawRoundRect(PopupColor, Offset(at.x - grip.width / 2f - 1.5.dp.toPx(), at.y - grip.height / 2f - 1.5.dp.toPx()),
+                        Size(grip.width + 3.dp.toPx(), grip.height + 3.dp.toPx()), corner)
+                    drawRoundRect(Color.White, Offset(at.x - grip.width / 2f, at.y - grip.height / 2f), grip, corner)
+                }
+            }
             // The fade curves' ends, as handles, while the mix can still be reshaped — and only
             // while Mix it is on, when the curves drawn are its own and the handles sit on them.
             if (canEdit && editing?.mixItOn == true) {
@@ -614,8 +692,44 @@ private fun MixDecks(
     }
 }
 
+/** The frame's draggable edges: where Song 1's mix starts and ends, and where Song 2 comes in. */
+internal enum class FrameEdge { OUT_LEFT, OUT_RIGHT, IN_LEFT }
+
+/** Where each frame grip sits, its edge moved by a finger's [outLeft], [outRight] or [inLeft] px. */
+private fun frameGrips(
+    width: Float,
+    topDeck: Float,
+    bottomDeck: Float,
+    deckHeight: Float,
+    outLeft: Float,
+    outRight: Float,
+    inLeft: Float,
+): List<Pair<FrameEdge, Offset>> {
+    val left = width * BoxStart
+    val right = width * BoxEnd
+    // High on the frame, clear of the fade handles, which sit on the centre line and the floor.
+    val rise = deckHeight * GRIP_HEIGHT_FRACTION
+    return listOf(
+        FrameEdge.OUT_LEFT to Offset(left + outLeft, topDeck + rise),
+        FrameEdge.OUT_RIGHT to Offset(right + outRight, topDeck + rise),
+        FrameEdge.IN_LEFT to Offset(left + inLeft, bottomDeck + rise),
+    )
+}
+
+/**
+ * A deck's seconds per pixel: it shows the blend [start]..[end] plus [ContextFraction] of it
+ * either side across [widthPx]. 0 when there is nothing to measure.
+ */
+internal fun deckSecondsPerPx(start: Double, end: Double, widthPx: Float): Double {
+    val span = (end - start) * (1 + 2 * ContextFraction)
+    return if (widthPx > 0f && span > 0.0 && span.isFinite()) span / widthPx else 0.0
+}
+
 /** Points the fade curves are drawn at while a finger reshapes them. */
 private const val FADER_POINTS = 64
+
+/** How far down a deck the frame grips sit: near its top, away from the fade handles. */
+private const val GRIP_HEIGHT_FRACTION = 0.22f
 
 /** How long a released deck drag is shown before the deck follows the saved mix again. */
 private const val SETTLE_MS = 1_200L
@@ -647,21 +761,45 @@ private suspend fun PointerInputScope.mixDeckGestures(
     onDeckRelease: (outgoing: Boolean) -> Unit,
     onShape: (MixItShape) -> Unit,
     onShapeRelease: (MixItShape) -> Unit,
+    onEdgeDrag: (FrameEdge, px: Float) -> Unit,
+    onEdgeRelease: (FrameEdge) -> Unit,
+    /** Where a finger left each edge (outLeft, outRight, inLeft), so grips are grabbed where drawn. */
+    gripOffsets: () -> Triple<Float, Float, Float>,
+    onTouch: () -> Unit,
 ) {
     val reach = 28.dp.toPx()
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
         val e = editing() ?: return@awaitEachGesture
+        onTouch()
         val deckHeight = DeckHeight.toPx()
         val topDeck = DeckTop.toPx()
         val bottomDeck = size.height - DeckBottomInset.toPx() - deckHeight
         val left = size.width * BoxStart
         val boxWidth = size.width * (BoxEnd - BoxStart)
-        // Handles only while Mix it is on, which is when they are drawn.
-        val handle = if (!e.mixItOn) null else fadeHandles(e.shape, left, boxWidth, topDeck, bottomDeck, deckHeight)
-            .minByOrNull { (it.second - down.position).getDistance() }
+        // The nearest grip or fade handle within reach, if any: the frame's edges always, the
+        // fade handles only while Mix it is on, which is when they are drawn.
+        val (outLeftAt, outRightAt, inLeftAt) = gripOffsets()
+        val edges = frameGrips(size.width.toFloat(), topDeck, bottomDeck, deckHeight, outLeftAt, outRightAt, inLeftAt)
+        val handles = if (!e.mixItOn) emptyList() else fadeHandles(e.shape, left, boxWidth, topDeck, bottomDeck, deckHeight)
+        val nearestEdge = edges.minByOrNull { (it.second - down.position).getDistance() }
             ?.takeIf { (it.second - down.position).getDistance() <= reach }
-            ?.first
+        val nearestHandle = handles.minByOrNull { (it.second - down.position).getDistance() }
+            ?.takeIf { (it.second - down.position).getDistance() <= reach }
+        val edgeWins = nearestEdge != null && (nearestHandle == null ||
+            (nearestEdge.second - down.position).getDistance() <= (nearestHandle.second - down.position).getDistance())
+        if (edgeWins && nearestEdge != null) {
+            down.consume()
+            var moved = false
+            drag(down.id) { change ->
+                change.consume()
+                moved = true
+                onEdgeDrag(nearestEdge.first, change.positionChange().x)
+            }
+            if (moved) onEdgeRelease(nearestEdge.first)
+            return@awaitEachGesture
+        }
+        val handle = nearestHandle?.first
         if (handle != null) {
             down.consume()
             var working = e.shape
@@ -713,6 +851,9 @@ private fun DrawScope.drawDeck(
     shift: Float = 0f,
     /** The fade curve a finger is reshaping, drawn in place of the planned one. */
     faderOverride: FloatArray? = null,
+    /** How far a finger has moved the frame's left and right edges, in px. */
+    frameLeftShift: Float = 0f,
+    frameRightShift: Float = 0f,
 ) {
     val deck = if (outgoing) view.outgoing else view.incoming
     val boxLeft = size.width * BoxStart
@@ -784,15 +925,22 @@ private fun DrawScope.drawDeck(
 
     // The frame: top edge, and the side where this track starts or ends.
     val frame = Stroke(width = 2.5.dp.toPx(), join = StrokeJoin.Round)
+    val frameLeft = boxLeft + frameLeftShift
+    val frameRight = boxRight + frameRightShift
     val edge = Path().apply {
         if (outgoing) {
-            moveTo(boxLeft, top)
-            lineTo(boxRight, top)
-            lineTo(boxRight, floor)
+            moveTo(frameLeft, top)
+            lineTo(frameRight, top)
+            lineTo(frameRight, floor)
+            // A start being dragged shows its own edge too.
+            if (frameLeftShift != 0f) {
+                moveTo(frameLeft, top)
+                lineTo(frameLeft, floor)
+            }
         } else {
-            moveTo(boxLeft, floor)
-            lineTo(boxLeft, top)
-            lineTo(boxRight, top)
+            moveTo(frameLeft, floor)
+            lineTo(frameLeft, top)
+            lineTo(frameRight, top)
         }
     }
     drawPath(edge, FrameColor, style = frame)

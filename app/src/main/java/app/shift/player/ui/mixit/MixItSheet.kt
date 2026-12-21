@@ -89,6 +89,7 @@ import app.shift.player.ui.expressive.ExpressiveSwitch
 import app.shift.player.ui.icons.SfIcons
 import app.shift.player.ui.player.MixViewContent
 import app.shift.player.ui.player.MixViewRequest
+import app.shift.player.ui.player.PlayerPlatform
 import app.shift.player.ui.screens.ROW_INSET
 import app.shift.player.ui.screens.SettingsGroup
 import app.shift.player.ui.screens.SettingsRow
@@ -213,7 +214,8 @@ private fun Decks(view: MixTransitionView) {
             .background(DeckColor)
             .padding(vertical = if (shortScreen) 8.dp else 14.dp),
     ) {
-        MixViewContent(view, progress, live = !view.editable)
+        // The same draggable waveforms as the mix view; the sheet has its own controls below.
+        MixViewContent(view, progress, live = !view.editable, mixIt = PlayerPlatform.host.mixIt, controls = false)
     }
 }
 
