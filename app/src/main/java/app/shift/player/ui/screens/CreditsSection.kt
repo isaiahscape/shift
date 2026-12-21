@@ -81,6 +81,12 @@ private val INSPIRATION_CREDITS = listOf(
 
 private val ADAPTED_PROJECT_CREDITS = listOf(
     CreditEntry(
+        title = "usbdac",
+        license = "GPL-3.0-only",
+        description = "By John Neerdael (@johnneerdael) and contributors. The Direct USB DAC engine behind Shift's bit-perfect USB playback, hardware volume and DSD; the reason USB DACs work properly in Shift.",
+        url = "https://github.com/johnneerdael/usbdac",
+    ),
+    CreditEntry(
         title = "Mornye",
         license = "LGPL-3.0-only",
         description = "© 2026 zarzet. Bit-perfect USB DAC and exclusive AAudio output.",
