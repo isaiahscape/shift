@@ -190,6 +190,24 @@ object ShiftIcons {
     }
 
     /**
+     * Playlists for the tab bar, at the weight of [TabLibrary] and [TabSearch] and as large:
+     * three list bars and a note. The stock playlist icon's thin lines sat small beside them.
+     * Every part wound the same way, so where the note's head meets its stem stays filled.
+     */
+    val TabPlaylists: ImageVector by lazy {
+        fontGlyph(
+            "bc_tab_playlists",
+            // The list.
+            "M70 40H290A40 40 0 0 1 290 120H70A40 40 0 0 1 70 40Z" +
+                "M70 170H290A40 40 0 0 1 290 250H70A40 40 0 0 1 70 170Z" +
+                "M70 300H180A40 40 0 0 1 180 380H70A40 40 0 0 1 70 300Z" +
+                // The note: stem and flag, then its head.
+                "M380 105A35 35 0 0 1 415 70H465A35 35 0 0 1 465 140H446V410H380Z" +
+                "M366 320A90 90 0 1 1 366 500A90 90 0 1 1 366 320Z",
+        )
+    }
+
+    /**
      * The font's search glyph at a heavier weight: the same lens, in the same
      * place and as large, with half as much again in its ring (54 units for the
      * font's 36) and a handle to match. At the font's own weight it was the

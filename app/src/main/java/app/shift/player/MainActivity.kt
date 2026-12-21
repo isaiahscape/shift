@@ -4681,7 +4681,7 @@ private fun rememberBarTabs(
                 when (tab) {
                     TAB_HOME -> BottomTab(homeLabel, ShiftIcons.Home)
                     TAB_LOCAL -> BottomTab(localMusicLabel, ShiftIcons.TabLibrary)
-                    TAB_PLAYLISTS -> BottomTab(playlistsLabel, LocalFolderTab.PLAYLISTS.hubIcon())
+                    TAB_PLAYLISTS -> BottomTab(playlistsLabel, ShiftIcons.TabPlaylists)
                     TAB_FOLDERS -> BottomTab(foldersLabel, LocalFolderTab.FOLDERS.hubIcon())
                     else -> BottomTab(searchLabel, ShiftIcons.TabSearch, standsOut = true)
                 }
