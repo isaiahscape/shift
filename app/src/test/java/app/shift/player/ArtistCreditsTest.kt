@@ -3,7 +3,6 @@ package app.shift.player
 import app.shift.player.data.model.ArtistCredit
 import app.shift.player.data.model.ArtistNameIndex
 import app.shift.player.data.model.ArtistRef
-import app.shift.player.data.model.completeArtistCredits
 import app.shift.player.data.model.creditSegments
 import app.shift.player.data.scrobbling.primaryArtist
 import app.shift.player.ui.player.artistCredits

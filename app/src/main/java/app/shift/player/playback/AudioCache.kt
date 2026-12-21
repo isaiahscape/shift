@@ -23,7 +23,6 @@ import java.io.IOException
 import app.shift.player.data.model.Song
 import app.shift.player.data.settings.AppSettings
 import app.shift.player.data.sources.SourceRegistry
-import app.shift.player.data.sources.SourceResolver
 import app.shift.player.playback.resolve.TrackUnavailableException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

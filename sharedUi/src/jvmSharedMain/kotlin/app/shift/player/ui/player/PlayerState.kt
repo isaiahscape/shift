@@ -41,7 +41,6 @@ import app.shift.player.ui.theme.ArtworkPlayerAnalysis
 import app.shift.player.ui.theme.rememberArtworkPlayerAnalysis
 import app.shift.player.data.model.artworkAt
 import kotlin.math.abs
-import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay

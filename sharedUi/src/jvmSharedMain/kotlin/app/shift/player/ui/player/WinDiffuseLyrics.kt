@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -57,7 +56,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.shift.player.data.lyrics.LyricLine
 import app.shift.player.data.settings.LyricsAlignment
 import app.shift.player.data.settings.LyricsWeight
-import app.shift.player.data.settings.WinDiffuseLyricsConfig
 import app.shift.player.sharedui.resources.Res
 import app.shift.player.sharedui.resources.lyrics_not_available
 import app.shift.player.sharedui.resources.no_lyrics_for_track

@@ -52,7 +52,6 @@ import app.shift.player.data.model.QueueEntryIdentity
 import app.shift.player.data.model.Song
 import app.shift.player.sharedui.resources.*
 import app.shift.player.ui.icons.ShiftIcons
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource

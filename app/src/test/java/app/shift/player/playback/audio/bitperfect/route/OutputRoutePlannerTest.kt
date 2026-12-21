@@ -3,7 +3,6 @@ package app.shift.player.playback.audio.bitperfect.route
 import app.shift.player.data.settings.BitPerfectMode
 import app.shift.player.data.settings.WiredHiResDriver
 import app.shift.player.playback.AudioRouting
-import app.shift.player.playback.audio.bitperfect.BitPerfectDriver
 import app.shift.player.playback.audio.bitperfect.BitPerfectDriver.AAUDIO_EXCLUSIVE
 import app.shift.player.playback.audio.bitperfect.BitPerfectDriver.ANDROID_MIXER
 import app.shift.player.playback.audio.bitperfect.BitPerfectDriver.DIRECT_PCM

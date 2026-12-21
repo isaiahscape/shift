@@ -6,9 +6,7 @@ import android.hardware.display.DisplayManager
 import android.os.Build
 import android.util.Log
 import android.view.Display
-import android.view.Surface
 import android.view.WindowManager
-import app.shift.player.data.settings.AppSettings
 import app.shift.player.data.settings.TvSettings
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

@@ -4,14 +4,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.PlatformContext
 import coil3.compose.LocalPlatformContext
 import coil3.size.Scale
 import coil3.Image
 import coil3.request.ImageRequest
 import coil3.request.crossfade
-import app.shift.player.ui.player.PlayerSettings
 
 /**
  * Pixel access to artwork, for the backdrops and palettes that read covers back

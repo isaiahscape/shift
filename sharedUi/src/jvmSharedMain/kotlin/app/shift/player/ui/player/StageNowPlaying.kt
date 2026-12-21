@@ -126,7 +126,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.shift.player.data.NerdStats
 import app.shift.player.data.lyrics.LyricLine
@@ -155,7 +154,6 @@ import app.shift.player.ui.theme.isPerceptuallyNeutral
 import app.shift.player.ui.theme.stableStatusBarInsets
 import coil3.compose.AsyncImage
 import kotlin.math.PI
-import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlinx.coroutines.CancellationException

@@ -56,7 +56,6 @@ import app.shift.player.playback.queue.prepareBoundedContext
 import app.shift.player.playback.queue.removeQueueEntriesWithUndo
 import app.shift.player.playback.queue.removeQueueWithUndo
 import app.shift.player.playback.queue.replayFromHistory
-import app.shift.player.playback.queue.saveQueueSnapshotImmediately
 import app.shift.player.playback.queue.startBoundedContext
 import app.shift.player.playback.queue.toggleShuffleFromSession
 import app.shift.player.playback.queue.undoQueueEdit
