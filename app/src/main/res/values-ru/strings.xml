@@ -695,7 +695,6 @@
 
     <string name="mix_it">Mix it</string>
 
-    <string name="mix_it_subtitle">Настройте каждый переход Automix сами</string>
 
     <string name="mix_it_use">Использовать Mix it</string>
 
@@ -748,6 +747,27 @@
     <string name="mix_it_reset">Сбросить до стандартных</string>
 
     <string name="mix_it_beat_note">Эхо, фильтры и смена баса требуют бита трека; без него Mix it только затухает</string>
+    <string name="mix_it_where_it_starts">Где начинается</string>
+    <string name="mix_it_song1_starts_at">Трек 1 начинает микс на %1$s</string>
+    <string name="mix_it_song2_comes_in_at">Трек 2 вступает на %1$s</string>
+    <string name="mix_it_earlier">Раньше</string>
+    <string name="mix_it_later">Позже</string>
+    <string name="mix_it_bpm_mixer">BPM-микшер</string>
+    <string name="mix_it_bpm_pair">Трек 1 · %1$s BPM → Трек 2 · %2$s BPM</string>
+    <string name="mix_it_bpm_waiting">Поиск ритма…</string>
+    <string name="mix_it_tempo_auto">Автоматически</string>
+    <string name="mix_it_tempo_match1">Подстроить под трек 1</string>
+    <string name="mix_it_tempo_match2">Подстроить под трек 2</string>
+    <string name="mix_it_tempo_original">Исходная скорость</string>
+    <string name="mix_it_tempo_faster">%1$s играет на %2$d%% быстрее во время микса</string>
+    <string name="mix_it_tempo_slower">%1$s играет на %2$d%% медленнее во время микса</string>
+    <string name="mix_it_tempo_too_far">Слишком разные темпы для подстройки; оба трека играют в своём темпе</string>
+    <string name="mix_it_sound">Звук</string>
+    <string name="mix_it_reset_pair">Сбросить этот микс</string>
+    <string name="mix_it_mixing_now">Микс идёт. Изменения применятся к следующему миксу.</string>
+    <string name="mix_it_nothing_next">Ближайшего перехода Automix нет</string>
+    <string name="mix_it_preview">Предпросмотр этого микса</string>
+    <string name="mix_it_preview_stop">Остановить предпросмотр</string>
 
     <string name="blur_unfocused_lyrics">Размывать неактивные строки</string>
 

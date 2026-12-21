@@ -672,7 +672,6 @@
 
     <string name="mix_it">Mix it</string>
 
-    <string name="mix_it_subtitle">Defina você mesmo cada transição do Automix</string>
 
     <string name="mix_it_use">Usar Mix it</string>
 
@@ -725,6 +724,27 @@
     <string name="mix_it_reset">Restaurar padrão</string>
 
     <string name="mix_it_beat_note">Eco, filtros e troca de graves precisam da batida de uma música; sem ela, o Mix it faz apenas fade</string>
+    <string name="mix_it_where_it_starts">Onde começa</string>
+    <string name="mix_it_song1_starts_at">Música 1 começa a misturar em %1$s</string>
+    <string name="mix_it_song2_comes_in_at">Música 2 entra em %1$s</string>
+    <string name="mix_it_earlier">Mais cedo</string>
+    <string name="mix_it_later">Mais tarde</string>
+    <string name="mix_it_bpm_mixer">Mixer de BPM</string>
+    <string name="mix_it_bpm_pair">Música 1 · %1$s BPM → Música 2 · %2$s BPM</string>
+    <string name="mix_it_bpm_waiting">Procurando a batida…</string>
+    <string name="mix_it_tempo_auto">Automático</string>
+    <string name="mix_it_tempo_match1">Igualar Música 1</string>
+    <string name="mix_it_tempo_match2">Igualar Música 2</string>
+    <string name="mix_it_tempo_original">Velocidades originais</string>
+    <string name="mix_it_tempo_faster">%1$s toca %2$d%% mais rápido durante a mixagem</string>
+    <string name="mix_it_tempo_slower">%1$s toca %2$d%% mais devagar durante a mixagem</string>
+    <string name="mix_it_tempo_too_far">Diferença grande demais para igualar; as duas tocam na própria velocidade</string>
+    <string name="mix_it_sound">Som</string>
+    <string name="mix_it_reset_pair">Redefinir esta mixagem</string>
+    <string name="mix_it_mixing_now">Mixando agora. As mudanças valem para a próxima mixagem.</string>
+    <string name="mix_it_nothing_next">Nenhuma transição do Automix chegando</string>
+    <string name="mix_it_preview">Pré-visualizar este mix</string>
+    <string name="mix_it_preview_stop">Parar pré-visualização</string>
 
     <string name="blur_unfocused_lyrics">Desfocar letras sem foco</string>
 

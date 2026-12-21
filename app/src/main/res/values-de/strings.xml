@@ -670,7 +670,6 @@
 
     <string name="mix_it">Mix it</string>
 
-    <string name="mix_it_subtitle">Gestalte jeden Automix-Übergang selbst</string>
 
     <string name="mix_it_use">Mix it verwenden</string>
 
@@ -723,6 +722,27 @@
     <string name="mix_it_reset">Auf Standard zurücksetzen</string>
 
     <string name="mix_it_beat_note">Echo, Filter und Bass-Wechsel brauchen den Beat eines Titels; ohne ihn blendet Mix it nur aus</string>
+    <string name="mix_it_where_it_starts">Wo es beginnt</string>
+    <string name="mix_it_song1_starts_at">Titel 1 beginnt den Mix bei %1$s</string>
+    <string name="mix_it_song2_comes_in_at">Titel 2 setzt bei %1$s ein</string>
+    <string name="mix_it_earlier">Früher</string>
+    <string name="mix_it_later">Später</string>
+    <string name="mix_it_bpm_mixer">BPM-Mixer</string>
+    <string name="mix_it_bpm_pair">Titel 1 · %1$s BPM → Titel 2 · %2$s BPM</string>
+    <string name="mix_it_bpm_waiting">Beat wird gesucht…</string>
+    <string name="mix_it_tempo_auto">Automatisch</string>
+    <string name="mix_it_tempo_match1">Titel 1 angleichen</string>
+    <string name="mix_it_tempo_match2">Titel 2 angleichen</string>
+    <string name="mix_it_tempo_original">Originalgeschwindigkeit</string>
+    <string name="mix_it_tempo_faster">%1$s spielt während des Mixes %2$d%% schneller</string>
+    <string name="mix_it_tempo_slower">%1$s spielt während des Mixes %2$d%% langsamer</string>
+    <string name="mix_it_tempo_too_far">Zu weit auseinander zum Angleichen; beide spielen in ihrem eigenen Tempo</string>
+    <string name="mix_it_sound">Klang</string>
+    <string name="mix_it_reset_pair">Diesen Mix zurücksetzen</string>
+    <string name="mix_it_mixing_now">Gerade wird gemixt. Änderungen gelten für den nächsten Mix.</string>
+    <string name="mix_it_nothing_next">Kein Automix-Übergang in Sicht</string>
+    <string name="mix_it_preview">Diesen Mix vorhören</string>
+    <string name="mix_it_preview_stop">Vorschau beenden</string>
 
     <string name="blur_unfocused_lyrics">Nicht aktive Songtexte weichzeichnen</string>
 

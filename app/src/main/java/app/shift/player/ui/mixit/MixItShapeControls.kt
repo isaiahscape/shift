@@ -1,14 +1,14 @@
 /*
- * Shift: the Mix it editor, where the listener shapes every Automix blend.
+ * Shift: the Mix it editor's sound controls — the fade curve, presets, effects and bass swap.
  *
  * The curve picture with its four fade handles is adapted from the Mix It
  * transition editor in Mochy Music by @realidkroo
  * (https://github.com/realidkroo/Mochy-Music, GPL-3.0;
  * ui/mixit/MixItWaveformDeck.kt), rebuilt on Shift's Material 3 Expressive
- * settings kit. See NOTICE.
+ * settings kit, inside the Now Playing Mix it sheet. See NOTICE.
  */
 
-package app.shift.player.ui.screens
+package app.shift.player.ui.mixit
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -61,7 +61,6 @@ import app.shift.player.R
 import app.shift.player.data.settings.AppSettings
 import app.shift.player.playback.smart.MixItCurves
 import app.shift.player.playback.smart.MixItInEffect
-import app.shift.player.playback.smart.MixItLength
 import app.shift.player.playback.smart.MixItOutEffect
 import app.shift.player.playback.smart.MixItPreset
 import app.shift.player.playback.smart.MixItShape
@@ -69,31 +68,19 @@ import app.shift.player.ui.expressive.CardGap
 import app.shift.player.ui.expressive.ExpressiveChoice
 import app.shift.player.ui.expressive.ExpressiveSwitch
 import app.shift.player.ui.icons.SfIcons
+import app.shift.player.ui.screens.ROW_INSET
+import app.shift.player.ui.screens.SettingsGroup
+import app.shift.player.ui.screens.SettingsRow
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
- * The Mix it row under Automix in Settings. Its own composable so the giant
- * settings list gains no collectors of its own.
+ * The Mix it editor's "Sound" section: the fade curve with its handles, presets,
+ * fades, each song's effect and the bass swap. One shape for every mix; where each
+ * mix starts, its length and tempo are the pair's own (see [MixItSheet]).
  */
 @Composable
-internal fun MixItSettingsRow(enabled: Boolean, onOpen: () -> Unit) {
-    val on by AppSettings.mixItEnabled.collectAsStateWithLifecycle()
-    SettingsRow(
-        icon = SfIcons.ShowChart,
-        title = stringResource(R.string.mix_it),
-        subtitle = stringResource(R.string.mix_it_subtitle),
-        // On or Off only: a preset's name, measured before the title, squeezed it on narrow screens.
-        value = stringResource(if (on) R.string.mix_it_on else R.string.off),
-        enabled = enabled,
-        onClick = onOpen,
-    )
-}
-
-/** The Mix it page: on/off, the curve, presets, length, fades, effects and bass swap. */
-@Composable
-internal fun MixItEditorPage() {
-    val on by AppSettings.mixItEnabled.collectAsStateWithLifecycle()
+internal fun MixItSoundSection(enabled: Boolean, header: String? = null) {
     val saved by AppSettings.mixIt.collectAsStateWithLifecycle()
     // What the controls show: follows the saved shape, and runs ahead of it while a
     // finger is down so dragging never writes settings on every frame.
@@ -101,18 +88,8 @@ internal fun MixItEditorPage() {
     val save: (MixItShape) -> Unit = { AppSettings.setMixIt(it) }
     val edit: (MixItShape) -> Unit = { save(it.copy(preset = null)) }
 
-    SettingsGroup(topSpacing = 8.dp) {
-        SettingsRow(
-            icon = SfIcons.ShowChart,
-            title = stringResource(R.string.mix_it_use),
-            subtitle = stringResource(R.string.mix_it_subtitle),
-            onClick = { AppSettings.setMixItEnabled(!on) },
-            trailing = { ExpressiveSwitch(checked = on, onCheckedChange = AppSettings::setMixItEnabled) },
-        )
-    }
-
-    Column(Modifier.alpha(if (on) 1f else 0.6f)) {
-        SettingsGroup {
+    Column(Modifier.alpha(if (enabled) 1f else 0.6f)) {
+        SettingsGroup(header = header) {
             MixItCurve(
                 shape = draft,
                 onDrag = { draft = it },
@@ -124,17 +101,7 @@ internal fun MixItEditorPage() {
             ExpressiveChoice(
                 options = MixItPreset.entries.map { it.label() },
                 selectedIndex = draft.preset?.ordinal ?: -1,
-                onSelect = { save(MixItPreset.entries[it].shape(draft.length)) },
-                modifier = Modifier.padding(ROW_INSET, 14.dp),
-            )
-        }
-
-        SettingsGroup(header = stringResource(R.string.mix_it_length)) {
-            ExpressiveChoice(
-                options = MixItLength.entries.map { it.label() },
-                selectedIndex = draft.length.ordinal,
-                // Length is not part of a preset, so the preset stays picked.
-                onSelect = { save(draft.copy(length = MixItLength.entries[it])) },
+                onSelect = { save(MixItPreset.entries[it].shape()) },
                 modifier = Modifier.padding(ROW_INSET, 14.dp),
             )
         }
@@ -429,7 +396,7 @@ private fun SwapPointRow(
 }
 
 @Composable
-private fun RowTitle(title: String, value: String) {
+internal fun RowTitle(title: String, value: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = title,
@@ -449,7 +416,7 @@ private fun RowTitle(title: String, value: String) {
     }
 }
 
-private fun percent(fraction: Float): String = "${(fraction * 100).roundToInt()}%"
+internal fun percent(fraction: Float): String = "${(fraction * 100).roundToInt()}%"
 
 @Composable
 private fun MixItPreset.label(): String = stringResource(
@@ -460,12 +427,6 @@ private fun MixItPreset.label(): String = stringResource(
         MixItPreset.FILTER_RIDE -> R.string.mix_it_preset_filter
     },
 )
-
-@Composable
-private fun MixItLength.label(): String = when (this) {
-    MixItLength.AUTO -> stringResource(R.string.mix_it_length_auto)
-    else -> stringResource(R.string.mix_it_bars, phraseBars)
-}
 
 @Composable
 private fun MixItOutEffect.label(): String = stringResource(

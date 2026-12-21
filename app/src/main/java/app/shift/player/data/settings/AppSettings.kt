@@ -19,6 +19,8 @@ import app.shift.player.playback.EqLayout
 import app.shift.player.playback.EqualizerPreset
 import app.shift.player.playback.smart.AutomixPack
 import app.shift.player.playback.smart.MixItCodec
+import app.shift.player.playback.smart.MixItPair
+import app.shift.player.playback.smart.MixItPairs
 import app.shift.player.playback.smart.MixItShape
 import app.shift.player.ui.player.AutoMixArtworkPreferences
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -430,6 +432,13 @@ object AppSettings {
 
     /** The listener's Mix it shape, always sanitized; see [app.shift.player.playback.smart.withMixIt]. */
     val mixIt = _mixIt.asStateFlow()
+    private val _mixItPairs = MutableStateFlow<Map<String, MixItPair>>(emptyMap())
+
+    /**
+     * Mix it per song pair, keyed by [MixItPairs.key]: where each mix starts, its
+     * length and tempo. See [app.shift.player.playback.smart.withMixItPair].
+     */
+    val mixItPairs = _mixItPairs.asStateFlow()
     val skipSilence = MutableStateFlow(false)
 
     /** Requested PCM representation at the Android AudioTrack boundary. */
@@ -1194,6 +1203,7 @@ object AppSettings {
         }.getOrDefault(AutomixPerformanceMode.BALANCED)
         _mixItEnabled.value = prefs.getBoolean(KEY_MIX_IT_ENABLED, false)
         _mixIt.value = MixItCodec.decode(prefs.getString(KEY_MIX_IT_SHAPE, null))
+        _mixItPairs.value = MixItPairs.decode(prefs.getString(KEY_MIX_IT_PAIRS, null))
         skipSilence.value = prefs.getBoolean(KEY_SKIP_SILENCE, false)
         outputPcmMode.value = runCatching {
             OutputPcmMode.valueOf(
@@ -1699,6 +1709,19 @@ object AppSettings {
     }
 
     fun resetMixIt() = setMixIt(MixItShape())
+
+    /** Saves [pair] for [fromId] playing into [toId]; a pair back at its defaults is forgotten. */
+    fun setMixItPair(fromId: String, toId: String, pair: MixItPair) {
+        val key = MixItPairs.key(fromId, toId)
+        val updated = _mixItPairs.value.toMutableMap()
+        val clean = pair.sanitized().copy(updatedAt = System.currentTimeMillis())
+        if (clean.isDefault) updated.remove(key) else updated[key] = clean
+        val kept = MixItPairs.trimmed(updated)
+        _mixItPairs.value = kept
+        prefs.edit().putString(KEY_MIX_IT_PAIRS, MixItPairs.encode(kept)).apply()
+    }
+
+    fun resetMixItPair(fromId: String, toId: String) = setMixItPair(fromId, toId, MixItPair())
 
     fun setSkipSilence(value: Boolean) {
         skipSilence.value = value
@@ -3315,6 +3338,7 @@ object AppSettings {
     private const val KEY_AUTOMIX_PERFORMANCE_MODE = "automix_performance_mode"
     private const val KEY_MIX_IT_ENABLED = "mix_it_enabled"
     private const val KEY_MIX_IT_SHAPE = "mix_it_shape"
+    private const val KEY_MIX_IT_PAIRS = "mix_it_pairs"
     private const val KEY_SKIP_SILENCE = "skip_silence"
     private const val KEY_OUTPUT_PCM_MODE = "output_pcm_mode"
     private const val KEY_BIT_PERFECT_MODE = "bit_perfect_mode"

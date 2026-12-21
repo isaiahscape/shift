@@ -174,7 +174,8 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override fun setLyricsOffsetMs(value: Int) = AppSettings.setLyricsOffsetMs(value)
         override fun setLyricsOffsetFor(songId: String, value: Int) = AppSettings.setLyricsOffsetFor(songId, value)
         override fun setMixViewOpen(open: Boolean) {
-            AppSettings.mixViewOpen.value = open
+            // The Mix it sheet reads the same previews: the popup closing never cuts it off.
+            AppSettings.mixViewOpen.value = open || app.shift.player.ui.mixit.MixItSheetRequest.open
         }
     }
 

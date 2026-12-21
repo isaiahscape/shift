@@ -671,7 +671,6 @@
 
     <string name="mix_it">Mix it</string>
 
-    <string name="mix_it_subtitle">Réglez vous-même chaque transition Automix</string>
 
     <string name="mix_it_use">Utiliser Mix it</string>
 
@@ -724,6 +723,27 @@
     <string name="mix_it_reset">Rétablir par défaut</string>
 
     <string name="mix_it_beat_note">L\'écho, les filtres et l\'échange de basses ont besoin du rythme d\'un titre ; sans lui, Mix it ne fait que des fondus</string>
+    <string name="mix_it_where_it_starts">Où ça commence</string>
+    <string name="mix_it_song1_starts_at">Titre 1 commence le mix à %1$s</string>
+    <string name="mix_it_song2_comes_in_at">Titre 2 entre à %1$s</string>
+    <string name="mix_it_earlier">Plus tôt</string>
+    <string name="mix_it_later">Plus tard</string>
+    <string name="mix_it_bpm_mixer">Mixeur BPM</string>
+    <string name="mix_it_bpm_pair">Titre 1 · %1$s BPM → Titre 2 · %2$s BPM</string>
+    <string name="mix_it_bpm_waiting">Recherche du rythme…</string>
+    <string name="mix_it_tempo_auto">Automatique</string>
+    <string name="mix_it_tempo_match1">Aligner Titre 1</string>
+    <string name="mix_it_tempo_match2">Aligner Titre 2</string>
+    <string name="mix_it_tempo_original">Vitesses d\'origine</string>
+    <string name="mix_it_tempo_faster">%1$s joue %2$d%% plus vite pendant le mix</string>
+    <string name="mix_it_tempo_slower">%1$s joue %2$d%% plus lentement pendant le mix</string>
+    <string name="mix_it_tempo_too_far">Trop éloignés pour s\'aligner ; les deux jouent à leur propre vitesse</string>
+    <string name="mix_it_sound">Son</string>
+    <string name="mix_it_reset_pair">Réinitialiser ce mix</string>
+    <string name="mix_it_mixing_now">Mix en cours. Les modifications s\'appliquent au prochain mix.</string>
+    <string name="mix_it_nothing_next">Aucune transition Automix à venir</string>
+    <string name="mix_it_preview">Aperçu de ce mix</string>
+    <string name="mix_it_preview_stop">Arrêter l\'aperçu</string>
 
     <string name="blur_unfocused_lyrics">Flouter les paroles non actives</string>
 

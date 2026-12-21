@@ -45,6 +45,9 @@ internal class SessionDsp(
     val first = chain()
     val second = chain()
 
+    /** A chain of its own for a Mix it preview player, outside the session's two. */
+    fun previewChain(): Chain = chain()
+
     /** Read on the playback thread to tell the audible sink from the spare. */
     var activeFilter: TransitionFilterProcessor = first.filter
         private set

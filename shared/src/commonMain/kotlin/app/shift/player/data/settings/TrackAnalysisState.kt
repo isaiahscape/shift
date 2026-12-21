@@ -86,13 +86,18 @@ class MixDeck(
     val analysing: Boolean = false,
     /** Its waveform is being decoded: the popup draws a skeleton where it will be. */
     val decoding: Boolean = false,
+    /**
+     * The whole song's loudness, 0..1, in evenly spaced points from 0 to [durationMs], for
+     * the Mix it editor's whole-song strip. Empty until the song is analysed.
+     */
+    val overview: FloatArray = FloatArray(0),
 ) {
     fun withWave(low: FloatArray, mid: FloatArray, high: FloatArray, start: Double, end: Double) = MixDeck(
-        title, artist, artworkUrl, bpm, key, durationMs, start, end, low, mid, high, analysing, decoding,
+        title, artist, artworkUrl, bpm, key, durationMs, start, end, low, mid, high, analysing, decoding, overview,
     )
 
     fun withDecoding(decoding: Boolean) = if (decoding == this.decoding) this else MixDeck(
-        title, artist, artworkUrl, bpm, key, durationMs, waveStart, waveEnd, low, mid, high, analysing, decoding,
+        title, artist, artworkUrl, bpm, key, durationMs, waveStart, waveEnd, low, mid, high, analysing, decoding, overview,
     )
 }
 
@@ -117,8 +122,33 @@ class MixTransitionView(
     val fadeIn: FloatArray,
     /** Where in the blend, 0..1, the low end changes hands; negative when it does not. */
     val bassSwapAt: Float = -1f,
+    /** The two songs' media ids, which name the pair the Mix it editor saves to; blank when unknown. */
+    val outId: String = "",
+    val inId: String = "",
+    /** Song 1's playhead, in its own seconds, when this was laid out. */
+    val nowSeconds: Double = 0.0,
+    /** The speeds the two songs play at through the blend; 1 is their own. */
+    val outRate: Double = 1.0,
+    val inRate: Double = 1.0,
+    /** False while this blend is playing: it can no longer be changed. */
+    val editable: Boolean = true,
 ) {
     fun withDecks(outgoing: MixDeck, incoming: MixDeck) = MixTransitionView(
         outgoing, incoming, outStart, outEnd, inStart, inEnd, beats, beatMarks, fadeOut, fadeIn, bassSwapAt,
+        outId, inId, nowSeconds, outRate, inRate, editable,
     )
+}
+
+/** An energy curve ([times], [energies]) resampled to [points] evenly spaced values over 0..[duration], scaled to 0..1. */
+fun loudnessOverview(times: DoubleArray, energies: DoubleArray, duration: Double, points: Int = 160): FloatArray {
+    if (times.isEmpty() || times.size != energies.size || duration <= 0.0 || points <= 0) return FloatArray(0)
+    val peak = energies.maxOrNull()?.takeIf { it > 0.0 } ?: return FloatArray(0)
+    val out = FloatArray(points)
+    var j = 0
+    for (i in 0 until points) {
+        val t = duration * (i + 0.5) / points
+        while (j < times.size - 1 && times[j + 1] <= t) j++
+        out[i] = (energies[j] / peak).toFloat().coerceIn(0f, 1f)
+    }
+    return out
 }

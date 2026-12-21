@@ -670,7 +670,6 @@
 
     <string name="mix_it">Mix it</string>
 
-    <string name="mix_it_subtitle">हर Automix ट्रांज़िशन खुद तय करें</string>
 
     <string name="mix_it_use">Mix it इस्तेमाल करें</string>
 
@@ -723,6 +722,27 @@
     <string name="mix_it_reset">डिफ़ॉल्ट पर रीसेट करें</string>
 
     <string name="mix_it_beat_note">इको, फ़िल्टर और बास स्वैप को गाने की बीट चाहिए; उसके बिना, Mix it सिर्फ़ फ़ेड करता है</string>
+    <string name="mix_it_where_it_starts">कहाँ से शुरू हो</string>
+    <string name="mix_it_song1_starts_at">गाना 1 %1$s पर मिक्स शुरू करता है</string>
+    <string name="mix_it_song2_comes_in_at">गाना 2 %1$s पर आता है</string>
+    <string name="mix_it_earlier">पहले</string>
+    <string name="mix_it_later">बाद में</string>
+    <string name="mix_it_bpm_mixer">BPM मिक्सर</string>
+    <string name="mix_it_bpm_pair">गाना 1 · %1$s BPM → गाना 2 · %2$s BPM</string>
+    <string name="mix_it_bpm_waiting">बीट ढूँढी जा रही है…</string>
+    <string name="mix_it_tempo_auto">अपने-आप</string>
+    <string name="mix_it_tempo_match1">गाना 1 से मिलाएँ</string>
+    <string name="mix_it_tempo_match2">गाना 2 से मिलाएँ</string>
+    <string name="mix_it_tempo_original">मूल गति</string>
+    <string name="mix_it_tempo_faster">मिक्स के दौरान %1$s %2$d%% तेज़ चलता है</string>
+    <string name="mix_it_tempo_slower">मिक्स के दौरान %1$s %2$d%% धीमा चलता है</string>
+    <string name="mix_it_tempo_too_far">मिलाने के लिए बहुत अलग; दोनों अपनी गति से चलते हैं</string>
+    <string name="mix_it_sound">आवाज़</string>
+    <string name="mix_it_reset_pair">यह मिक्स रीसेट करें</string>
+    <string name="mix_it_mixing_now">अभी मिक्स हो रहा है। बदलाव अगले मिक्स पर लागू होंगे।</string>
+    <string name="mix_it_nothing_next">आने वाला कोई Automix ट्रांज़िशन नहीं है</string>
+    <string name="mix_it_preview">इस मिक्स का पूर्वावलोकन करें</string>
+    <string name="mix_it_preview_stop">पूर्वावलोकन रोकें</string>
 
     <string name="blur_unfocused_lyrics">अकेंद्रित बोल धुंधले करें</string>
 

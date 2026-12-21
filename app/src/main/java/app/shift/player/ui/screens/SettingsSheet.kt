@@ -773,7 +773,6 @@ fun SettingsScreen(
             row(
                 automixTitle, "crossfade", "smart fade", "mix",
                 artTransitionTitle.takeIf { smartFade }, miniArtTransitionTitle.takeIf { smartFade },
-                stringResource(R.string.mix_it).takeIf { smartFade },
             ) {
                 BypassedByBitPerfect(bitPerfectReady) {
                     AutomixSettingsRow(title = automixTitle, on = smartFade)
@@ -797,11 +796,6 @@ fun SettingsScreen(
                             enabled = !bitPerfectReady,
                             titleMaxLines = 2,
                             subtitleEndPadding = 12.dp,
-                        )
-                        CardGap()
-                        MixItSettingsRow(
-                            enabled = !bitPerfectReady,
-                            onOpen = { onOpenChoice(SettingsChoiceKind.MIX_IT) },
                         )
                     }
                 }
@@ -3410,7 +3404,6 @@ enum class SettingsChoiceKind(@param:StringRes val title: Int) {
     DOWNLOAD_TEMPLATE(R.string.download_template_title),
     DOWNLOAD_PLAYLIST_TEMPLATE(R.string.download_playlist_template_title),
     AUTOMIX_PERFORMANCE(R.string.automix_performance),
-    MIX_IT(R.string.mix_it),
     FONT(R.string.font),
     NOW_PLAYING_LAYOUT(R.string.now_playing_layout),
     DEFAULT_LAYOUT_SETTINGS(R.string.now_playing_layout),
@@ -3821,8 +3814,6 @@ fun SettingsChoicePage(
             SettingsChoiceKind.DOWNLOAD_PLAYLIST_TEMPLATE -> {
                 DownloadTemplateEditorPage(isPlaylist = true, onSaved = onChosen)
             }
-
-            SettingsChoiceKind.MIX_IT -> MixItEditorPage()
 
             SettingsChoiceKind.AUTOMIX_PERFORMANCE -> {
                 val selected by AppSettings.automixPerformanceMode.collectAsStateWithLifecycle()

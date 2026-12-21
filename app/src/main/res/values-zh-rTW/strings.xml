@@ -651,7 +651,6 @@
 
     <string name="mix_it">Mix it</string>
 
-    <string name="mix_it_subtitle">自己調整每一次 Automix 轉場</string>
 
     <string name="mix_it_use">使用 Mix it</string>
 
@@ -704,6 +703,27 @@
     <string name="mix_it_reset">恢復預設</string>
 
     <string name="mix_it_beat_note">回音、濾鏡和低音交換需要歌曲的節拍；沒有節拍時，Mix it 只做淡入淡出</string>
+    <string name="mix_it_where_it_starts">開始位置</string>
+    <string name="mix_it_song1_starts_at">歌曲 1 在 %1$s 開始混音</string>
+    <string name="mix_it_song2_comes_in_at">歌曲 2 在 %1$s 接入</string>
+    <string name="mix_it_earlier">提前</string>
+    <string name="mix_it_later">延後</string>
+    <string name="mix_it_bpm_mixer">BPM 混音器</string>
+    <string name="mix_it_bpm_pair">歌曲 1 · %1$s BPM → 歌曲 2 · %2$s BPM</string>
+    <string name="mix_it_bpm_waiting">正在尋找節拍…</string>
+    <string name="mix_it_tempo_auto">自動</string>
+    <string name="mix_it_tempo_match1">配合歌曲 1</string>
+    <string name="mix_it_tempo_match2">配合歌曲 2</string>
+    <string name="mix_it_tempo_original">原始速度</string>
+    <string name="mix_it_tempo_faster">混音期間 %1$s 快 %2$d%% 播放</string>
+    <string name="mix_it_tempo_slower">混音期間 %1$s 慢 %2$d%% 播放</string>
+    <string name="mix_it_tempo_too_far">相差太大，無法配合；兩首歌按各自速度播放</string>
+    <string name="mix_it_sound">聲音</string>
+    <string name="mix_it_reset_pair">重設此混音</string>
+    <string name="mix_it_mixing_now">正在混音。變更會套用到下一次混音。</string>
+    <string name="mix_it_nothing_next">目前沒有即將進行的 Automix 轉場</string>
+    <string name="mix_it_preview">預覽這段混音</string>
+    <string name="mix_it_preview_stop">停止預覽</string>
 
     <string name="blur_unfocused_lyrics">虛化非焦點歌詞</string>
 

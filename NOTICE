@@ -44,15 +44,24 @@ preserving credit to Mochy Music and keeping all features free with no paywall.
 
 Shift's Mix it transition editor is adapted from Mochy Music's Mix It editor
 (GPL-3.0): the four fade points inside the transition window, their
-equal-power fade curves, the presets and the automatic bass-swap point, and
-the draggable fade-handle curve view. Adapted from:
+equal-power fade curves, the presets and the automatic bass-swap point, the
+draggable fade-handle curve view, a transition remembered per pair of songs
+with its own start points and beat-matching mode, the editor sheet with both
+songs' decks, and previewing a transition on two players of its own.
+Adapted from:
   - app/src/main/kotlin/com/mochyy/mochymusic/mixit/MixItModels.kt
   - app/src/main/kotlin/com/mochyy/mochymusic/mixit/MixItEngine.kt
   - app/src/main/kotlin/com/mochyy/mochymusic/crossmix/CrossmixStyles.kt
+  - app/src/main/kotlin/com/mochyy/mochymusic/db/entities/PlaylistTransition.kt
   - app/src/main/kotlin/com/mochyy/mochymusic/ui/mixit/MixItWaveformDeck.kt
+  - app/src/main/kotlin/com/mochyy/mochymusic/ui/mixit/MixItEditorSheet.kt
+  - app/src/main/kotlin/com/mochyy/mochymusic/playback/MixItPreviewController.kt
 Into:
   - shared/src/commonMain/kotlin/app/shift/player/playback/smart/MixIt.kt
-  - app/src/main/java/app/shift/player/ui/screens/MixItEditorPage.kt
+  - shared/src/commonMain/kotlin/app/shift/player/playback/smart/MixItPair.kt
+  - app/src/main/java/app/shift/player/ui/mixit/MixItShapeControls.kt
+  - app/src/main/java/app/shift/player/ui/mixit/MixItSheet.kt
+  - app/src/main/java/app/shift/player/playback/MixItPreview.kt
 
 ================================================================================
 Flick — MIT License (Design Inspiration)

@@ -705,7 +705,6 @@
 
     <string name="mix_it">Mix it</string>
 
-    <string name="mix_it_subtitle">Samodzielnie ustawiaj każde przejście Automix</string>
 
     <string name="mix_it_use">Użyj Mix it</string>
 
@@ -758,6 +757,27 @@
     <string name="mix_it_reset">Przywróć domyślne</string>
 
     <string name="mix_it_beat_note">Echo, filtry i zamiana basu wymagają rytmu utworu; bez niego Mix it tylko wycisza</string>
+    <string name="mix_it_where_it_starts">Gdzie się zaczyna</string>
+    <string name="mix_it_song1_starts_at">Utwór 1 zaczyna miksowanie w %1$s</string>
+    <string name="mix_it_song2_comes_in_at">Utwór 2 wchodzi w %1$s</string>
+    <string name="mix_it_earlier">Wcześniej</string>
+    <string name="mix_it_later">Później</string>
+    <string name="mix_it_bpm_mixer">Mikser BPM</string>
+    <string name="mix_it_bpm_pair">Utwór 1 · %1$s BPM → Utwór 2 · %2$s BPM</string>
+    <string name="mix_it_bpm_waiting">Szukanie rytmu…</string>
+    <string name="mix_it_tempo_auto">Automatycznie</string>
+    <string name="mix_it_tempo_match1">Dopasuj do utworu 1</string>
+    <string name="mix_it_tempo_match2">Dopasuj do utworu 2</string>
+    <string name="mix_it_tempo_original">Oryginalne prędkości</string>
+    <string name="mix_it_tempo_faster">%1$s gra o %2$d%% szybciej podczas miksu</string>
+    <string name="mix_it_tempo_slower">%1$s gra o %2$d%% wolniej podczas miksu</string>
+    <string name="mix_it_tempo_too_far">Zbyt duża różnica, by dopasować; oba utwory grają we własnym tempie</string>
+    <string name="mix_it_sound">Dźwięk</string>
+    <string name="mix_it_reset_pair">Zresetuj ten miks</string>
+    <string name="mix_it_mixing_now">Miksowanie teraz. Zmiany zastosują się do następnego miksu.</string>
+    <string name="mix_it_nothing_next">Brak nadchodzącego przejścia Automix</string>
+    <string name="mix_it_preview">Podgląd tego miksu</string>
+    <string name="mix_it_preview_stop">Zatrzymaj podgląd</string>
 
     <string name="blur_unfocused_lyrics">Rozmywaj nieaktywne wersy</string>
 

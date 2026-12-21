@@ -22,14 +22,6 @@ import kotlin.math.sin
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-/** How long a Mix it transition runs; Automatic leaves it to Automix. */
-@Serializable
-enum class MixItLength(val phraseBars: Int) {
-    AUTO(0),
-    BARS_8(PHRASE_BARS_SHORT),
-    BARS_16(PHRASE_BARS_LONG),
-}
-
 /** What happens to Song 1, the one leaving. */
 @Serializable
 enum class MixItOutEffect { FADE, ECHO, LOW_PASS }
@@ -48,7 +40,6 @@ enum class MixItInEffect { FADE, HIGH_PASS }
  */
 @Serializable
 data class MixItShape(
-    val length: MixItLength = MixItLength.AUTO,
     /** Where Song 1 starts fading down. */
     val outFadeStart: Float = DEFAULT_OUT_START,
     /** Where Song 1 reaches silence. */
@@ -127,9 +118,8 @@ enum class MixItPreset(
     FILTER_RIDE(0.35f, 0.98f, 0.05f, 0.65f, MixItOutEffect.LOW_PASS, MixItInEffect.HIGH_PASS, true, 0.50f),
     ;
 
-    /** This preset, keeping the listener's [length]. */
-    fun shape(length: MixItLength = MixItLength.AUTO): MixItShape = MixItShape(
-        length = length,
+    /** This preset as a shape. */
+    fun shape(): MixItShape = MixItShape(
         outFadeStart = outFadeStart,
         outFadeEnd = outFadeEnd,
         inFadeStart = inFadeStart,

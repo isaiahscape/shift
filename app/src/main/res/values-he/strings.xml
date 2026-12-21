@@ -672,7 +672,6 @@
 
     <string name="mix_it">Mix it</string>
 
-    <string name="mix_it_subtitle">עצבו בעצמכם כל מעבר של Automix</string>
 
     <string name="mix_it_use">השתמש ב-Mix it</string>
 
@@ -725,6 +724,27 @@
     <string name="mix_it_reset">איפוס לברירת המחדל</string>
 
     <string name="mix_it_beat_note">הד, מסננים והחלפת בס דורשים את הביט של השיר; בלעדיו, Mix it מבצע דהייה בלבד</string>
+    <string name="mix_it_where_it_starts">היכן מתחיל</string>
+    <string name="mix_it_song1_starts_at">שיר 1 מתחיל לערבב ב-%1$s</string>
+    <string name="mix_it_song2_comes_in_at">שיר 2 נכנס ב-%1$s</string>
+    <string name="mix_it_earlier">מוקדם יותר</string>
+    <string name="mix_it_later">מאוחר יותר</string>
+    <string name="mix_it_bpm_mixer">מיקסר BPM</string>
+    <string name="mix_it_bpm_pair">שיר 1 · %1$s BPM → שיר 2 · %2$s BPM</string>
+    <string name="mix_it_bpm_waiting">מחפש את הביט…</string>
+    <string name="mix_it_tempo_auto">אוטומטי</string>
+    <string name="mix_it_tempo_match1">התאם לשיר 1</string>
+    <string name="mix_it_tempo_match2">התאם לשיר 2</string>
+    <string name="mix_it_tempo_original">מהירויות מקוריות</string>
+    <string name="mix_it_tempo_faster">%1$s מתנגן ב-%2$d%% מהר יותר במהלך המיקס</string>
+    <string name="mix_it_tempo_slower">%1$s מתנגן ב-%2$d%% לאט יותר במהלך המיקס</string>
+    <string name="mix_it_tempo_too_far">רחוקים מדי להתאמה; שניהם מתנגנים במהירות שלהם</string>
+    <string name="mix_it_sound">צליל</string>
+    <string name="mix_it_reset_pair">אפס את המיקס הזה</string>
+    <string name="mix_it_mixing_now">מתבצע מיקס עכשיו. השינויים יחולו על המיקס הבא.</string>
+    <string name="mix_it_nothing_next">אין מעבר Automix בקרוב</string>
+    <string name="mix_it_preview">תצוגה מקדימה של המיקס הזה</string>
+    <string name="mix_it_preview_stop">עצירת התצוגה המקדימה</string>
 
     <string name="blur_unfocused_lyrics">טשטש מילים שאינן בפוקוס</string>
 

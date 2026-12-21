@@ -88,7 +88,6 @@ class MixItTest {
     @Test
     fun storedFormRoundTrips() {
         val edited = MixItShape(
-            length = MixItLength.BARS_16,
             outFadeStart = 0.3f,
             outFadeEnd = 0.7f,
             inFadeStart = 0.1f,
@@ -99,7 +98,7 @@ class MixItTest {
             swapAt = 0.4f,
         )
         assertEquals(edited.sanitized(), MixItCodec.decode(MixItCodec.encode(edited)))
-        val preset = MixItPreset.FILTER_RIDE.shape(MixItLength.BARS_8)
+        val preset = MixItPreset.FILTER_RIDE.shape()
         assertEquals(preset, MixItCodec.decode(MixItCodec.encode(preset)))
     }
 
@@ -114,18 +113,17 @@ class MixItTest {
 
     @Test
     fun unknownFieldsAndValuesAreIgnored() {
-        val read = MixItCodec.decode("""{"length":"BARS_99","outEffect":"BACKSPIN","future":true,"outFadeStart":0.4}""")
-        assertEquals(MixItLength.AUTO, read.length)
+        // "length" was v1's 8/16-bar choice, now per mix: an old stored shape still reads.
+        val read = MixItCodec.decode("""{"length":"BARS_16","outEffect":"BACKSPIN","future":true,"outFadeStart":0.4}""")
         assertEquals(MixItOutEffect.FADE, read.outEffect)
         assertEquals(0.4f, read.outFadeStart, 1e-6f)
     }
 
     @Test
-    fun everyPresetIsAValidShapeThatKeepsTheLength() {
+    fun everyPresetIsAValidShape() {
         for (preset in MixItPreset.entries) {
-            val s = preset.shape(MixItLength.BARS_16)
+            val s = preset.shape()
             assertEquals(s, s.sanitized(), "$preset")
-            assertEquals(MixItLength.BARS_16, s.length)
             assertEquals(preset, s.preset)
         }
         assertNull(MixItShape().preset)

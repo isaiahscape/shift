@@ -651,7 +651,6 @@
 
     <string name="mix_it">Mix it</string>
 
-    <string name="mix_it_subtitle">Atur sendiri setiap transisi Automix</string>
 
     <string name="mix_it_use">Gunakan Mix it</string>
 
@@ -704,6 +703,27 @@
     <string name="mix_it_reset">Atur ulang ke bawaan</string>
 
     <string name="mix_it_beat_note">Gema, filter, dan tukar bass memerlukan ketukan lagu; tanpa itu, Mix it hanya memudar</string>
+    <string name="mix_it_where_it_starts">Mulai di mana</string>
+    <string name="mix_it_song1_starts_at">Lagu 1 mulai memadukan di %1$s</string>
+    <string name="mix_it_song2_comes_in_at">Lagu 2 masuk di %1$s</string>
+    <string name="mix_it_earlier">Lebih awal</string>
+    <string name="mix_it_later">Lebih belakang</string>
+    <string name="mix_it_bpm_mixer">Mixer BPM</string>
+    <string name="mix_it_bpm_pair">Lagu 1 · %1$s BPM → Lagu 2 · %2$s BPM</string>
+    <string name="mix_it_bpm_waiting">Mencari ketukan…</string>
+    <string name="mix_it_tempo_auto">Otomatis</string>
+    <string name="mix_it_tempo_match1">Samakan Lagu 1</string>
+    <string name="mix_it_tempo_match2">Samakan Lagu 2</string>
+    <string name="mix_it_tempo_original">Kecepatan asli</string>
+    <string name="mix_it_tempo_faster">%1$s diputar %2$d%% lebih cepat selama mix</string>
+    <string name="mix_it_tempo_slower">%1$s diputar %2$d%% lebih lambat selama mix</string>
+    <string name="mix_it_tempo_too_far">Terlalu jauh untuk disamakan; keduanya diputar dengan kecepatannya sendiri</string>
+    <string name="mix_it_sound">Suara</string>
+    <string name="mix_it_reset_pair">Atur ulang mix ini</string>
+    <string name="mix_it_mixing_now">Sedang memadukan. Perubahan berlaku untuk mix berikutnya.</string>
+    <string name="mix_it_nothing_next">Tidak ada transisi Automix yang akan datang</string>
+    <string name="mix_it_preview">Pratinjau mix ini</string>
+    <string name="mix_it_preview_stop">Hentikan pratinjau</string>
 
     <string name="blur_unfocused_lyrics">Buramkan lirik yang tidak aktif</string>
 
