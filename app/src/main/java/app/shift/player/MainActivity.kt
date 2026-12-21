@@ -1018,13 +1018,12 @@ private fun ShiftApp(
     // reads [scrolled] — which made the whole floating bar, both of its states
     // and everything on them recompose once per frame for the length of
     // a fold. Keyed on the labels so a locale change still rebuilds it.
-    val homeLabel = stringResource(R.string.home)
     val localMusicLabel = stringResource(R.string.local_music)
     val searchLabel = stringResource(R.string.search)
     val queueLabel = stringResource(R.string.queue)
     // The tabs the listener keeps in the bar; one switched off while open hands over to Home.
-    val tabs = rememberBarTabs(homeLabel, localMusicLabel, searchLabel, selectedTab) { selectedTab = TAB_START }
-    val selectedBarIndex = tabs.order.indexOf(selectedTab).coerceAtLeast(0)
+    // Its labels and the open tab's place are read off it, not held here: no register to spare.
+    val tabs = rememberBarTabs(selectedTab) { selectedTab = TAB_START }
 
     val scope = rememberCoroutineScope()
 
@@ -2506,7 +2505,7 @@ private fun ShiftApp(
                         null -> when {
                             detail != null && detailActiveShelf != null -> detailActiveShelf?.title.orEmpty()
                             detail != null -> detail.title
-                            else -> tabs.tabs[selectedBarIndex].label
+                            else -> tabs.labelOf(selectedTab)
                         }
                     },
                     // Every page uses separated floating
@@ -2853,7 +2852,7 @@ private fun ShiftApp(
                         QueueActionNoticeHost(queueNotice)
                         ExpressiveBars(
                             tabs = tabs.tabs,
-                            selectedIndex = selectedBarIndex,
+                            selectedIndex = tabs.indexOf(selectedTab),
                             onTabSelected = onTabSelected,
                             onActiveTabTap = onActiveTabTap,
                             mini = MiniPlayerControls(
@@ -4653,7 +4652,12 @@ private val TabSaver = Saver<Int, Int>(save = { it }, restore = ::tabOrStart)
 
 /** The bar's tabs: their ids, in order, and how each is drawn. */
 @Immutable
-private class BarTabs(val order: List<Int>, val tabs: List<BottomTab>)
+private class BarTabs(val order: List<Int>, val tabs: List<BottomTab>) {
+    /** [tab]'s place in the bar; Home's while it is not there (a moment, as it is switched off). */
+    fun indexOf(tab: Int): Int = order.indexOf(tab).coerceAtLeast(0)
+
+    fun labelOf(tab: Int): String = tabs[indexOf(tab)].label
+}
 
 /**
  * The bar's tabs as the listener keeps them, collected here rather than in [ShiftApp],
@@ -4662,12 +4666,12 @@ private class BarTabs(val order: List<Int>, val tabs: List<BottomTab>)
  */
 @Composable
 private fun rememberBarTabs(
-    homeLabel: String,
-    localMusicLabel: String,
-    searchLabel: String,
     selectedTab: Int,
     onHidden: () -> Unit,
 ): BarTabs {
+    val homeLabel = stringResource(R.string.home)
+    val localMusicLabel = stringResource(R.string.local_music)
+    val searchLabel = stringResource(R.string.search)
     val playlistsOn by AppSettings.barPlaylistsTab.collectAsStateWithLifecycle()
     val foldersOn by AppSettings.barFoldersTab.collectAsStateWithLifecycle()
     val playlistsLabel = stringResource(R.string.playlists)
