@@ -233,7 +233,6 @@
     <string name="after_this_song">אחרי השיר הזה</string>
     <string name="api_token">אסימון API</string>
     <string name="audio_quality_connection">בעת חיבור ל-%1$s</string>
-    <string name="back_in_future_version">יחזור בגרסה עתידית</string>
     <string name="buttons">כפתורים</string>
     <string name="clear_name">נקה שם</string>
     <string name="connect_account_first">חבר חשבון תחילה</string>
@@ -332,7 +331,6 @@
     <string name="save_name">שמור שם</string>
     <string name="saved_to_downloads">נשמר בהורדות</string>
     <string name="scrobbling_footer">תעד את ההאזנות שלך ל-Last.fm ו-ListenBrainz.</string>
-    <string name="scrobbling_paused_footer">Last.fm ו-ListenBrainz מושהים בגרסה זו ויחזרו מאוחר יותר. חיבורים קיימים נשארים שמורים.</string>
     <string name="search_this_list">חפש ברשימה זו</string>
     <string name="share">שתף</string>
     <string name="sharing_as">משתף כ-@%1$s</string>
@@ -782,10 +780,8 @@
 
     <string name="sort_songs">מיין שירים</string>
 
-    <string name="source_already_added">כבר נוסף בתור %1$s</string>
 
 
-    <string name="source_unrecognised">Shift לא זיהה את הקישור הזה</string>
 
 
 
@@ -1132,7 +1128,6 @@
     <string name="font_footer">האפשרות קלאסי מחזירה את הגופן העבה והצפוף יותר שהאפליקציה השתמשה בו לפני שהותאמה ל-Apple Music.</string>
     <string name="bit_perfect_output">פלט Bit-Perfect</string>
     <string name="bit_perfect_bypassed_footer">פלט Bit-Perfect מוכן, ולכן ההגדרות המעומעמות אינן פעילות ולא מתבקשות גרסאות Dolby Atmos. הן יפעלו שוב כשה-DAC ינותק או כשהמצב ייכבה.</string>
-    <string name="bit_perfect_sheet_warning">שולח את הרצועה ל-DAC ללא שינוי. האקולייזר, נרמול העוצמה, ה-Crossfade, ה-Automix, מהירות ההשמעה ועוצמת הקול של Shift אינם פעילים.</string>
     <string name="bit_perfect_mode_off_subtitle">השמע עובר דרך המיקסר של Android והאפקטים של Shift.</string>
     <string name="bit_perfect_mode_usb_android">USB DAC</string>
     <string name="bit_perfect_mode_usb_android_request">מבקש השמעה מדויקת ברמת הביט של השמע המפוענח כאשר Android וה-DAC תומכים בתבנית ה-PCM שלו.</string>
@@ -1154,8 +1149,6 @@
     <string name="usb_allow_fixed_volume_confirm_message">Shift לא יכול לקבוע את עוצמת הקול של DAC מסוג זה, ולכן הוא מנגן בעוצמה מלאה ורק הכפתור שלו עצמו, אם יש כזה, שולט בעוצמה. הצליל עלול להיות חזק באופן מסוכן עם אוזניות רגישות.</string>
     <string name="convert_for_limited_dac">המרה לרכיבי DAC מוגבלים</string>
     <string name="convert_for_limited_dac_subtitle">USB וחיווט. ממיר תדר דגימה רק כשרצועה גבוהה ממקסימום קצב הדגימה של ה-DAC שלך.</string>
-    <string name="bit_perfect_confirm_title">להפעיל פלט Bit-Perfect?</string>
-    <string name="bit_perfect_confirm_message">ה-DAC מקבל את המוזיקה בעוצמה מלאה, וייתכן שכפתורי עוצמת הקול של הטלפון יפסיקו לעבוד. יש להנמיך את ה-DAC או המגבר לפני ההשמעה.</string>
     <string name="bit_perfect_status_active">%1$s · %2$s kHz · %3$d-bit</string>
     <string name="bit_perfect_status_dac_limited">%1$s · %2$s kHz · %3$d-bit · מקסימום ה-DAC, הומר מהפורמט של הרצועה</string>
     <string name="bit_perfect_status_inexact">%1$s · לא מדויק: המקור הזה אינו PCM ללא אובדן</string>

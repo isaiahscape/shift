@@ -228,7 +228,6 @@
     <string name="after_this_song">Setelah lagu ini</string>
     <string name="api_token">Token API</string>
     <string name="audio_quality_connection">Saat %1$s</string>
-    <string name="back_in_future_version">Akan kembali di versi mendatang</string>
     <string name="buttons">Tombol</string>
     <string name="clear_name">Hapus nama</string>
     <string name="connect_account_first">Hubungkan akun terlebih dahulu</string>
@@ -351,7 +350,6 @@
     <string name="save_name">Simpan nama</string>
     <string name="saved_to_downloads">Disimpan ke Unduhan</string>
     <string name="scrobbling_footer">Scrobble apa yang Anda dengarkan ke Last.fm dan ListenBrainz.</string>
-    <string name="scrobbling_paused_footer">Last.fm dan ListenBrainz dijeda untuk rilisan ini dan akan kembali nanti. Koneksi yang ada tetap tersimpan.</string>
     <string name="search_this_list">Cari di daftar ini</string>
     <string name="share">Bagikan</string>
     <string name="sharing_as">Berbagi sebagai @%1$s</string>
@@ -761,10 +759,8 @@
 
     <string name="sort_songs">Urutkan lagu</string>
 
-    <string name="source_already_added">Sudah ditambahkan sebagai %1$s</string>
 
 
-    <string name="source_unrecognised">Shift tidak mengenali tautan tersebut</string>
 
 
 
@@ -1109,7 +1105,6 @@
     <string name="font_footer">Lama mengembalikan huruf yang lebih tebal dan rapat yang dipakai aplikasi sebelum disamakan dengan Apple Music.</string>
     <string name="bit_perfect_output">Output Bit-Perfect</string>
     <string name="bit_perfect_bypassed_footer">Output Bit-Perfect sudah siap, jadi pengaturan yang redup dilewati dan versi Dolby Atmos tidak diminta. Semuanya berfungsi lagi saat DAC dilepas atau mode dimatikan.</string>
-    <string name="bit_perfect_sheet_warning">Mengirim trek ke DAC tanpa perubahan. Equalizer, normalisasi kenyaringan, crossfade, Automix, kecepatan putar, dan volume Shift dilewati.</string>
     <string name="bit_perfect_mode_off_subtitle">Audio melewati mixer Android dan efek Shift.</string>
     <string name="bit_perfect_mode_usb_android">DAC USB</string>
     <string name="bit_perfect_mode_usb_android_request">Meminta pemutaran Bit-Perfect untuk audio yang didekode jika Android dan DAC mendukung format PCM-nya.</string>
@@ -1131,8 +1126,6 @@
     <string name="usb_allow_fixed_volume_confirm_message">Shift tidak bisa mengatur volume DAC jenis ini, jadi DAC memutar pada skala penuh dan hanya kenopnya sendiri, jika ada, yang mengatur kenyaringan. Ini bisa sangat keras dan berbahaya dengan headphone sensitif.</string>
     <string name="convert_for_limited_dac">Konversi untuk DAC spesifikasi rendah</string>
     <string name="convert_for_limited_dac_subtitle">USB dan kabel. Melakukan resample hanya saat trek melebihi sample rate tertinggi DAC Anda.</string>
-    <string name="bit_perfect_confirm_title">Aktifkan output Bit-Perfect?</string>
-    <string name="bit_perfect_confirm_message">DAC menerima musik pada skala penuh, dan tombol volume ponsel mungkin berhenti berfungsi. Kecilkan DAC atau amplifier sebelum memutar.</string>
     <string name="bit_perfect_status_active">%1$s · %2$s kHz · %3$d-bit</string>
     <string name="bit_perfect_status_dac_limited">%1$s · %2$s kHz · %3$d-bit · maksimum DAC, dikonversi dari format trek ini</string>
     <string name="bit_perfect_status_inexact">%1$s · tidak persis: sumber ini bukan PCM lossless</string>

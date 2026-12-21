@@ -105,8 +105,6 @@
     <string name="whats_new">새로운 기능</string>
     <string name="play_next">다음에 재생</string>
     <string name="queue">대기열</string>
-    <string name="source_unrecognised">Shift가 이 링크를 확인할 수 없습니다</string>
-    <string name="source_already_added">%1$s 소스로 이미 추가되었습니다</string>
     <string name="source_setup_required">눌러서 설정을 마치세요</string>
     <string name="source_unreachable">현재 접속 불가 · %1$s</string>
     <string name="checking">확인 중…</string>
@@ -333,7 +331,6 @@
     <string name="after_this_song">이 곡 다음에</string>
     <string name="api_token">API 토큰</string>
     <string name="audio_quality_connection">%1$s 연결 시</string>
-    <string name="back_in_future_version">향후 버전에서 제공 예정</string>
     <string name="buttons">버튼</string>
     <string name="clear_name">이름 지우기</string>
     <string name="translation_language">번역 언어</string>
@@ -520,7 +517,6 @@
     <string name="reset_order">초기화</string>
     <string name="saved_to_downloads">다운로드에 저장함</string>
     <string name="scrobbling_footer">Last.fm 및 ListenBrainz에 재생 기록을 스크로블합니다.</string>
-    <string name="scrobbling_paused_footer">이 버전에서는 Last.fm 및 ListenBrainz 연동이 잠시 중단되며 나중에 다시 지원할 예정입니다. 기존 연결은 유지됩니다.</string>
     <string name="search_this_list">이 목록 검색</string>
     <string name="share">공유</string>
     <string name="sharing_as">@%1$s 계정으로 공유</string>
@@ -970,7 +966,6 @@
     <string name="font_footer">이전 글꼴은 앱이 Apple Music에 맞춰지기 전에 쓰던 더 굵고 촘촘한 글꼴을 되돌립니다.</string>
     <string name="bit_perfect_output">비트 퍼펙트 출력</string>
     <string name="bit_perfect_bypassed_footer">비트 퍼펙트 출력이 준비되어 흐리게 표시된 설정은 우회되고 Dolby Atmos 버전은 요청되지 않습니다. DAC를 분리하거나 모드를 끄면 다시 작동합니다.</string>
-    <string name="bit_perfect_sheet_warning">트랙을 변경 없이 DAC로 보냅니다. 이퀄라이저, 체감 음량 평준화, 크로스페이드, 자동 믹스, 재생 속도, Shift 음량은 우회됩니다.</string>
     <string name="bit_perfect_mode_off_subtitle">오디오가 Android 믹서와 Shift 효과를 거칩니다.</string>
     <string name="bit_perfect_mode_usb_android">USB DAC</string>
     <string name="bit_perfect_mode_usb_android_request">Android와 DAC가 PCM 형식을 지원하면 디코딩된 오디오의 비트 퍼펙트 재생을 요청합니다.</string>
@@ -992,8 +987,6 @@
     <string name="usb_allow_fixed_volume_confirm_message">Shift에서 이 유형의 DAC 음량을 설정할 수 없어 최대 레벨로 재생되며, DAC 자체의 노브가 있는 경우에만 음량을 조절할 수 있습니다. 민감한 헤드폰에서는 위험할 정도로 크게 들릴 수 있습니다.</string>
     <string name="convert_for_limited_dac">저사양 DAC에 맞게 변환</string>
     <string name="convert_for_limited_dac_subtitle">USB 및 유선. 트랙이 DAC의 최고 샘플 레이트를 넘을 때만 리샘플링합니다.</string>
-    <string name="bit_perfect_confirm_title">비트 퍼펙트 출력을 켤까요?</string>
-    <string name="bit_perfect_confirm_message">DAC에 음악이 최대 레벨로 전달되며 휴대전화의 음량 버튼이 작동하지 않을 수 있습니다. 재생하기 전에 DAC나 앰프의 음량을 낮추세요.</string>
     <string name="bit_perfect_status_active">%1$s · %2$s kHz · %3$d비트</string>
     <string name="bit_perfect_status_dac_limited">%1$s · %2$s kHz · %3$d비트 · DAC 최대치, 이 트랙의 포맷에서 변환됨</string>
     <string name="bit_perfect_status_inexact">%1$s · 정확하지 않음: 이 소스는 무손실 PCM이 아닙니다</string>

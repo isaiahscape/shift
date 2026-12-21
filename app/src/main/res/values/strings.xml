@@ -108,8 +108,6 @@
     <string name="whats_new">What’s new</string>
     <string name="play_next">Play next</string>
     <string name="queue">Queue</string>
-    <string name="source_unrecognised">Shift could not tell what that link is</string>
-    <string name="source_already_added">Already added as %1$s</string>
     <string name="source_setup_required">Tap to finish setting up</string>
     <string name="source_unreachable">Can’t reach it right now · %1$s</string>
     <string name="checking">Checking…</string>
@@ -361,7 +359,6 @@
     <string name="after_this_song">After this song</string>
     <string name="api_token">API token</string>
     <string name="audio_quality_connection">While on %1$s</string>
-    <string name="back_in_future_version">Back in a future version</string>
     <string name="buttons">Buttons</string>
     <string name="clear_name">Clear name</string>
     <string name="translation_language">Translation language</string>
@@ -559,7 +556,6 @@
     <string name="reset_order">Reset</string>
     <string name="saved_to_downloads">Saved to Downloads</string>
     <string name="scrobbling_footer">Scrobble your listens to Last.fm and ListenBrainz.</string>
-    <string name="scrobbling_paused_footer">Last.fm and ListenBrainz are paused for this release and will return later. Existing connections remain saved.</string>
     <string name="search_this_list">Search this list</string>
     <string name="share">Share</string>
     <string name="sharing_as">Sharing as @%1$s</string>
@@ -856,7 +852,6 @@
 
     <string name="bit_perfect_output">Bit-Perfect Output</string>
     <string name="bit_perfect_bypassed_footer">Bit-Perfect output is ready, so the faded settings are bypassed and Dolby Atmos versions aren\'t requested. They work again when the DAC is disconnected or the mode is off.</string>
-    <string name="bit_perfect_sheet_warning">Sends the track to the DAC unchanged. The equalizer, loudness normalization, crossfade, Automix, playback speed and Shift\'s volume are bypassed.</string>
     <string name="bit_perfect_mode_off_subtitle">Audio goes through Android\'s mixer and Shift\'s effects.</string>
     <string name="bit_perfect_mode_usb_android">USB DAC</string>
     <string name="bit_perfect_mode_usb_android_request">Uses Android 14 Bit-Perfect output for USB DACs, and automatically uses the built-in Hi-Res DAC on wired or DAP outputs.</string>
@@ -891,8 +886,6 @@
     <string name="wired_hires_standard">AudioTrack</string>
     <string name="output_precision_subtitle">Auto preserves hi-res tracks on supported DACs, DAPs, and LDAC.</string>
     <string name="bit_perfect_off_summary">Off · Equalizer and effects enabled</string>
-    <string name="bit_perfect_confirm_title">Turn on Bit-Perfect output?</string>
-    <string name="bit_perfect_confirm_message">The DAC gets the music at full scale, and the phone\'s volume buttons may stop working. Turn the DAC or amplifier down before you play.</string>
     <string name="bit_perfect_status_active">%1$s · %2$s kHz · %3$d-bit</string>
     <string name="bit_perfect_status_dac_limited">%1$s · %2$s kHz · %3$d-bit · DAC max, converted from this track\'s format</string>
     <string name="bit_perfect_status_inexact">%1$s · Direct output (lossy source)</string>

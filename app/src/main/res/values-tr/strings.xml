@@ -246,7 +246,6 @@
     <string name="after_this_song">Bu şarkıdan sonra</string>
     <string name="api_token">API belirteci</string>
     <string name="audio_quality_connection">%1$s bağlantısındayken</string>
-    <string name="back_in_future_version">Gelecek bir sürümde geri dönecek</string>
     <string name="buttons">Düğmeler</string>
     <string name="clear_name">Adı temizle</string>
     <string name="connect_account_first">Önce bir hesap bağlayın</string>
@@ -379,7 +378,6 @@
     <string name="save_name">Adı kaydet</string>
     <string name="saved_to_downloads">İndirilenlere kaydedildi</string>
     <string name="scrobbling_footer">Dinlediklerini Last.fm ve ListenBrainz\'e scrobble et.</string>
-    <string name="scrobbling_paused_footer">Last.fm ve ListenBrainz bu sürüm için duraklatıldı ve daha sonra geri dönecek. Mevcut bağlantılar kayıtlı kalır.</string>
     <string name="search_this_list">Bu listede ara</string>
     <string name="share">Paylaş</string>
     <string name="sharing_as">@%1$s olarak paylaşılıyor</string>
@@ -735,13 +733,11 @@
 
     <string name="sort_library">Sırala</string>
 
-    <string name="source_unrecognised">Shift bu bağlantıyı tanıyamadı</string>
 
 
 
     <string name="sort_date_added_oldest">Eklenme tarihi (en eski önce)</string>
 
-    <string name="source_already_added">Zaten %1$s olarak eklendi</string>
 
     <string name="sort_songs">Şarkıları sırala</string>
 
@@ -1087,7 +1083,6 @@
     <string name="font_footer">Eski, uygulamanın Apple Music\'e uyarlanmadan önce kullandığı daha kalın ve sıkı yazı tipini geri getirir.</string>
     <string name="bit_perfect_output">Bit-Perfect çıkış</string>
     <string name="bit_perfect_bypassed_footer">Bit-Perfect çıkış hazır, bu nedenle soluk ayarlar atlanır ve Dolby Atmos sürümleri istenmez. DAC çıkarıldığında veya mod kapatıldığında yeniden çalışırlar.</string>
-    <string name="bit_perfect_sheet_warning">Parçayı DAC\'a değiştirmeden gönderir. Ekolayzır, ses yüksekliği normalleştirme, çapraz geçiş, Automix, çalma hızı ve Shift\'in ses düzeyi atlanır.</string>
     <string name="bit_perfect_mode_off_subtitle">Ses, Android\'in mikseri ve Shift\'in efektlerinden geçer.</string>
     <string name="bit_perfect_mode_usb_android">USB DAC</string>
     <string name="bit_perfect_mode_usb_android_request">Android ve DAC, PCM biçimini desteklediğinde kodu çözülmüş ses için Bit-Perfect oynatma ister.</string>
@@ -1109,8 +1104,6 @@
     <string name="usb_allow_fixed_volume_confirm_message">Shift bu tür bir DAC\'ın ses düzeyini ayarlayamaz, bu yüzden tam ölçekte çalar ve yalnızca varsa DAC\'ın kendi düğmesi ses düzeyini denetler. Hassas kulaklıklarla tehlikeli derecede yüksek olabilir.</string>
     <string name="convert_for_limited_dac">Düşük özellikli DAC\'lar için dönüştür</string>
     <string name="convert_for_limited_dac_subtitle">USB ve kablolu. Yalnızca bir parça DAC\'ınızın en yüksek örnekleme hızını aşarsa yeniden örnekler.</string>
-    <string name="bit_perfect_confirm_title">Bit-Perfect çıkış açılsın mı?</string>
-    <string name="bit_perfect_confirm_message">DAC müziği tam ölçekte alır ve telefonun ses düğmeleri çalışmayabilir. Çalmadan önce DAC\'ın veya amfinin sesini kısın.</string>
     <string name="bit_perfect_status_active">%1$s · %2$s kHz · %3$d bit</string>
     <string name="bit_perfect_status_dac_limited">%1$s · %2$s kHz · %3$d bit · DAC üst sınırı, bu parçanın biçiminden dönüştürüldü</string>
     <string name="bit_perfect_status_inexact">%1$s · tam değil: bu kaynak kayıpsız PCM değil</string>

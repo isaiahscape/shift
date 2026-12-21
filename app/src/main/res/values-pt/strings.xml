@@ -234,7 +234,6 @@
     <string name="after_this_song">Depois desta música</string>
     <string name="api_token">Token da API</string>
     <string name="audio_quality_connection">Enquanto no %1$s</string>
-    <string name="back_in_future_version">De volta em uma versão futura</string>
     <string name="buttons">Botões</string>
     <string name="clear_name">Limpar nome</string>
     <string name="connect_account_first">Conecte uma conta primeiro</string>
@@ -333,7 +332,6 @@
     <string name="save_name">Salvar nome</string>
     <string name="saved_to_downloads">Salvo em Downloads</string>
     <string name="scrobbling_footer">Faça scrobble das suas reproduções para o Last.fm e ListenBrainz.</string>
-    <string name="scrobbling_paused_footer">Last.fm e ListenBrainz estão pausados para esta versão e retornarão mais tarde. As conexões existentes permanecem salvas.</string>
     <string name="search_this_list">Pesquisar nesta lista</string>
     <string name="share">Compartilhar</string>
     <string name="sharing_as">Compartilhando como @%1$s</string>
@@ -782,10 +780,8 @@
 
     <string name="sort_songs">Ordenar músicas</string>
 
-    <string name="source_already_added">Já adicionado como %1$s</string>
 
 
-    <string name="source_unrecognised">O Shift não reconheceu esse link</string>
 
 
 
@@ -1132,7 +1128,6 @@
     <string name="font_footer">Clássica traz de volta a letra mais grossa e compacta que o app usava antes de ser alinhado ao Apple Music.</string>
     <string name="bit_perfect_output">Saída Bit-Perfect</string>
     <string name="bit_perfect_bypassed_footer">A saída Bit-Perfect está pronta, então os ajustes esmaecidos são ignorados e as versões Dolby Atmos não são solicitadas. Eles voltam a funcionar quando o DAC é desconectado ou o modo é desativado.</string>
-    <string name="bit_perfect_sheet_warning">Envia a faixa ao DAC sem alterações. O equalizador, a normalização de volume, o fade cruzado, o Automix, a velocidade de reprodução e o volume do Shift são ignorados.</string>
     <string name="bit_perfect_mode_off_subtitle">O áudio passa pelo mixer do Android e pelos efeitos do Shift.</string>
     <string name="bit_perfect_mode_usb_android">DAC USB</string>
     <string name="bit_perfect_mode_usb_android_request">Solicita reprodução Bit-Perfect do áudio decodificado quando o Android e o DAC são compatíveis com seu formato PCM.</string>
@@ -1154,8 +1149,6 @@
     <string name="usb_allow_fixed_volume_confirm_message">O Shift não consegue definir o volume desse tipo de DAC, então ele toca em escala total e só o botão do próprio DAC, se houver, controla o nível. Isso pode ser perigosamente alto com fones sensíveis.</string>
     <string name="convert_for_limited_dac">Converter para DACs mais limitados</string>
     <string name="convert_for_limited_dac_subtitle">USB e com fio. Reamostra somente quando uma faixa excede a taxa de amostragem máxima do seu DAC.</string>
-    <string name="bit_perfect_confirm_title">Ativar a saída Bit-Perfect?</string>
-    <string name="bit_perfect_confirm_message">O DAC recebe a música em escala total, e os botões de volume do telefone podem parar de funcionar. Abaixe o DAC ou o amplificador antes de tocar.</string>
     <string name="bit_perfect_status_active">%1$s · %2$s kHz · %3$d bits</string>
     <string name="bit_perfect_status_dac_limited">%1$s · %2$s kHz · %3$d bits · máximo do DAC, convertido do formato desta faixa</string>
     <string name="bit_perfect_status_inexact">%1$s · não exato: esta fonte não é PCM sem perdas</string>

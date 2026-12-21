@@ -228,7 +228,6 @@
     <string name="after_this_song">在這首歌之後</string>
     <string name="api_token">API 令牌</string>
     <string name="audio_quality_connection">使用 %1$s 時</string>
-    <string name="back_in_future_version">將在未來版本中迴歸</string>
     <string name="buttons">按鈕</string>
     <string name="clear_name">清除名稱</string>
     <string name="connect_account_first">請先連線賬號</string>
@@ -351,7 +350,6 @@
     <string name="save_name">儲存名稱</string>
     <string name="saved_to_downloads">已儲存到 Downloads</string>
     <string name="scrobbling_footer">將你的收聽記錄 Scrobble 到 Last.fm 和 ListenBrainz。</string>
-    <string name="scrobbling_paused_footer">Last.fm 和 ListenBrainz 在此版本中已暫停，稍後會恢復。已有的連線仍會保留。</string>
     <string name="search_this_list">搜尋此列表</string>
     <string name="share">分享</string>
     <string name="sharing_as">以 @%1$s 身份分享</string>
@@ -761,10 +759,8 @@
 
     <string name="sort_songs">排序列</string>
 
-    <string name="source_already_added">已新增為 %1$s</string>
 
 
-    <string name="source_unrecognised">Shift 無法識別該連結</string>
 
 
 
@@ -1109,7 +1105,6 @@
     <string name="font_footer">舊版會恢復應用程式在配合 Apple Music 之前使用的較粗、較緊湊的字型。</string>
     <string name="bit_perfect_output">位元完美輸出</string>
     <string name="bit_perfect_bypassed_footer">位元完美輸出已就緒，因此變灰的設定會被略過，也不會要求 Dolby Atmos 版本。中斷 DAC 連線或關閉此模式後，它們會恢復運作。</string>
-    <string name="bit_perfect_sheet_warning">將曲目原樣傳送到 DAC。均衡器、響度標準化、交叉淡入淡出、Automix、播放速度和 Shift 的音量都會被略過。</string>
     <string name="bit_perfect_mode_off_subtitle">音訊會經過 Android 的混音器和 Shift 的音效。</string>
     <string name="bit_perfect_mode_usb_android">USB DAC</string>
     <string name="bit_perfect_mode_usb_android_request">當 Android 和 DAC 支援解碼後的 PCM 格式時，要求位元完美播放。</string>
@@ -1131,8 +1126,6 @@
     <string name="usb_allow_fixed_volume_confirm_message">Shift 無法設定這類 DAC 的音量，因此會以滿刻度播放，只有 DAC 本身的旋鈕（如果有）才能控制響度。使用靈敏的耳機時，聲音可能大到危險。</string>
     <string name="convert_for_limited_dac">為低規格 DAC 轉換</string>
     <string name="convert_for_limited_dac_subtitle">USB 與有線。只有曲目高於 DAC 的最高取樣率時才重新取樣。</string>
-    <string name="bit_perfect_confirm_title">開啟位元完美輸出？</string>
-    <string name="bit_perfect_confirm_message">DAC 會以滿刻度接收音樂，手機的音量鍵可能會失效。播放前請先調低 DAC 或擴大機的音量。</string>
     <string name="bit_perfect_status_active">%1$s · %2$s kHz · %3$d 位元</string>
     <string name="bit_perfect_status_dac_limited">%1$s · %2$s kHz · %3$d 位元 · DAC 上限，由此曲目的格式轉換而來</string>
     <string name="bit_perfect_status_inexact">%1$s · 不精確：此音源不是無損 PCM</string>

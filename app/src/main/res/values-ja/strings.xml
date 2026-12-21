@@ -228,7 +228,6 @@
     <string name="after_this_song">この曲の後に</string>
     <string name="api_token">APIトークン</string>
     <string name="audio_quality_connection">%1$s接続時</string>
-    <string name="back_in_future_version">今後のバージョンで復活予定</string>
     <string name="buttons">ボタン</string>
     <string name="clear_name">名前を消去</string>
     <string name="connect_account_first">先にアカウントを連携してください</string>
@@ -351,7 +350,6 @@
     <string name="save_name">名前を保存</string>
     <string name="saved_to_downloads">ダウンロードに保存済み</string>
     <string name="scrobbling_footer">再生した曲をLast.fmとListenBrainzにスクロブルします。</string>
-    <string name="scrobbling_paused_footer">Last.fmとListenBrainzは今回のリリースでは一時停止しており、後日再開されます。既存の連携は保存されたままです。</string>
     <string name="search_this_list">このリスト内を検索</string>
     <string name="share">共有</string>
     <string name="sharing_as">@%1$sとして共有中</string>
@@ -766,10 +764,8 @@
 
     <string name="sort_songs">曲を並べ替え</string>
 
-    <string name="source_already_added">%1$s として追加済み</string>
 
 
-    <string name="source_unrecognised">Shift はそのリンクを認識できませんでした</string>
 
 
 
@@ -1110,7 +1106,6 @@
     <string name="font_footer">「従来」では、Apple Music に合わせる前にアプリで使われていた、太めで詰まった書体に戻します。</string>
     <string name="bit_perfect_output">ビットパーフェクト出力</string>
     <string name="bit_perfect_bypassed_footer">ビットパーフェクト出力の準備ができているため、淡色表示の設定はバイパスされ、Dolby Atmos 版はリクエストされません。DAC を取り外すかモードをオフにすると、再び機能します。</string>
-    <string name="bit_perfect_sheet_warning">トラックを変更せずに DAC に送ります。イコライザー、音量の正規化、クロスフェード、オートミックス、再生速度、Shift の音量はバイパスされます。</string>
     <string name="bit_perfect_mode_off_subtitle">音声は Android のミキサーと Shift のエフェクトを通ります。</string>
     <string name="bit_perfect_mode_usb_android">USB DAC</string>
     <string name="bit_perfect_mode_usb_android_request">Android と DAC が PCM 形式に対応している場合、デコード済み音声のビットパーフェクト再生を要求します。</string>
@@ -1132,8 +1127,6 @@
     <string name="usb_allow_fixed_volume_confirm_message">Shift はこの種の DAC の音量を設定できないため、フルスケールで再生され、DAC 自体のつまみ（ある場合）でのみ音量を調節できます。感度の高いヘッドホンでは危険なほど大きな音になることがあります。</string>
     <string name="convert_for_limited_dac">低スペック DAC 向けに変換</string>
     <string name="convert_for_limited_dac_subtitle">USB と有線。曲のサンプルレートが DAC の最高サンプルレートを超える場合のみ変換します。</string>
-    <string name="bit_perfect_confirm_title">ビットパーフェクト出力をオンにしますか？</string>
-    <string name="bit_perfect_confirm_message">DAC にはフルスケールで音楽が送られ、スマートフォンの音量ボタンが機能しなくなることがあります。再生前に DAC またはアンプの音量を下げてください。</string>
     <string name="bit_perfect_status_active">%1$s · %2$s kHz · %3$d ビット</string>
     <string name="bit_perfect_status_dac_limited">%1$s · %2$s kHz · %3$d ビット · DAC の最大値、このトラックの形式から変換</string>
     <string name="bit_perfect_status_inexact">%1$s · 正確ではありません： このソースはロスレス PCM ではありません</string>

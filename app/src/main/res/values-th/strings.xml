@@ -241,7 +241,6 @@
     <string name="after_this_song">หลังเพลงนี้</string>
     <string name="api_token">โทเคน API</string>
     <string name="audio_quality_connection">ขณะใช้ %1$s</string>
-    <string name="back_in_future_version">จะกลับมาในเวอร์ชันถัดไป</string>
     <string name="buttons">ปุ่ม</string>
     <string name="clear_name">ล้างชื่อ</string>
     <string name="connect_account_first">เชื่อมต่อบัญชีก่อน</string>
@@ -366,7 +365,6 @@
     <string name="save_name">บันทึกชื่อ</string>
     <string name="saved_to_downloads">บันทึกลงการดาวน์โหลดแล้ว</string>
     <string name="scrobbling_footer">สโครบเบิลสิ่งที่คุณฟังไปยัง Last.fm และ ListenBrainz</string>
-    <string name="scrobbling_paused_footer">Last.fm และ ListenBrainz ถูกหยุดไว้ชั่วคราวสำหรับเวอร์ชันนี้ และจะกลับมาในภายหลัง การเชื่อมต่อที่มีอยู่ยังคงถูกบันทึกไว้</string>
     <string name="search_this_list">ค้นหาในรายการนี้</string>
     <string name="share">แชร์</string>
     <string name="sharing_as">กำลังแชร์ในชื่อ @%1$s</string>
@@ -672,9 +670,7 @@
 
     <string name="settings_search_empty">No settings match “%1$s”</string>
 
-    <string name="source_unrecognised">Shift could not tell what that link is</string>
 
-    <string name="source_already_added">Already added as %1$s</string>
 
 
 
@@ -1115,7 +1111,6 @@
     <string name="font_footer">แบบเดิมจะนำตัวอักษรที่หนาและชิดกว่าซึ่งแอปเคยใช้ก่อนปรับให้เข้ากับ Apple Music กลับมา</string>
     <string name="bit_perfect_output">เอาต์พุต Bit-Perfect</string>
     <string name="bit_perfect_bypassed_footer">เอาต์พุต Bit-Perfect พร้อมแล้ว การตั้งค่าที่จางจึงถูกข้ามและจะไม่ขอเวอร์ชัน Dolby Atmos การตั้งค่าเหล่านี้จะกลับมาทำงานเมื่อถอด DAC หรือปิดโหมดนี้</string>
-    <string name="bit_perfect_sheet_warning">ส่งแทร็กไปยัง DAC โดยไม่เปลี่ยนแปลง อีควอไลเซอร์ การปรับระดับความดัง ครอสเฟด Automix ความเร็วในการเล่น และระดับเสียงของ Shift จะถูกข้าม</string>
     <string name="bit_perfect_mode_off_subtitle">เสียงจะผ่านมิกเซอร์ของ Android และเอฟเฟกต์ของ Shift</string>
     <string name="bit_perfect_mode_usb_android">USB DAC</string>
     <string name="bit_perfect_mode_usb_android_request">ขอให้เล่นเสียงที่ถอดรหัสแบบบิตเพอร์เฟกต์เมื่อ Android และ DAC รองรับรูปแบบ PCM ของเสียงนั้น</string>
@@ -1137,8 +1132,6 @@
     <string name="usb_allow_fixed_volume_confirm_message">Shift ตั้งระดับเสียงของ DAC ประเภทนี้ไม่ได้ จึงเล่นที่ระดับเต็มสเกล และมีเพียงปุ่มหมุนของ DAC เอง (หากมี) ที่ควบคุมความดังได้ เสียงอาจดังจนเป็นอันตรายกับหูฟังที่มีความไวสูง</string>
     <string name="convert_for_limited_dac">แปลงสำหรับ DAC สเปกต่ำ</string>
     <string name="convert_for_limited_dac_subtitle">USB และแบบมีสาย จะแปลงอัตราการสุ่มตัวอย่างเฉพาะเมื่อแทร็กสูงกว่าอัตราสูงสุดของ DAC</string>
-    <string name="bit_perfect_confirm_title">เปิดเอาต์พุต Bit-Perfect ไหม</string>
-    <string name="bit_perfect_confirm_message">DAC จะได้รับเพลงที่ระดับเต็มสเกล และปุ่มระดับเสียงของโทรศัพท์อาจใช้ไม่ได้ ลดระดับเสียงของ DAC หรือแอมป์ก่อนเล่น</string>
     <string name="bit_perfect_status_active">%1$s · %2$s kHz · %3$d บิต</string>
     <string name="bit_perfect_status_dac_limited">%1$s · %2$s kHz · %3$d บิต · สูงสุดของ DAC แปลงจากฟอร์แมตของแทร็กนี้</string>
     <string name="bit_perfect_status_inexact">%1$s · ไม่ตรงทุกบิต: แหล่งนี้ไม่ใช่ PCM แบบไม่สูญเสียคุณภาพ</string>

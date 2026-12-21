@@ -233,7 +233,6 @@
     <string name="after_this_song">Après cette chanson</string>
     <string name="api_token">Jeton API</string>
     <string name="audio_quality_connection">En %1$s</string>
-    <string name="back_in_future_version">De retour dans une future version</string>
     <string name="buttons">Boutons</string>
     <string name="clear_name">Effacer le nom</string>
     <string name="connect_account_first">Connectez d\'abord un compte</string>
@@ -364,7 +363,6 @@
     <string name="save_name">Enregistrer le nom</string>
     <string name="saved_to_downloads">Enregistrée dans Téléchargements</string>
     <string name="scrobbling_footer">Scrobblez vos écoutes sur Last.fm et ListenBrainz.</string>
-    <string name="scrobbling_paused_footer">Last.fm et ListenBrainz sont en pause pour cette version et reviendront plus tard. Les connexions existantes restent enregistrées.</string>
     <string name="search_this_list">Rechercher dans cette liste</string>
     <string name="share">Partager</string>
     <string name="sharing_as">Partage en tant que @%1$s</string>
@@ -781,10 +779,8 @@
 
     <string name="sort_songs">Trier les morceaux</string>
 
-    <string name="source_already_added">Déjà ajouté en tant que %1$s</string>
 
 
-    <string name="source_unrecognised">Shift n\'a pas reconnu ce lien</string>
 
 
 
@@ -1131,7 +1127,6 @@
     <string name="font_footer">Classique rétablit la typographie plus épaisse et plus serrée que l\'app utilisait avant de s\'aligner sur Apple Music.</string>
     <string name="bit_perfect_output">Sortie Bit-Perfect</string>
     <string name="bit_perfect_bypassed_footer">La sortie Bit-Perfect est prête : les réglages grisés sont donc contournés et les versions Dolby Atmos ne sont pas demandées. Ils fonctionnent à nouveau quand le DAC est débranché ou que le mode est désactivé.</string>
-    <string name="bit_perfect_sheet_warning">Envoie le morceau au DAC sans modification. L\'égaliseur, la normalisation du volume, le fondu enchaîné, Automix, la vitesse de lecture et le volume de Shift sont contournés.</string>
     <string name="bit_perfect_mode_off_subtitle">Le son passe par le mixeur d\'Android et les effets de Shift.</string>
     <string name="bit_perfect_mode_usb_android">DAC USB</string>
     <string name="bit_perfect_mode_usb_android_request">Demande une lecture Bit-Perfect du son décodé si Android et le DAC prennent en charge son format PCM.</string>
@@ -1153,8 +1148,6 @@
     <string name="usb_allow_fixed_volume_confirm_message">Shift ne peut pas régler le volume de ce type de DAC : il joue donc à pleine échelle et seul son propre bouton, s\'il en a un, contrôle le niveau. Cela peut être dangereusement fort avec un casque sensible.</string>
     <string name="convert_for_limited_dac">Convertir pour les DAC plus limités</string>
     <string name="convert_for_limited_dac_subtitle">USB et filaire. Rééchantillonne uniquement lorsqu’un morceau dépasse la fréquence d’échantillonnage maximale de votre DAC.</string>
-    <string name="bit_perfect_confirm_title">Activer la sortie Bit-Perfect ?</string>
-    <string name="bit_perfect_confirm_message">Le DAC reçoit la musique à pleine échelle et les boutons de volume du téléphone peuvent cesser de fonctionner. Baissez le DAC ou l\'amplificateur avant de lancer la lecture.</string>
     <string name="bit_perfect_status_active">%1$s · %2$s kHz · %3$d bits</string>
     <string name="bit_perfect_status_dac_limited">%1$s · %2$s kHz · %3$d bits · maximum du DAC, converti depuis le format de ce morceau</string>
     <string name="bit_perfect_status_inexact">%1$s · inexact : cette source n\'est pas du PCM sans perte</string>
