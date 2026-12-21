@@ -18,6 +18,8 @@ import app.shift.player.playback.AutoMixVisualFeed
 import app.shift.player.playback.EqLayout
 import app.shift.player.playback.EqualizerPreset
 import app.shift.player.playback.smart.AutomixPack
+import app.shift.player.playback.smart.MixItCodec
+import app.shift.player.playback.smart.MixItShape
 import app.shift.player.ui.player.AutoMixArtworkPreferences
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -419,6 +421,15 @@ object AppSettings {
 
     /** The CPU budget used by Beat This! and vocal analysis for Automix. */
     val automixPerformanceMode = MutableStateFlow(AutomixPerformanceMode.BALANCED)
+
+    private val _mixItEnabled = MutableStateFlow(false)
+
+    /** Mix it: every Automix blend follows [mixIt] instead of Automix's own faders. Off by default. */
+    val mixItEnabled = _mixItEnabled.asStateFlow()
+    private val _mixIt = MutableStateFlow(MixItShape())
+
+    /** The listener's Mix it shape, always sanitized; see [app.shift.player.playback.smart.withMixIt]. */
+    val mixIt = _mixIt.asStateFlow()
     val skipSilence = MutableStateFlow(false)
 
     /** Requested PCM representation at the Android AudioTrack boundary. */
@@ -1181,6 +1192,8 @@ object AppSettings {
                 prefs.getString(KEY_AUTOMIX_PERFORMANCE_MODE, null) ?: AutomixPerformanceMode.BALANCED.name,
             )
         }.getOrDefault(AutomixPerformanceMode.BALANCED)
+        _mixItEnabled.value = prefs.getBoolean(KEY_MIX_IT_ENABLED, false)
+        _mixIt.value = MixItCodec.decode(prefs.getString(KEY_MIX_IT_SHAPE, null))
         skipSilence.value = prefs.getBoolean(KEY_SKIP_SILENCE, false)
         outputPcmMode.value = runCatching {
             OutputPcmMode.valueOf(
@@ -1672,6 +1685,20 @@ object AppSettings {
         automixPerformanceMode.value = value
         prefs.edit().putString(KEY_AUTOMIX_PERFORMANCE_MODE, value.name).apply()
     }
+
+    fun setMixItEnabled(value: Boolean) {
+        _mixItEnabled.value = value
+        prefs.edit().putBoolean(KEY_MIX_IT_ENABLED, value).apply()
+    }
+
+    /** Stores [shape] sanitized, as one JSON string ([MixItCodec]), so backups carry it whole. */
+    fun setMixIt(shape: MixItShape) {
+        val clean = shape.sanitized()
+        _mixIt.value = clean
+        prefs.edit().putString(KEY_MIX_IT_SHAPE, MixItCodec.encode(clean)).apply()
+    }
+
+    fun resetMixIt() = setMixIt(MixItShape())
 
     fun setSkipSilence(value: Boolean) {
         skipSilence.value = value
@@ -3286,6 +3313,8 @@ object AppSettings {
     private const val KEY_AUTOMIX_MINI_ART_TRANSITION = "automix_mini_art_transition"
     private const val KEY_SLEEP_TIMER_FADE_OUT = "sleep_timer_fade_out"
     private const val KEY_AUTOMIX_PERFORMANCE_MODE = "automix_performance_mode"
+    private const val KEY_MIX_IT_ENABLED = "mix_it_enabled"
+    private const val KEY_MIX_IT_SHAPE = "mix_it_shape"
     private const val KEY_SKIP_SILENCE = "skip_silence"
     private const val KEY_OUTPUT_PCM_MODE = "output_pcm_mode"
     private const val KEY_BIT_PERFECT_MODE = "bit_perfect_mode"

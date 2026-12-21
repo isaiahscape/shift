@@ -670,6 +670,62 @@
 
     <string name="automix_performance_warning">ביצועים גבוהים מנתחים מהר יותר, אך צורכים יותר סוללה.</string>
 
+    <string name="mix_it">Mix it</string>
+
+    <string name="mix_it_subtitle">עצבו בעצמכם כל מעבר של Automix</string>
+
+    <string name="mix_it_use">השתמש ב-Mix it</string>
+
+    <string name="mix_it_on">מופעל</string>
+
+    <string name="mix_it_song1">שיר 1</string>
+
+    <string name="mix_it_song2">שיר 2</string>
+
+    <string name="mix_it_song1_fade">שיר 1 דוהה</string>
+
+    <string name="mix_it_song2_fade">שיר 2 מופיע בהדרגה</string>
+
+    <string name="mix_it_presets">הגדרות מוכנות</string>
+
+    <string name="mix_it_preset_smooth">מיזוג חלק</string>
+
+    <string name="mix_it_preset_club">החלפת בס למועדון</string>
+
+    <string name="mix_it_preset_echo">נפילה עם הד</string>
+
+    <string name="mix_it_preset_filter">מעבר עם פילטר</string>
+
+    <string name="mix_it_length">אורך</string>
+
+    <string name="mix_it_length_auto">אוטומטי</string>
+
+    <string name="mix_it_bars">%1$d תיבות</string>
+
+    <string name="mix_it_song1_effect">אפקט שיר 1</string>
+
+    <string name="mix_it_song2_effect">אפקט שיר 2</string>
+
+    <string name="mix_it_effect_fade">דהייה</string>
+
+    <string name="mix_it_effect_echo">הד</string>
+
+    <string name="mix_it_effect_low_pass">מסנן מעביר נמוכים</string>
+
+    <string name="mix_it_effect_high_pass">מסנן מעביר גבוהים</string>
+
+    <string name="mix_it_bass_swap">החלפת בס</string>
+
+    <string name="mix_it_bass_swap_subtitle">מעביר את הבס משיר אחד לשני בדיוק על הביט</string>
+
+    <string name="mix_it_swap_point">נקודת החלפה</string>
+
+    <string name="mix_it_auto">אוטומטי</string>
+
+    <string name="mix_it_reset">איפוס לברירת המחדל</string>
+
+    <string name="mix_it_beat_note">הד, מסננים והחלפת בס דורשים את הביט של השיר; בלעדיו, Mix it מבצע דהייה בלבד</string>
+
     <string name="blur_unfocused_lyrics">טשטש מילים שאינן בפוקוס</string>
 
     <string name="blur_unfocused_lyrics_subtitle">שומר על המיקוד בשורה הנוכחית</string>

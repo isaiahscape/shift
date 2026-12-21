@@ -669,6 +669,62 @@
 
     <string name="automix_performance_warning">Une performance plus élevée analyse plus vite mais utilise plus de batterie.</string>
 
+    <string name="mix_it">Mix it</string>
+
+    <string name="mix_it_subtitle">Réglez vous-même chaque transition Automix</string>
+
+    <string name="mix_it_use">Utiliser Mix it</string>
+
+    <string name="mix_it_on">Activé</string>
+
+    <string name="mix_it_song1">Titre 1</string>
+
+    <string name="mix_it_song2">Titre 2</string>
+
+    <string name="mix_it_song1_fade">Le titre 1 s\'estompe</string>
+
+    <string name="mix_it_song2_fade">Le titre 2 apparaît en fondu</string>
+
+    <string name="mix_it_presets">Préréglages</string>
+
+    <string name="mix_it_preset_smooth">Fondu doux</string>
+
+    <string name="mix_it_preset_club">Échange de basses club</string>
+
+    <string name="mix_it_preset_echo">Chute en écho</string>
+
+    <string name="mix_it_preset_filter">Balayage par filtre</string>
+
+    <string name="mix_it_length">Durée</string>
+
+    <string name="mix_it_length_auto">Automatique</string>
+
+    <string name="mix_it_bars">%1$d mesures</string>
+
+    <string name="mix_it_song1_effect">Effet du titre 1</string>
+
+    <string name="mix_it_song2_effect">Effet du titre 2</string>
+
+    <string name="mix_it_effect_fade">Fondu</string>
+
+    <string name="mix_it_effect_echo">Écho</string>
+
+    <string name="mix_it_effect_low_pass">Passe-bas</string>
+
+    <string name="mix_it_effect_high_pass">Passe-haut</string>
+
+    <string name="mix_it_bass_swap">Échange de basses</string>
+
+    <string name="mix_it_bass_swap_subtitle">Passe la basse d\'un titre à l\'autre sur le temps</string>
+
+    <string name="mix_it_swap_point">Point d\'échange</string>
+
+    <string name="mix_it_auto">Automatique</string>
+
+    <string name="mix_it_reset">Rétablir par défaut</string>
+
+    <string name="mix_it_beat_note">L\'écho, les filtres et l\'échange de basses ont besoin du rythme d\'un titre ; sans lui, Mix it ne fait que des fondus</string>
+
     <string name="blur_unfocused_lyrics">Flouter les paroles non actives</string>
 
     <string name="blur_unfocused_lyrics_subtitle">Garde l\'attention sur la ligne actuelle</string>

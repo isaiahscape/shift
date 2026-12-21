@@ -693,6 +693,62 @@
 
     <string name="automix_performance_warning">Высокая производительность быстрее анализирует треки, но сильнее садит батарею.</string>
 
+    <string name="mix_it">Mix it</string>
+
+    <string name="mix_it_subtitle">Настройте каждый переход Automix сами</string>
+
+    <string name="mix_it_use">Использовать Mix it</string>
+
+    <string name="mix_it_on">Вкл.</string>
+
+    <string name="mix_it_song1">Трек 1</string>
+
+    <string name="mix_it_song2">Трек 2</string>
+
+    <string name="mix_it_song1_fade">Трек 1 затухает</string>
+
+    <string name="mix_it_song2_fade">Трек 2 нарастает</string>
+
+    <string name="mix_it_presets">Пресеты</string>
+
+    <string name="mix_it_preset_smooth">Плавное сведение</string>
+
+    <string name="mix_it_preset_club">Смена баса в клубе</string>
+
+    <string name="mix_it_preset_echo">Спад с эхом</string>
+
+    <string name="mix_it_preset_filter">Проход фильтром</string>
+
+    <string name="mix_it_length">Длительность</string>
+
+    <string name="mix_it_length_auto">Автоматически</string>
+
+    <string name="mix_it_bars">Тактов: %1$d</string>
+
+    <string name="mix_it_song1_effect">Эффект трека 1</string>
+
+    <string name="mix_it_song2_effect">Эффект трека 2</string>
+
+    <string name="mix_it_effect_fade">Затухание</string>
+
+    <string name="mix_it_effect_echo">Эхо</string>
+
+    <string name="mix_it_effect_low_pass">Низкочастотный фильтр</string>
+
+    <string name="mix_it_effect_high_pass">Высокочастотный фильтр</string>
+
+    <string name="mix_it_bass_swap">Смена баса</string>
+
+    <string name="mix_it_bass_swap_subtitle">Передаёт бас от одного трека к другому на бите</string>
+
+    <string name="mix_it_swap_point">Точка смены</string>
+
+    <string name="mix_it_auto">Автоматически</string>
+
+    <string name="mix_it_reset">Сбросить до стандартных</string>
+
+    <string name="mix_it_beat_note">Эхо, фильтры и смена баса требуют бита трека; без него Mix it только затухает</string>
+
     <string name="blur_unfocused_lyrics">Размывать неактивные строки</string>
 
     <string name="blur_unfocused_lyrics_subtitle">Акцентирует внимание на текущей строке</string>

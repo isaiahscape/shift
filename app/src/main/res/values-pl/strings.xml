@@ -703,6 +703,62 @@
 
     <string name="automix_performance_warning">Wyższa wydajność szybciej analizuje utwory, ale zużywa więcej baterii.</string>
 
+    <string name="mix_it">Mix it</string>
+
+    <string name="mix_it_subtitle">Samodzielnie ustawiaj każde przejście Automix</string>
+
+    <string name="mix_it_use">Użyj Mix it</string>
+
+    <string name="mix_it_on">Włączone</string>
+
+    <string name="mix_it_song1">Utwór 1</string>
+
+    <string name="mix_it_song2">Utwór 2</string>
+
+    <string name="mix_it_song1_fade">Utwór 1 wycisza się</string>
+
+    <string name="mix_it_song2_fade">Utwór 2 narasta</string>
+
+    <string name="mix_it_presets">Ustawienia gotowe</string>
+
+    <string name="mix_it_preset_smooth">Płynne przejście</string>
+
+    <string name="mix_it_preset_club">Zmiana basu w klubie</string>
+
+    <string name="mix_it_preset_echo">Opadanie z echem</string>
+
+    <string name="mix_it_preset_filter">Przejazd filtrem</string>
+
+    <string name="mix_it_length">Długość</string>
+
+    <string name="mix_it_length_auto">Automatyczna</string>
+
+    <string name="mix_it_bars">Takty: %1$d</string>
+
+    <string name="mix_it_song1_effect">Efekt utworu 1</string>
+
+    <string name="mix_it_song2_effect">Efekt utworu 2</string>
+
+    <string name="mix_it_effect_fade">Wyciszenie</string>
+
+    <string name="mix_it_effect_echo">Echo</string>
+
+    <string name="mix_it_effect_low_pass">Dolnoprzepustowy</string>
+
+    <string name="mix_it_effect_high_pass">Górnoprzepustowy</string>
+
+    <string name="mix_it_bass_swap">Zamiana basu</string>
+
+    <string name="mix_it_bass_swap_subtitle">Przekazuje bas z jednego utworu do drugiego w takt</string>
+
+    <string name="mix_it_swap_point">Punkt zamiany</string>
+
+    <string name="mix_it_auto">Automatyczny</string>
+
+    <string name="mix_it_reset">Przywróć domyślne</string>
+
+    <string name="mix_it_beat_note">Echo, filtry i zamiana basu wymagają rytmu utworu; bez niego Mix it tylko wycisza</string>
+
     <string name="blur_unfocused_lyrics">Rozmywaj nieaktywne wersy</string>
 
     <string name="blur_unfocused_lyrics_subtitle">Utrzymuje skupienie na bieżącej linii</string>

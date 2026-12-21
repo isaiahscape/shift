@@ -668,6 +668,62 @@
 
     <string name="automix_performance_warning">Höhere Leistung analysiert schneller, verbraucht aber mehr Akku.</string>
 
+    <string name="mix_it">Mix it</string>
+
+    <string name="mix_it_subtitle">Gestalte jeden Automix-Übergang selbst</string>
+
+    <string name="mix_it_use">Mix it verwenden</string>
+
+    <string name="mix_it_on">An</string>
+
+    <string name="mix_it_song1">Titel 1</string>
+
+    <string name="mix_it_song2">Titel 2</string>
+
+    <string name="mix_it_song1_fade">Titel 1 blendet aus</string>
+
+    <string name="mix_it_song2_fade">Titel 2 blendet ein</string>
+
+    <string name="mix_it_presets">Voreinstellungen</string>
+
+    <string name="mix_it_preset_smooth">Sanfte Überblendung</string>
+
+    <string name="mix_it_preset_club">Bass-Wechsel im Club</string>
+
+    <string name="mix_it_preset_echo">Echo-Einsatz</string>
+
+    <string name="mix_it_preset_filter">Filterfahrt</string>
+
+    <string name="mix_it_length">Länge</string>
+
+    <string name="mix_it_length_auto">Automatisch</string>
+
+    <string name="mix_it_bars">%1$d Takte</string>
+
+    <string name="mix_it_song1_effect">Effekt Titel 1</string>
+
+    <string name="mix_it_song2_effect">Effekt Titel 2</string>
+
+    <string name="mix_it_effect_fade">Überblendung</string>
+
+    <string name="mix_it_effect_echo">Echo</string>
+
+    <string name="mix_it_effect_low_pass">Tiefpass</string>
+
+    <string name="mix_it_effect_high_pass">Hochpass</string>
+
+    <string name="mix_it_bass_swap">Bass-Wechsel</string>
+
+    <string name="mix_it_bass_swap_subtitle">Übergibt den Bass im Takt von einem Titel zum anderen</string>
+
+    <string name="mix_it_swap_point">Wechselpunkt</string>
+
+    <string name="mix_it_auto">Automatisch</string>
+
+    <string name="mix_it_reset">Auf Standard zurücksetzen</string>
+
+    <string name="mix_it_beat_note">Echo, Filter und Bass-Wechsel brauchen den Beat eines Titels; ohne ihn blendet Mix it nur aus</string>
+
     <string name="blur_unfocused_lyrics">Nicht aktive Songtexte weichzeichnen</string>
 
     <string name="blur_unfocused_lyrics_subtitle">Hält den Fokus auf der aktuellen Zeile</string>

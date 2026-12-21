@@ -668,6 +668,62 @@
 
     <string name="automix_performance_warning">उच्च प्रदर्शन तेजी से विश्लेषण करता है लेकिन अधिक बैटरी की खपत करता है।</string>
 
+    <string name="mix_it">Mix it</string>
+
+    <string name="mix_it_subtitle">हर Automix ट्रांज़िशन खुद तय करें</string>
+
+    <string name="mix_it_use">Mix it इस्तेमाल करें</string>
+
+    <string name="mix_it_on">चालू</string>
+
+    <string name="mix_it_song1">गाना 1</string>
+
+    <string name="mix_it_song2">गाना 2</string>
+
+    <string name="mix_it_song1_fade">गाना 1 फ़ेड आउट होता है</string>
+
+    <string name="mix_it_song2_fade">गाना 2 फ़ेड इन होता है</string>
+
+    <string name="mix_it_presets">प्रीसेट</string>
+
+    <string name="mix_it_preset_smooth">स्मूद ब्लेंड</string>
+
+    <string name="mix_it_preset_club">क्लब बास स्वैप</string>
+
+    <string name="mix_it_preset_echo">इको ड्रॉप</string>
+
+    <string name="mix_it_preset_filter">फ़िल्टर राइड</string>
+
+    <string name="mix_it_length">लंबाई</string>
+
+    <string name="mix_it_length_auto">अपने-आप</string>
+
+    <string name="mix_it_bars">%1$d बार</string>
+
+    <string name="mix_it_song1_effect">गाना 1 इफ़ेक्ट</string>
+
+    <string name="mix_it_song2_effect">गाना 2 इफ़ेक्ट</string>
+
+    <string name="mix_it_effect_fade">फ़ेड</string>
+
+    <string name="mix_it_effect_echo">इको</string>
+
+    <string name="mix_it_effect_low_pass">लो-पास</string>
+
+    <string name="mix_it_effect_high_pass">हाई-पास</string>
+
+    <string name="mix_it_bass_swap">बास स्वैप</string>
+
+    <string name="mix_it_bass_swap_subtitle">बीट पर बास को एक गाने से दूसरे में सौंपें</string>
+
+    <string name="mix_it_swap_point">स्वैप पॉइंट</string>
+
+    <string name="mix_it_auto">अपने-आप</string>
+
+    <string name="mix_it_reset">डिफ़ॉल्ट पर रीसेट करें</string>
+
+    <string name="mix_it_beat_note">इको, फ़िल्टर और बास स्वैप को गाने की बीट चाहिए; उसके बिना, Mix it सिर्फ़ फ़ेड करता है</string>
+
     <string name="blur_unfocused_lyrics">अकेंद्रित बोल धुंधले करें</string>
 
     <string name="blur_unfocused_lyrics_subtitle">वर्तमान पंक्ति पर ध्यान केंद्रित रखता है</string>

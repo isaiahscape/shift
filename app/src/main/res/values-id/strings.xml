@@ -649,6 +649,62 @@
 
     <string name="automix_performance_warning">Performa lebih tinggi menganalisis lebih cepat tetapi menggunakan lebih banyak baterai.</string>
 
+    <string name="mix_it">Mix it</string>
+
+    <string name="mix_it_subtitle">Atur sendiri setiap transisi Automix</string>
+
+    <string name="mix_it_use">Gunakan Mix it</string>
+
+    <string name="mix_it_on">Aktif</string>
+
+    <string name="mix_it_song1">Lagu 1</string>
+
+    <string name="mix_it_song2">Lagu 2</string>
+
+    <string name="mix_it_song1_fade">Lagu 1 memudar</string>
+
+    <string name="mix_it_song2_fade">Lagu 2 memudar masuk</string>
+
+    <string name="mix_it_presets">Preset</string>
+
+    <string name="mix_it_preset_smooth">Campuran halus</string>
+
+    <string name="mix_it_preset_club">Tukar bass klub</string>
+
+    <string name="mix_it_preset_echo">Jatuh gema</string>
+
+    <string name="mix_it_preset_filter">Geser filter</string>
+
+    <string name="mix_it_length">Durasi</string>
+
+    <string name="mix_it_length_auto">Otomatis</string>
+
+    <string name="mix_it_bars">%1$d birama</string>
+
+    <string name="mix_it_song1_effect">Efek lagu 1</string>
+
+    <string name="mix_it_song2_effect">Efek lagu 2</string>
+
+    <string name="mix_it_effect_fade">Pudar</string>
+
+    <string name="mix_it_effect_echo">Gema</string>
+
+    <string name="mix_it_effect_low_pass">Low-pass</string>
+
+    <string name="mix_it_effect_high_pass">High-pass</string>
+
+    <string name="mix_it_bass_swap">Tukar bass</string>
+
+    <string name="mix_it_bass_swap_subtitle">Pindahkan bass dari satu lagu ke lagu lain tepat di ketukan</string>
+
+    <string name="mix_it_swap_point">Titik tukar</string>
+
+    <string name="mix_it_auto">Otomatis</string>
+
+    <string name="mix_it_reset">Atur ulang ke bawaan</string>
+
+    <string name="mix_it_beat_note">Gema, filter, dan tukar bass memerlukan ketukan lagu; tanpa itu, Mix it hanya memudar</string>
+
     <string name="blur_unfocused_lyrics">Buramkan lirik yang tidak aktif</string>
 
     <string name="blur_unfocused_lyrics_subtitle">Menjaga fokus pada baris saat ini</string>

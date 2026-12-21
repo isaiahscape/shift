@@ -649,6 +649,62 @@
 
     <string name="automix_performance_warning">性能越高分析越快，但可能会更耗电并使设备发热。</string>
 
+    <string name="mix_it">Mix it</string>
+
+    <string name="mix_it_subtitle">自己设定每一次 Automix 过渡</string>
+
+    <string name="mix_it_use">使用 Mix it</string>
+
+    <string name="mix_it_on">开</string>
+
+    <string name="mix_it_song1">歌曲 1</string>
+
+    <string name="mix_it_song2">歌曲 2</string>
+
+    <string name="mix_it_song1_fade">歌曲 1 淡出</string>
+
+    <string name="mix_it_song2_fade">歌曲 2 淡入</string>
+
+    <string name="mix_it_presets">预设</string>
+
+    <string name="mix_it_preset_smooth">平滑混合</string>
+
+    <string name="mix_it_preset_club">夜店低音交换</string>
+
+    <string name="mix_it_preset_echo">回声落下</string>
+
+    <string name="mix_it_preset_filter">滤镜推进</string>
+
+    <string name="mix_it_length">时长</string>
+
+    <string name="mix_it_length_auto">自动</string>
+
+    <string name="mix_it_bars">%1$d 小节</string>
+
+    <string name="mix_it_song1_effect">歌曲 1 效果</string>
+
+    <string name="mix_it_song2_effect">歌曲 2 效果</string>
+
+    <string name="mix_it_effect_fade">淡入淡出</string>
+
+    <string name="mix_it_effect_echo">回声</string>
+
+    <string name="mix_it_effect_low_pass">低通</string>
+
+    <string name="mix_it_effect_high_pass">高通</string>
+
+    <string name="mix_it_bass_swap">低音交换</string>
+
+    <string name="mix_it_bass_swap_subtitle">在节拍上把低音从一首歌交给另一首</string>
+
+    <string name="mix_it_swap_point">交换点</string>
+
+    <string name="mix_it_auto">自动</string>
+
+    <string name="mix_it_reset">恢复默认</string>
+
+    <string name="mix_it_beat_note">回声、滤镜和低音交换需要歌曲的节拍；没有节拍时，Mix it 只做淡入淡出</string>
+
     <string name="blur_unfocused_lyrics">虚化非焦点歌词</string>
 
     <string name="blur_unfocused_lyrics_subtitle">突出显示当前歌词行</string>

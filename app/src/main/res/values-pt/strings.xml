@@ -670,6 +670,62 @@
 
     <string name="automix_performance_warning">Maior desempenho analisa mais rápido, mas gasta mais bateria e aquece o dispositivo.</string>
 
+    <string name="mix_it">Mix it</string>
+
+    <string name="mix_it_subtitle">Defina você mesmo cada transição do Automix</string>
+
+    <string name="mix_it_use">Usar Mix it</string>
+
+    <string name="mix_it_on">Ligado</string>
+
+    <string name="mix_it_song1">Música 1</string>
+
+    <string name="mix_it_song2">Música 2</string>
+
+    <string name="mix_it_song1_fade">Música 1 faz fade out</string>
+
+    <string name="mix_it_song2_fade">Música 2 faz fade in</string>
+
+    <string name="mix_it_presets">Predefinições</string>
+
+    <string name="mix_it_preset_smooth">Transição suave</string>
+
+    <string name="mix_it_preset_club">Troca de graves de club</string>
+
+    <string name="mix_it_preset_echo">Queda com eco</string>
+
+    <string name="mix_it_preset_filter">Passeio com filtro</string>
+
+    <string name="mix_it_length">Duração</string>
+
+    <string name="mix_it_length_auto">Automática</string>
+
+    <string name="mix_it_bars">%1$d compassos</string>
+
+    <string name="mix_it_song1_effect">Efeito da música 1</string>
+
+    <string name="mix_it_song2_effect">Efeito da música 2</string>
+
+    <string name="mix_it_effect_fade">Fade</string>
+
+    <string name="mix_it_effect_echo">Eco</string>
+
+    <string name="mix_it_effect_low_pass">Passa-baixa</string>
+
+    <string name="mix_it_effect_high_pass">Passa-alta</string>
+
+    <string name="mix_it_bass_swap">Troca de graves</string>
+
+    <string name="mix_it_bass_swap_subtitle">Passa os graves de uma música para a outra no tempo</string>
+
+    <string name="mix_it_swap_point">Ponto de troca</string>
+
+    <string name="mix_it_auto">Automático</string>
+
+    <string name="mix_it_reset">Restaurar padrão</string>
+
+    <string name="mix_it_beat_note">Eco, filtros e troca de graves precisam da batida de uma música; sem ela, o Mix it faz apenas fade</string>
+
     <string name="blur_unfocused_lyrics">Desfocar letras sem foco</string>
 
     <string name="blur_unfocused_lyrics_subtitle">Mantém o destaque na linha atual</string>

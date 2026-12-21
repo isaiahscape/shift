@@ -720,6 +720,62 @@
 
     <string name="automix_performance_warning">高いパフォーマンスを設定すると分析が速くなりますが、バッテリーを多く消費し端末が温かくなる可能性があります。</string>
 
+    <string name="mix_it">Mix it</string>
+
+    <string name="mix_it_subtitle">すべての Automix のつなぎ方を自分で調整</string>
+
+    <string name="mix_it_use">Mix it を使う</string>
+
+    <string name="mix_it_on">オン</string>
+
+    <string name="mix_it_song1">曲 1</string>
+
+    <string name="mix_it_song2">曲 2</string>
+
+    <string name="mix_it_song1_fade">曲 1 がフェードアウト</string>
+
+    <string name="mix_it_song2_fade">曲 2 がフェードイン</string>
+
+    <string name="mix_it_presets">プリセット</string>
+
+    <string name="mix_it_preset_smooth">なめらかなブレンド</string>
+
+    <string name="mix_it_preset_club">クラブ風ベースの入れ替え</string>
+
+    <string name="mix_it_preset_echo">エコーで落とす</string>
+
+    <string name="mix_it_preset_filter">フィルターの移り変わり</string>
+
+    <string name="mix_it_length">長さ</string>
+
+    <string name="mix_it_length_auto">自動</string>
+
+    <string name="mix_it_bars">%1$d 小節</string>
+
+    <string name="mix_it_song1_effect">曲 1 のエフェクト</string>
+
+    <string name="mix_it_song2_effect">曲 2 のエフェクト</string>
+
+    <string name="mix_it_effect_fade">フェード</string>
+
+    <string name="mix_it_effect_echo">エコー</string>
+
+    <string name="mix_it_effect_low_pass">ローパス</string>
+
+    <string name="mix_it_effect_high_pass">ハイパス</string>
+
+    <string name="mix_it_bass_swap">ベースの入れ替え</string>
+
+    <string name="mix_it_bass_swap_subtitle">ビートに合わせて、ベースを一方の曲からもう一方へ受け渡します</string>
+
+    <string name="mix_it_swap_point">入れ替えポイント</string>
+
+    <string name="mix_it_auto">自動</string>
+
+    <string name="mix_it_reset">初期設定に戻す</string>
+
+    <string name="mix_it_beat_note">エコー、フィルター、ベースの入れ替えには曲のビートが必要です。ビートがない場合、Mix it はフェードのみになります</string>
+
 
 
 
