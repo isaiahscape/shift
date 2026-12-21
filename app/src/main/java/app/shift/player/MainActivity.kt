@@ -1011,15 +1011,8 @@ private fun ShiftApp(
         }
     }
 
-    // Held, not rebuilt. `listOf` hands back a new instance on every pass, and a
-    // List is not a type the compiler can call stable, so under strong skipping
-    // the bar this is handed to compares it by identity, never matches, and so
-    // can never skip. This composable re-runs on every frame of a scroll — it
-    // reads [scrolled] — which made the whole floating bar, both of its states
-    // and everything on them recompose once per frame for the length of
-    // a fold. Keyed on the labels so a locale change still rebuilds it.
-    val localMusicLabel = stringResource(R.string.local_music)
-    val searchLabel = stringResource(R.string.search)
+    // The bar's tabs are held, not rebuilt, in [rememberBarTabs] (see there for why). Library's
+    // and Search's names are read where a queue is named after them rather than held here.
     val queueLabel = stringResource(R.string.queue)
     // The tabs the listener keeps in the bar; one switched off while open hands over to Home.
     // Its labels and the open tab's place are read off it, not held here: no register to spare.
@@ -1342,7 +1335,7 @@ private fun ShiftApp(
                 is LinkRequest.Search -> {
                     val song = viewModel.playableFor(request.query)
                     if (song != null) {
-                        playAlone(song, QueueSource(searchLabel, PlaybackSourceType.SEARCH))
+                        playAlone(song, QueueSource(context.getString(R.string.search), PlaybackSourceType.SEARCH))
                     } else {
                         // "Play X" found nothing here, so the search it fell back
                         // to is a better answer than silence is.
@@ -2357,7 +2350,7 @@ private fun ShiftApp(
                                         playFrom(
                                             songs,
                                             index,
-                                            QueueSource(localMusicLabel, PlaybackSourceType.BROWSE, "local:all"),
+                                            QueueSource(context.getString(R.string.local_music), PlaybackSourceType.BROWSE, "local:all"),
                                         )
                                     }
                                 },
@@ -4660,6 +4653,10 @@ private class BarTabs(val order: List<Int>, val tabs: List<BottomTab>) {
 }
 
 /**
+ * Held, not rebuilt: `listOf` hands back a new instance on every pass, and a List is not a
+ * type the compiler can call stable, so the bar would compare it by identity, never match,
+ * and recompose on every frame of a scroll. Keyed on the labels so a locale change rebuilds it.
+ *
  * The bar's tabs as the listener keeps them, collected here rather than in [ShiftApp],
  * which has no register to spare. A tab switched off while it is the one open would
  * leave nothing lit in the bar, so [onHidden] moves away from it.
