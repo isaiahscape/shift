@@ -142,6 +142,7 @@ import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import app.shift.player.ui.components.ExplicitBadge
 import app.shift.player.ui.components.menuAnchor
+import app.shift.player.ui.theme.HideNavigationBar
 import app.shift.player.ui.theme.HideStatusBar
 import app.shift.player.ui.theme.StatusBarIcons
 import app.shift.player.ui.theme.stableStatusBarInsets
@@ -1324,6 +1325,9 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
 
     val media = rememberNowPlayingMediaState(args, prefs, modals, remoteArt)
     with(media) {
+    // Landscape, and lyrics in portrait, give the navigation bar's strip back
+    // to the player; a swipe from that edge still shows it for a moment.
+    HideNavigationBar(!layoutPreview && (sideways || lyricsOpen))
     // Whether the lyrics or queue list is actively mid-scroll. The player's own
     // swipe gestures — skip-by-drag and the dismiss band — are suppressed for
     // as long as either is true, so a scroll that grazes past a list's edge

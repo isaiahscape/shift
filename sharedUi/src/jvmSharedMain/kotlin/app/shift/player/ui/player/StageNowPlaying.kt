@@ -151,6 +151,7 @@ import app.shift.player.ui.haptics.Haptic
 import app.shift.player.ui.haptics.rememberHaptics
 import app.shift.player.ui.icons.ShiftIcons
 import app.shift.player.ui.theme.isPerceptuallyNeutral
+import app.shift.player.ui.theme.HideNavigationBar
 import app.shift.player.ui.theme.stableStatusBarInsets
 import coil3.compose.AsyncImage
 import kotlin.math.PI
@@ -369,6 +370,9 @@ internal fun StageNowPlaying(
     PlayerBackHandler(enabled = inlineLyricsOpen && args.pane == PlayerPane.Main) {
         inlineLyricsOpen = false
     }
+    // Inline lyrics are Stage's own, so the player's rule (landscape, or its
+    // full lyrics) does not see them; ask for the same room here.
+    HideNavigationBar(!args.preview && inlineLyricsOpen && args.pane == PlayerPane.Main)
 
     // Dock coordination so pulling down smoothly morphs Stage back into the mini player bar.
     val dock = args.dock
