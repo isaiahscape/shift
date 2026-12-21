@@ -151,7 +151,6 @@ import kotlinx.coroutines.withContext
 import app.shift.player.data.model.durationMillis
 import app.shift.player.data.settings.AppSettings
 import app.shift.player.data.settings.DownloadSaveMode
-import app.shift.player.data.settings.BitPerfectMode
 import app.shift.player.data.settings.NowPlayingLayout
 import app.shift.player.data.settings.ThemeMode
 import app.shift.player.playback.audio.bitperfect.BitPerfectOutput
@@ -4080,29 +4079,13 @@ private fun ShiftApp(
             )
         }
 
-        confirmBitPerfect?.let { mode ->
-            ConfirmationAlert(
-                title = stringResource(R.string.bit_perfect_confirm_title),
-                description = stringResource(R.string.bit_perfect_confirm_message),
-                confirmLabel = stringResource(R.string.enable),
-                onConfirm = {
-                    if (mode == BitPerfectMode.USB_DIRECT || mode == BitPerfectMode.USB_ANDROID) {
-                        BitPerfectOutput.chooseUsbDriver(context, mode)
-                    }
-                    AppSettings.setBitPerfectMode(mode)
-                    confirmBitPerfect = null
-                },
-                onDismiss = { confirmBitPerfect = null },
-            )
-        }
-
         DriveBackupAlertsHost(
             alerts = driveAlerts,
             // Back to the backup page, where the bar shows the restore running.
             onRestoreStarted = { if (navigator.visibleRoute() == AppRoute.DriveDevices) navigator.pop() },
         )
 
-        if (confirmFixedVolume || pendingFixedVolumeApproval != null) {
+        if (pendingFixedVolumeApproval != null) {
             ConfirmationAlert(
                 title = stringResource(R.string.usb_allow_fixed_volume_confirm_title),
                 description = buildString {
@@ -4111,14 +4094,8 @@ private fun ShiftApp(
                     append(" This approval is saved only for the connected DAC.")
                 },
                 confirmLabel = stringResource(R.string.enable),
-                onConfirm = {
-                    BitPerfectOutput.approveFixedVolume(context)
-                    confirmFixedVolume = false
-                },
-                onDismiss = {
-                    BitPerfectOutput.dismissFixedVolumeApproval()
-                    confirmFixedVolume = false
-                },
+                onConfirm = { BitPerfectOutput.approveFixedVolume(context) },
+                onDismiss = { BitPerfectOutput.dismissFixedVolumeApproval() },
             )
         }
 
@@ -4291,8 +4268,6 @@ private class AppChromeModals {
 
     var showLyricsOffset by mutableStateOf(false)
     var editingSource by mutableStateOf<SourceConfig?>(null)
-    var confirmBitPerfect by mutableStateOf<BitPerfectMode?>(null)
-    var confirmFixedVolume by mutableStateOf(false)
     val driveAlerts = DriveBackupAlerts()
 }
 
@@ -4448,7 +4423,6 @@ private fun SettingsAndIntegrationRoute(
                 windowWidth = windowWidth,
                 windowHeight = windowHeight,
                 onChosen = { navigator.pop() },
-                onConfirmBitPerfect = { confirmBitPerfect = it },
                 contentPadding = contentPadding,
                 currentArtwork = app.shift.player.ui.components.rememberRemoteArtworkUrl(player.song),
                 onOpenChoice = { navigator.push(AppRoute.SettingsChoice(it)) },
@@ -4469,8 +4443,6 @@ private fun SettingsAndIntegrationRoute(
                 onWearOs = { navigator.push(AppRoute.WearOs) },
                 onAppLanguage = { showAppLanguage = true },
                 onEditSignatureApi = { editingSignatureApi = true },
-                onConfirmBitPerfect = { confirmBitPerfect = it },
-                onConfirmFixedVolume = { confirmFixedVolume = true },
                 contentPadding = contentPadding,
             )
             else -> Unit

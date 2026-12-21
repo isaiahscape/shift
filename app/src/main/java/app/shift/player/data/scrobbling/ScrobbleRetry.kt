@@ -128,7 +128,6 @@ object ScrobbleRetry {
 
     private suspend fun flushLocked() {
         val box = requireOutbox() ?: return
-        val scrobblingAvailable = AppSettings.scrobblingAvailable
         val signedInListenBrainz = listenBrainzAccount()
         val retainedAccounts =
             buildSet {
@@ -143,7 +142,7 @@ object ScrobbleRetry {
 
         val drainAccounts =
             buildSet {
-                if (scrobblingAvailable && AppSettings.listenBrainzEnabled.value && signedInListenBrainz.isNotBlank()) {
+                if (AppSettings.listenBrainzEnabled.value && signedInListenBrainz.isNotBlank()) {
                     add(signedInListenBrainz)
                 }
             }

@@ -2,12 +2,9 @@ package app.shift.player
 
 import app.shift.player.data.settings.AppSettings
 import app.shift.player.data.settings.AudioQuality
-import app.shift.player.data.settings.permits
-import app.shift.player.data.sources.SourceKind
 import app.shift.player.data.sources.SourceResolver
 import app.shift.player.data.sources.StreamRequest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -15,13 +12,6 @@ import org.junit.Test
  * leaves an addon out, or a capped connection would play nothing at all.
  */
 class AudioQualityCeilingTest {
-
-    @Test
-    fun `a media server may play at every quality`() {
-        AudioQuality.entries.forEach { ceiling ->
-            SourceKind.entries.forEach { kind -> assertTrue("$ceiling refused $kind", ceiling.permits(kind)) }
-        }
-    }
 
     @Test
     fun `each ceiling asks for its own tier`() {

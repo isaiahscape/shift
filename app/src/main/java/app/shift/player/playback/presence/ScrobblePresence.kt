@@ -164,8 +164,7 @@ internal class ScrobblePresence(
         // chance to close out the track that was playing if it met the listen threshold.
         val lastSong = listenBrainzSong
         if (lastSong != null && listenBrainzStartMs > 0L) {
-            val lbEnabled =
-                AppSettings.scrobblingAvailable && AppSettings.listenBrainzEnabled.value
+            val lbEnabled = AppSettings.listenBrainzEnabled.value
             val lbToken = AppSettings.listenBrainzToken.value
             if (lbEnabled && lbToken.isNotBlank()) {
                 val lastStart = listenBrainzStartMs
@@ -214,7 +213,7 @@ internal class ScrobblePresence(
                 AppSettings.listenBrainzEnabled,
                 AppSettings.listenBrainzToken,
             ) { enabled, token ->
-                token.takeIf { AppSettings.scrobblingAvailable && enabled && it.isNotBlank() }
+                token.takeIf { enabled && it.isNotBlank() }
             }
                 .distinctUntilChanged()
                 .drop(1)
@@ -442,7 +441,7 @@ internal class ScrobblePresence(
      * stays a no-op whenever ListenBrainz is switched off.
      */
     private fun submitListenBrainzFinished(song: Song, startMs: Long, durationMs: Long?) {
-        val lbEnabled = AppSettings.scrobblingAvailable && AppSettings.listenBrainzEnabled.value
+        val lbEnabled = AppSettings.listenBrainzEnabled.value
         val lbToken = AppSettings.listenBrainzToken.value
         if (!lbEnabled || lbToken.isBlank()) return
         val endMs = System.currentTimeMillis()
@@ -460,7 +459,7 @@ internal class ScrobblePresence(
 
     /** Sends a ListenBrainz "now playing" update for the current track. */
     private fun submitListenBrainzPlayingNow(song: Song, positionMs: Long, durationMs: Long?) {
-        val lbEnabled = AppSettings.scrobblingAvailable && AppSettings.listenBrainzEnabled.value
+        val lbEnabled = AppSettings.listenBrainzEnabled.value
         val lbToken = AppSettings.listenBrainzToken.value
         if (!lbEnabled || lbToken.isBlank()) return
         scope.launch {

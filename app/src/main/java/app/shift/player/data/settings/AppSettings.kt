@@ -13,7 +13,6 @@ import androidx.media3.common.Player
 import app.shift.player.auth.AuthStore
 import app.shift.player.data.scrobbling.ScrobbleRetry
 import app.shift.player.data.lyrics.LyricsSource
-import app.shift.player.data.sources.SourceKind
 import app.shift.player.download.DownloadPathTemplate
 import app.shift.player.playback.AutoMixVisualFeed
 import app.shift.player.playback.EqLayout
@@ -29,29 +28,6 @@ import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import java.io.File
 
-
-/**
- * Whether a stream started under this ceiling may be served by [kind].
- *
- * Asked per stream rather than written into
- * [SourceConfig.enabled][app.shift.player.data.sources.SourceConfig.enabled],
- * which is what this used to do — an `applyQualityPreset` call flipped the
- * source switches the moment a rung was picked. Two things
- * were wrong with that and both were reported together: picking a rung for
- * *mobile data* turned the sources off while sitting on Wi-Fi, and nothing
- * turned them back on when the connection changed, so a Wi-Fi ceiling of
- * Lossless still had no lossless source to reach. A ceiling is a property
- * of the connection in force; the switches on the Sources screen are the
- * user's standing choice. Storing the first in the second lost the second.
- *
- * Media servers are permitted on every rung. They are the only online source there
- * is, so refusing one would leave nothing to play rather than something
- * smaller; the ceiling reaches them as the bitrate they transcode to — see
- * [SourceResolver.requestForNow][app.shift.player.data.sources.SourceResolver.requestForNow].
- */
-fun AudioQuality.permits(kind: SourceKind): Boolean = when (kind) {
-    SourceKind.JELLYFIN, SourceKind.PLEX -> true
-}
 
 enum class DownloadSaveMode {
     MUSIC,
@@ -938,9 +914,6 @@ object AppSettings {
     const val MAX_PINNED_PLAYLISTS = 5
 
     // ── Scrobbling ──────────────────────────────────────────────────────
-
-    /** One release gate shared by the settings UI and the playback service. */
-    val scrobblingAvailable = true
 
     val listenBrainzEnabled = MutableStateFlow(false)
     val listenBrainzToken = MutableStateFlow("")

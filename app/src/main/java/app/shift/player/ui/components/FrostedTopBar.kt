@@ -24,9 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
 import app.shift.player.ui.icons.SfIcons
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -433,19 +431,6 @@ private fun Modifier.artworkActionEdgePadding(): Modifier = layout { measurable,
 private fun artworkPageSurface(shape: Shape): Modifier = Modifier
     .clip(shape)
     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-
-/** Opens Settings, from the right end of the bar. */
-@Composable
-fun TopBarSettingsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    // An IconButton like the bar's other actions, for the same touch target and ripple.
-    IconButton(onClick = onClick, modifier = modifier) {
-        Icon(
-            Icons.Rounded.Settings,
-            contentDescription = stringResource(R.string.settings),
-            tint = MaterialTheme.colorScheme.onSurface,
-        )
-    }
-}
 
 /**
  * The floating top controls' height — the back circle and the actions pill

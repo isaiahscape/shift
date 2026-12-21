@@ -3,7 +3,6 @@ package app.shift.player.ui.screens
 import app.shift.player.ui.applemusic.MotionArtPlayers
 import app.shift.player.playback.smart.AutomixPack
 import app.shift.player.ui.expressive.ExpressiveChoice
-import app.shift.player.ui.expressive.SoftTextField
 import app.shift.player.ui.icons.SfIcons
 import app.shift.player.ui.player.DiffuseLink
 import app.shift.player.wear.WatchInstaller
@@ -151,7 +150,6 @@ import androidx.compose.ui.input.pointer.positionChanged
 import kotlin.math.abs
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -242,13 +240,6 @@ fun SettingsScreen(
     onWearOs: () -> Unit,
     onAppLanguage: () -> Unit,
     onEditSignatureApi: () -> Unit,
-    /**
-     * Asks before [mode] is turned on: it hands volume to the DAC at full
-     * scale. Shown in the app's frosted alert, which needs the app's blur.
-     */
-    onConfirmBitPerfect: (BitPerfectMode) -> Unit,
-    /** Asks before a DAC with no settable volume may play at full scale. */
-    onConfirmFixedVolume: () -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
     /**
@@ -313,19 +304,6 @@ fun SettingsScreen(
     ) {
         showPerformanceConfirmation = true
     }
-    val localMusicFolderPicker = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocumentTree(),
-    ) { folder ->
-        if (folder == null) return@rememberLauncherForActivityResult
-        runCatching {
-            context.contentResolver.takePersistableUriPermission(
-                folder,
-                Intent.FLAG_GRANT_READ_URI_PERMISSION,
-            )
-        }
-        AppSettings.setLocalMusicFolderUri(folder.toString())
-    }
-
     /**
      * Both halves go through the system document picker rather than a path of
      * this app's own choosing. That is what puts the file somewhere the user can
@@ -363,8 +341,6 @@ fun SettingsScreen(
             )
         }
     }
-    var showListenBrainzTokenDialog by remember { mutableStateOf(false) }
-    val scrobbleScope = rememberCoroutineScope()
 
     val version = remember(context) {
         runCatching {
@@ -460,11 +436,7 @@ fun SettingsScreen(
                     SettingsRow(
                         icon = SfIcons.Person,
                         title = accountTitle,
-                        subtitle = if (AppSettings.scrobblingAvailable) {
-                            "${stringResource(R.string.discord)} · ListenBrainz"
-                        } else {
-                            stringResource(R.string.discord)
-                        },
+                        subtitle = "${stringResource(R.string.discord)} · ListenBrainz",
                         onDisc = true,
                         onClick = onAccountScrobbling,
                     )
@@ -2070,36 +2042,6 @@ fun SettingsScreen(
             },
         )
     }
-
-    if (showListenBrainzTokenDialog) {
-        var tokenInput by remember { mutableStateOf(listenBrainzToken) }
-        AlertDialog(
-            onDismissRequest = { showListenBrainzTokenDialog = false },
-            title = { Text(stringResource(R.string.listenbrainz_token)) },
-            text = {
-                SoftTextField(
-                    value = tokenInput,
-                    onValueChange = { tokenInput = it },
-                    label = { Text(stringResource(R.string.api_token)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    AppSettings.setListenBrainzToken(tokenInput.trim())
-                    showListenBrainzTokenDialog = false
-                }) {
-                    Text(stringResource(R.string.save))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showListenBrainzTokenDialog = false }) {
-                    Text(stringResource(R.string.cancel))
-                }
-            },
-        )
-    }
     }
 }
 
@@ -2136,7 +2078,6 @@ private class SettingsPrefs(
     val autoRomanizeLyrics: Boolean,
     val theme: ThemeMode,
     val appFont: AppFont,
-    val sessionId: Int,
     val outputPcmMode: app.shift.player.data.settings.OutputPcmMode,
     val bitPerfectMode: BitPerfectMode,
     val usbBitPerfectDriver: BitPerfectMode,
@@ -2178,8 +2119,6 @@ private class SettingsPrefs(
     val localMusicMinDurationSec: Int,
     val highPerformanceMode: Boolean,
     val performanceRefreshRate: Int,
-    val listenBrainzEnabled: Boolean,
-    val listenBrainzToken: String,
     val partyState: androidx.compose.runtime.State<ListenTogether.State>,
 ) {
     val bitPerfectStatus by bitPerfectStatusState
@@ -2224,7 +2163,6 @@ private fun rememberSettingsPrefs(): SettingsPrefs {
     val autoRomanizeLyrics by AppSettings.autoRomanizeLyrics.collectAsStateWithLifecycle()
     val theme by AppSettings.themeMode.collectAsStateWithLifecycle()
     val appFont by AppSettings.appFont.collectAsStateWithLifecycle()
-    val sessionId by AppSettings.audioSessionId.collectAsStateWithLifecycle()
     val outputPcmMode by AppSettings.outputPcmMode.collectAsStateWithLifecycle()
     val bitPerfectMode by AppSettings.bitPerfectMode.collectAsStateWithLifecycle()
     val usbBitPerfectDriver by AppSettings.usbBitPerfectDriver.collectAsStateWithLifecycle()
@@ -2266,8 +2204,6 @@ private fun rememberSettingsPrefs(): SettingsPrefs {
     val localMusicMinDurationSec by AppSettings.localMusicMinDurationSec.collectAsStateWithLifecycle()
     val highPerformanceMode by AppSettings.highPerformanceMode.collectAsStateWithLifecycle()
     val performanceRefreshRate by AppSettings.performanceRefreshRate.collectAsStateWithLifecycle()
-    val listenBrainzEnabled by AppSettings.listenBrainzEnabled.collectAsStateWithLifecycle()
-    val listenBrainzToken by AppSettings.listenBrainzToken.collectAsStateWithLifecycle()
     val partyState = ListenTogether.state.collectAsStateWithLifecycle()
     return SettingsPrefs(
         wifiQuality = wifiQuality,
@@ -2302,7 +2238,6 @@ private fun rememberSettingsPrefs(): SettingsPrefs {
         autoRomanizeLyrics = autoRomanizeLyrics,
         theme = theme,
         appFont = appFont,
-        sessionId = sessionId,
         outputPcmMode = outputPcmMode,
         bitPerfectMode = bitPerfectMode,
         usbBitPerfectDriver = usbBitPerfectDriver,
@@ -2344,8 +2279,6 @@ private fun rememberSettingsPrefs(): SettingsPrefs {
         localMusicMinDurationSec = localMusicMinDurationSec,
         highPerformanceMode = highPerformanceMode,
         performanceRefreshRate = performanceRefreshRate,
-        listenBrainzEnabled = listenBrainzEnabled,
-        listenBrainzToken = listenBrainzToken,
         partyState = partyState,
     )
 }
@@ -3471,7 +3404,6 @@ enum class SettingsChoiceKind(@param:StringRes val title: Int) {
     DOWNLOAD_TEMPLATE(R.string.download_template_title),
     DOWNLOAD_PLAYLIST_TEMPLATE(R.string.download_playlist_template_title),
     AUTOMIX_PERFORMANCE(R.string.automix_performance),
-    BIT_PERFECT(R.string.bit_perfect_output),
     FONT(R.string.font),
     NOW_PLAYING_LAYOUT(R.string.now_playing_layout),
     DEFAULT_LAYOUT_SETTINGS(R.string.now_playing_layout),
@@ -3783,8 +3715,6 @@ private fun StorageSettingsSection(
 fun SettingsChoicePage(
     choice: SettingsChoiceKind,
     onChosen: () -> Unit,
-    /** Asks before a bit-perfect mode is turned on — see [SettingsScreen]. */
-    onConfirmBitPerfect: (BitPerfectMode) -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
     currentArtwork: String? = null,
@@ -3849,9 +3779,8 @@ fun SettingsChoicePage(
                         stringResource(if (wifi) R.string.wifi else R.string.mobile_data).lowercase(Locale.getDefault()),
                     ),
                 ) { quality ->
-                    // Writes the one ceiling being edited and nothing else —
-                    // which sources a rung consults is read per stream off the
-                    // connection in force; see [AudioQuality.permits].
+                    // Writes the one ceiling being edited and nothing else: the
+                    // ceiling in force is read per stream off the connection.
                     if (wifi) AppSettings.setAudioQualityWifi(quality) else AppSettings.setAudioQualityCellular(quality)
                     onChosen()
                 }
@@ -3905,23 +3834,6 @@ fun SettingsChoicePage(
                 ) { mode ->
                     AppSettings.setAutomixPerformanceMode(mode)
                     onChosen()
-                }
-            }
-
-            SettingsChoiceKind.BIT_PERFECT -> {
-                val selected by AppSettings.bitPerfectMode.collectAsStateWithLifecycle()
-                ChoiceGroup(
-                    options = listOf(BitPerfectMode.OFF, BitPerfectMode.USB_ANDROID, BitPerfectMode.USB_DIRECT),
-                    selected = selected,
-                    label = { it.localizedLabel() },
-                    detail = { it.description() },
-                    footer = stringResource(R.string.bit_perfect_sheet_warning),
-                    enabled = { it.isSupported },
-                ) { mode ->
-                    onChosen()
-                    // Leaving the mode needs no warning; entering it hands
-                    // volume to the DAC, at full scale.
-                    if (mode == BitPerfectMode.OFF) AppSettings.setBitPerfectMode(mode) else onConfirmBitPerfect(mode)
                 }
             }
 

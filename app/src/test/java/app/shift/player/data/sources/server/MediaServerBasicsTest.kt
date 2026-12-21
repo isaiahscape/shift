@@ -1,7 +1,5 @@
 package app.shift.player.data.sources.server
 
-import app.shift.player.data.settings.AudioQuality
-import app.shift.player.data.settings.permits
 import app.shift.player.data.sources.SourceKind
 import app.shift.player.data.sources.SourceRegistry
 import org.junit.After
@@ -73,10 +71,5 @@ class MediaServerBasicsTest {
         assertFalse(config.isComplete)
         MediaServerTokens.putForTest("jf-1", ServerSession("t", "u", "anna", "s"))
         assertTrue(config.isComplete)
-    }
-
-    @Test
-    fun `every quality ceiling lets a media server play`() {
-        AudioQuality.entries.forEach { assertTrue("$it refused Jellyfin", it.permits(SourceKind.JELLYFIN)) }
     }
 }
