@@ -210,7 +210,6 @@
     <string name="mix_it_preset_filter">Filter ride</string>
     <string name="mix_it_length">Length</string>
     <string name="mix_it_length_auto">Automatic</string>
-    <string name="mix_it_bars">%1$d bars</string>
     <string name="mix_it_song1_effect">Song 1 effect</string>
     <string name="mix_it_song2_effect">Song 2 effect</string>
     <string name="mix_it_effect_fade">Fade</string>
@@ -250,6 +249,9 @@
     <string name="mix_it_band_lows">Lows</string>
     <string name="mix_it_band_mids">Mids</string>
     <string name="mix_it_band_highs">Highs</string>
+    <string name="mix_it_starts_at">Starts %1$s</string>
+    <string name="mix_it_ends_at">Ends %1$s · Length %2$s</string>
+    <string name="mix_it_length_seconds">%1$s s</string>
     <string name="automix_mode_efficient">Efficient</string>
     <string name="automix_mode_efficient_subtitle">1 thread · lowest heat and battery use · analysis may take longer</string>
     <string name="automix_mode_balanced">Balanced</string>

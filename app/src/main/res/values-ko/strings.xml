@@ -203,7 +203,6 @@
     <string name="mix_it_preset_filter">필터 라이드</string>
     <string name="mix_it_length">길이</string>
     <string name="mix_it_length_auto">자동</string>
-    <string name="mix_it_bars">%1$d마디</string>
     <string name="mix_it_song1_effect">곡 1 효과</string>
     <string name="mix_it_song2_effect">곡 2 효과</string>
     <string name="mix_it_effect_fade">페이드</string>
@@ -243,6 +242,9 @@
     <string name="mix_it_band_lows">저음</string>
     <string name="mix_it_band_mids">중음</string>
     <string name="mix_it_band_highs">고음</string>
+    <string name="mix_it_starts_at">시작 %1$s</string>
+    <string name="mix_it_ends_at">끝 %1$s · 길이 %2$s</string>
+    <string name="mix_it_length_seconds">%1$s초</string>
     <string name="automix_mode_efficient">효율</string>
     <string name="automix_mode_efficient_subtitle">스레드 1개 · 최저 발열 및 배터리 사용 · 분석이 오래 걸릴 수 있음</string>
     <string name="automix_mode_balanced">균형</string>

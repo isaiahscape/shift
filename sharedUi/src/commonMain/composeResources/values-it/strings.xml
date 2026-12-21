@@ -205,24 +205,4 @@
     <string name="back">Indietro</string>
     <string name="close">Chiudi</string>
     <string name="audio_pipeline_subtitle">Percorso del segnale in tempo reale, dal decoder all\'uscita</string>
-    <string name="mix_view_tempo_blend">Fusione</string>
-    <string name="mix_view_tempo_match1">Come brano 1</string>
-    <string name="mix_view_tempo_match2">Come brano 2</string>
-    <string name="mix_view_tempo_original">Originale</string>
-    <string name="mix_view_mute">Silenzia</string>
-    <string name="mix_view_lows">Bassi</string>
-    <string name="mix_view_mids">Medi</string>
-    <string name="mix_view_highs">Acuti</string>
-    <string name="mix_view_song1">Brano 1</string>
-    <string name="mix_view_song2">Brano 2</string>
-    <string name="mix_view_preview">Anteprima di questo mix</string>
-    <string name="mix_view_stop">Interrompi anteprima</string>
-    <string name="mix_view_reset">Reimposta questo mix</string>
-    <string name="mix_view_more">Altro</string>
-    <string name="mix_view_auto">Auto</string>
-    <string name="mix_view_bpm_glide">%1$s → %2$s BPM</string>
-    <string name="mix_view_where">Dove inizia</string>
-    <string name="mix_view_starts_ends">Inizio %1$s · Fine %2$s</string>
-    <string name="mix_view_comes_in">Il brano 2 entra a %1$s</string>
-    <string name="mix_view_mixing_now">Miscelazione in corso. Le modifiche valgono per il prossimo mix.</string>
 </resources>

@@ -678,7 +678,6 @@
 
     <string name="mix_it_length_auto">自动</string>
 
-    <string name="mix_it_bars">%1$d 小节</string>
 
     <string name="mix_it_song1_effect">歌曲 1 效果</string>
 
@@ -730,6 +729,9 @@
     <string name="mix_it_band_lows">低频</string>
     <string name="mix_it_band_mids">中频</string>
     <string name="mix_it_band_highs">高频</string>
+    <string name="mix_it_starts_at">开始于 %1$s</string>
+    <string name="mix_it_ends_at">结束于 %1$s · 时长 %2$s</string>
+    <string name="mix_it_length_seconds">%1$s 秒</string>
 
     <string name="blur_unfocused_lyrics">虚化非焦点歌词</string>
 

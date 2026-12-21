@@ -749,7 +749,6 @@
 
     <string name="mix_it_length_auto">自動</string>
 
-    <string name="mix_it_bars">%1$d 小節</string>
 
     <string name="mix_it_song1_effect">曲 1 のエフェクト</string>
 
@@ -801,6 +800,9 @@
     <string name="mix_it_band_lows">低域</string>
     <string name="mix_it_band_mids">中域</string>
     <string name="mix_it_band_highs">高域</string>
+    <string name="mix_it_starts_at">開始 %1$s</string>
+    <string name="mix_it_ends_at">終了 %1$s · 長さ %2$s</string>
+    <string name="mix_it_length_seconds">%1$s 秒</string>
 
 
 

@@ -205,24 +205,4 @@
     <string name="back">חזרה</string>
     <string name="close">סגירה</string>
     <string name="audio_pipeline_subtitle">נתיב האות בזמן אמת, מהמפענח ועד הפלט</string>
-    <string name="mix_view_tempo_blend">מיזוג</string>
-    <string name="mix_view_tempo_match1">התאמה לשיר 1</string>
-    <string name="mix_view_tempo_match2">התאמה לשיר 2</string>
-    <string name="mix_view_tempo_original">מקורי</string>
-    <string name="mix_view_mute">השתקה</string>
-    <string name="mix_view_lows">בסים</string>
-    <string name="mix_view_mids">תדרים בינוניים</string>
-    <string name="mix_view_highs">גבוהים</string>
-    <string name="mix_view_song1">שיר 1</string>
-    <string name="mix_view_song2">שיר 2</string>
-    <string name="mix_view_preview">הצגה מקדימה של המיקס</string>
-    <string name="mix_view_stop">עצירת התצוגה המקדימה</string>
-    <string name="mix_view_reset">איפוס המיקס</string>
-    <string name="mix_view_more">עוד</string>
-    <string name="mix_view_auto">אוטומטי</string>
-    <string name="mix_view_bpm_glide">%1$s → %2$s BPM</string>
-    <string name="mix_view_where">היכן זה מתחיל</string>
-    <string name="mix_view_starts_ends">מתחיל ב-%1$s · מסתיים ב-%2$s</string>
-    <string name="mix_view_comes_in">שיר 2 נכנס ב-%1$s</string>
-    <string name="mix_view_mixing_now">מיזוג עכשיו. השינויים יחולו על המיזוג הבא.</string>
 </resources>

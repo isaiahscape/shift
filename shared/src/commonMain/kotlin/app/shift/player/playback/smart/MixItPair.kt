@@ -19,6 +19,7 @@ package app.shift.player.playback.smart
 import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
@@ -61,8 +62,13 @@ data class MixItPair(
     /** Where Song 2 comes in, in seconds on its own timeline. */
     val inCueSeconds: Double? = null,
     val tempo: MixItTempo = MixItTempo.AUTO,
-    /** How long the mix runs, in bars of Song 1; null = Automix decides. */
+    /**
+     * v3's length in bars of Song 1. Only read, to carry an old saved mix over to
+     * [lengthMs]; [sanitized] converts it and a save drops it.
+     */
     val bars: Int? = null,
+    /** How long the mix runs, in milliseconds; null = Automix decides. */
+    val lengthMs: Long? = null,
     /** Song 1's bands that drop out at the bass swap. */
     val outMuted: Set<MixItBand> = emptySet(),
     /** Song 2's bands that stay out until the bass swap. */
@@ -71,7 +77,8 @@ data class MixItPair(
     val updatedAt: Long = 0L,
 ) {
     val isDefault: Boolean
-        get() = outStartSeconds == null && inCueSeconds == null && tempo == MixItTempo.AUTO && bars == null &&
+        get() = outStartSeconds == null && inCueSeconds == null && tempo == MixItTempo.AUTO &&
+            bars == null && lengthMs == null &&
             outMuted.isEmpty() && inMuted.isEmpty()
 
     /** The tempo mode in force: unchosen is Blend. */
@@ -81,12 +88,35 @@ data class MixItPair(
     fun sanitized(): MixItPair = copy(
         outStartSeconds = outStartSeconds?.takeIf { it.isFinite() && it >= 0.0 },
         inCueSeconds = inCueSeconds?.takeIf { it.isFinite() && it >= 0.0 },
-        bars = bars?.takeIf { it > 0 }?.coerceAtMost(MIX_IT_MAX_BARS),
+        bars = null,
+        // An old length in bars, counted at 120 BPM: a saved pair carries no tempo of its own.
+        lengthMs = (lengthMs ?: bars?.takeIf { it > 0 }?.let { (it * 4 * UNKNOWN_BEAT_SECONDS * 1000).roundToLong() })
+            ?.coerceIn(MIX_IT_MIN_LENGTH_MS, MIX_IT_MAX_LENGTH_MS),
     )
 }
 
-/** The longest mix the editor offers, in bars; the songs' own lengths may allow less. */
-const val MIX_IT_MAX_BARS = 128
+/** The shortest and longest mix the editor offers; the songs' own lengths may allow less. */
+const val MIX_IT_MIN_LENGTH_MS = 500L
+const val MIX_IT_MAX_LENGTH_MS = 600_000L
+
+/** How far a nudge moves a point: one tap, and each repeat while held. */
+const val MIX_IT_NUDGE_MS = 10L
+const val MIX_IT_NUDGE_HELD_MS = 100L
+
+/** [seconds] as `m:ss.mmm`, to the nearest millisecond and never negative: `3:12.450`. */
+fun formatMixTime(seconds: Double): String {
+    val ms = if (seconds.isFinite()) (seconds * 1000).roundToLong().coerceAtLeast(0L) else 0L
+    val minutes = ms / 60_000
+    val secs = (ms / 1000) % 60
+    val millis = ms % 1000
+    return minutes.toString() + ":" + secs.toString().padStart(2, '0') + "." + millis.toString().padStart(3, '0')
+}
+
+/** A length as seconds to the millisecond, `12.450`, for "%1$s s". */
+fun formatMixSeconds(seconds: Double): String {
+    val ms = if (seconds.isFinite()) (seconds * 1000).roundToLong().coerceAtLeast(0L) else 0L
+    return (ms / 1000).toString() + "." + (ms % 1000).toString().padStart(3, '0')
+}
 
 /** The pairs as kept in settings: one JSON object keyed by [key], at most [MAX_PAIRS] of them. */
 object MixItPairs {
@@ -134,22 +164,11 @@ private const val END_ROOM_SECONDS = 0.5
 /** Room left after Song 2's entry so the mix still ends inside it. */
 private const val ENTRY_ROOM_SECONDS = 1.0
 
-/** The shortest mix a length can be squeezed to by the songs' ends. */
-private const val MIN_MIX_SECONDS = 1.0
+/** The shortest mix a length can be squeezed to by the songs' ends: the editor's own shortest. */
+private const val MIN_MIX_SECONDS = MIX_IT_MIN_LENGTH_MS / 1000.0
 
 /** A bar's beat when Song 1's tempo is not known yet: 120 BPM. */
 private const val UNKNOWN_BEAT_SECONDS = 0.5
-
-/** The mix length, in whole bars of [beatSeconds], that runs from [start] to [end]: 1 to [MIX_IT_MAX_BARS]. */
-fun mixItBarsBetween(start: Double, end: Double, beatSeconds: Double): Int {
-    val bar = 4 * (if (beatSeconds.isFinite() && beatSeconds > 0.0) beatSeconds else UNKNOWN_BEAT_SECONDS)
-    val span = end - start
-    if (!span.isFinite()) return 1
-    return (span / bar).roundToInt().coerceIn(1, MIX_IT_MAX_BARS)
-}
-
-/** One step of an editor's Earlier / Later: a bar at [bpm], or two seconds while the tempo is unknown. */
-fun mixItStepSeconds(bpm: Double): Double = if (bpm.isFinite() && bpm > 0.0) 4 * 60.0 / bpm else 2.0
 
 /** Seconds per beat of Song 1: the plan's grid, else its BPM, else 120 BPM. */
 fun mixItBeatSeconds(planBeatSeconds: Double, outgoingBpm: Double): Double = when {
@@ -220,12 +239,11 @@ fun mixItBandGain(muted: Set<MixItBand>, band: MixItBand, progress: Float, swapA
 /**
  * The planner's plan with the listener's start points and tempo for this pair.
  *
- * Blocked plans and album play-through (gapless) are left alone, and so is a
- * default pair. A start point snaps to Song 1's nearest downbeat once its beat
- * is known, and is ignored for this play when the playhead is already past it
- * (after a seek, say). Song 2's entry snaps to its own downbeat. A tempo mode
- * that cannot be met — no BPM yet, or too far apart for a clean stretch —
- * plays both songs at their own speed.
+ * Blocked plans and album play-through (gapless) are left alone. Start points and
+ * the length are used exactly as saved, to the millisecond — no snapping to the
+ * beat — and a start already behind the playhead (after a seek, say) is left for
+ * this play. A tempo mode that cannot be met — no BPM yet, or too far apart for a
+ * clean stretch — plays both songs at their own speed.
  */
 fun TransitionPlan.withMixItPair(
     pair: MixItPair,
@@ -254,22 +272,21 @@ fun TransitionPlan.withMixItPair(
     // A length not known yet (0) is no limit, rather than a song with no room at all.
     val outDuration = outgoingDuration.takeIf { it > 0.0 && it.isFinite() } ?: Double.MAX_VALUE
     val inDuration = incomingDuration.takeIf { it > 0.0 && it.isFinite() } ?: Double.MAX_VALUE
-    val beat = mixItBeatSeconds(beatSeconds, outgoing.bpm)
-    var fade = p.bars?.let { it * 4 * beat } ?: fadeSeconds
+    var fade = p.lengthMs?.let { it / 1000.0 } ?: fadeSeconds
     val ratio = inRate / outRate.coerceAtLeast(0.01)
 
     // Only what the listener moved is moved: an untouched mix keeps Automix's placement,
     // and only a new tempo can still need Song 2's room checked.
-    val moved = p.outStartSeconds != null || p.inCueSeconds != null || p.bars != null
+    val moved = p.outStartSeconds != null || p.inCueSeconds != null || p.lengthMs != null
     var start = transitionStart
     var cue = incomingCueTime
     if (moved) {
-        // Where Song 1 starts mixing: the listener's point, snapped to a downbeat; or, for a
+        // Where Song 1 starts mixing: the listener's point, to the millisecond; or, for a
         // new length alone, ending where Automix would have ended. Never behind the playhead.
         val wantedStart = when {
-            p.outStartSeconds != null ->
-                if (outgoing.isUsable) nearest(outgoing.downbeats, p.outStartSeconds) ?: p.outStartSeconds else p.outStartSeconds
-            p.bars != null -> transitionEnd - fade
+            // Exactly where the listener put it: no snapping to the beat.
+            p.outStartSeconds != null -> p.outStartSeconds
+            p.lengthMs != null -> transitionEnd - fade
             else -> transitionStart
         }
         val latestStart = (outDuration - END_ROOM_SECONDS - MIN_MIX_SECONDS).coerceAtLeast(0.0)
@@ -281,7 +298,7 @@ fun TransitionPlan.withMixItPair(
 
         // Where Song 2 comes in, snapped to its own downbeat.
         cue = p.inCueSeconds?.let { wanted ->
-            val snapped = if (incoming.isUsable) nearest(incoming.downbeats, wanted) ?: wanted else wanted
+            val snapped = wanted
             snapped.coerceIn(0.0, (inDuration - ENTRY_ROOM_SECONDS - MIN_MIX_SECONDS * ratio).coerceAtLeast(0.0))
         } ?: incomingCueTime
 
@@ -315,18 +332,4 @@ fun TransitionPlan.withMixItPair(
         transitionStyle = style,
         filterSweep = if (style == TransitionStyle.DJ_BLEND && transitionStyle == TransitionStyle.DJ_FILTER) 0.0 else filterSweep,
     )
-}
-
-/** The time in [sorted] nearest to [at], or null when there are none. */
-private fun nearest(sorted: List<Double>, at: Double): Double? {
-    if (sorted.isEmpty()) return null
-    var lo = 0
-    var hi = sorted.size - 1
-    while (lo < hi) {
-        val mid = (lo + hi) / 2
-        if (sorted[mid] < at) lo = mid + 1 else hi = mid
-    }
-    val after = sorted[lo]
-    val before = if (lo > 0) sorted[lo - 1] else after
-    return if (abs(before - at) <= abs(after - at)) before else after
 }

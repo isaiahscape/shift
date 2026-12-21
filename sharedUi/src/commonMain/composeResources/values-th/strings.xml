@@ -204,24 +204,4 @@
     <string name="back">กลับ</string>
     <string name="close">ปิด</string>
     <string name="audio_pipeline_subtitle">เส้นทางสัญญาณแบบเรียลไทม์ จากตัวถอดรหัสถึงเอาต์พุต</string>
-    <string name="mix_view_tempo_blend">ผสม</string>
-    <string name="mix_view_tempo_match1">ตามเพลง 1</string>
-    <string name="mix_view_tempo_match2">ตามเพลง 2</string>
-    <string name="mix_view_tempo_original">ต้นฉบับ</string>
-    <string name="mix_view_mute">ปิดเสียง</string>
-    <string name="mix_view_lows">เบส</string>
-    <string name="mix_view_mids">กลาง</string>
-    <string name="mix_view_highs">แหลม</string>
-    <string name="mix_view_song1">เพลง 1</string>
-    <string name="mix_view_song2">เพลง 2</string>
-    <string name="mix_view_preview">ฟังตัวอย่างมิกซ์นี้</string>
-    <string name="mix_view_stop">หยุดฟังตัวอย่าง</string>
-    <string name="mix_view_reset">รีเซ็ตมิกซ์นี้</string>
-    <string name="mix_view_more">เพิ่มเติม</string>
-    <string name="mix_view_auto">อัตโนมัติ</string>
-    <string name="mix_view_bpm_glide">%1$s → %2$s BPM</string>
-    <string name="mix_view_where">เริ่มที่ไหน</string>
-    <string name="mix_view_starts_ends">เริ่ม %1$s · จบ %2$s</string>
-    <string name="mix_view_comes_in">เพลง 2 เข้ามาที่ %1$s</string>
-    <string name="mix_view_mixing_now">กำลังมิกซ์อยู่ การเปลี่ยนแปลงจะมีผลกับการมิกซ์ครั้งถัดไป</string>
 </resources>

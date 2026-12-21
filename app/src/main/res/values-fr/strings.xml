@@ -698,7 +698,6 @@
 
     <string name="mix_it_length_auto">Automatique</string>
 
-    <string name="mix_it_bars">%1$d mesures</string>
 
     <string name="mix_it_song1_effect">Effet du titre 1</string>
 
@@ -750,6 +749,9 @@
     <string name="mix_it_band_lows">Basses</string>
     <string name="mix_it_band_mids">Médiums</string>
     <string name="mix_it_band_highs">Aigus</string>
+    <string name="mix_it_starts_at">Début %1$s</string>
+    <string name="mix_it_ends_at">Fin %1$s · Durée %2$s</string>
+    <string name="mix_it_length_seconds">%1$s s</string>
 
     <string name="blur_unfocused_lyrics">Flouter les paroles non actives</string>
 

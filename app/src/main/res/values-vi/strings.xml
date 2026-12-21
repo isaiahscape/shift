@@ -183,7 +183,6 @@
     <string name="mix_it_preset_filter">Lướt bộ lọc</string>
     <string name="mix_it_length">Độ dài</string>
     <string name="mix_it_length_auto">Tự động</string>
-    <string name="mix_it_bars">%1$d ô nhịp</string>
     <string name="mix_it_song1_effect">Hiệu ứng bài 1</string>
     <string name="mix_it_song2_effect">Hiệu ứng bài 2</string>
     <string name="mix_it_effect_fade">Mờ dần</string>
@@ -223,6 +222,9 @@
     <string name="mix_it_band_lows">Trầm</string>
     <string name="mix_it_band_mids">Trung</string>
     <string name="mix_it_band_highs">Cao</string>
+    <string name="mix_it_starts_at">Bắt đầu %1$s</string>
+    <string name="mix_it_ends_at">Kết thúc %1$s · Độ dài %2$s</string>
+    <string name="mix_it_length_seconds">%1$s s</string>
     <string name="automix_mode_efficient">Tiết kiệm</string>
     <string name="automix_mode_efficient_subtitle">1 luồng · ít nóng và tốn ít pin nhất · phân tích có thể lâu hơn</string>
     <string name="automix_mode_balanced">Cân bằng</string>

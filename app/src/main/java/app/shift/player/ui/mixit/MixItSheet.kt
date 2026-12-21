@@ -12,6 +12,19 @@
 package app.shift.player.ui.mixit
 
 import androidx.compose.foundation.background
+import app.shift.player.playback.smart.MIX_IT_NUDGE_HELD_MS
+import app.shift.player.playback.smart.MIX_IT_NUDGE_MS
+import app.shift.player.playback.smart.formatMixSeconds
+import app.shift.player.playback.smart.formatMixTime
+import app.shift.player.ui.player.rememberMixViewEditing
+import app.shift.player.ui.player.MixViewEditing
+import app.shift.player.ui.player.MixDeckPalette
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -75,14 +88,11 @@ import app.shift.player.data.settings.AppSettings
 import app.shift.player.data.settings.MixDeck
 import app.shift.player.data.settings.MixTransitionView
 import app.shift.player.playback.MixItPreviewer
-import app.shift.player.playback.smart.MIX_IT_MAX_BARS
 import app.shift.player.playback.smart.MixItBand
 import app.shift.player.playback.smart.MixItPair
 import app.shift.player.playback.smart.MixItPairs
 import app.shift.player.playback.smart.MixItTempo
-import app.shift.player.playback.smart.mixItBeatSeconds
 import app.shift.player.playback.smart.mixItRates
-import app.shift.player.playback.smart.mixItStepSeconds
 import app.shift.player.ui.expressive.CardGap
 import app.shift.player.ui.expressive.ExpressiveChoice
 import app.shift.player.ui.expressive.ExpressiveSwitch
@@ -171,8 +181,9 @@ private fun MixItSheetContent() {
 
     Decks(view)
 
+    val editing = rememberMixViewEditing(view, PlayerPlatform.host.mixIt) ?: return
     Column(Modifier.alpha(if (on) 1f else 0.6f)) {
-        PairSections(view, enabled = view.editable)
+        PairSections(view, editing)
         if (!view.editable) {
             Text(
                 text = stringResource(R.string.mix_it_mixing_now),
@@ -201,7 +212,7 @@ private fun NothingNext() {
     )
 }
 
-/** Both songs' decks as the mix stands, on the player's own dark deck card. */
+/** Both songs' decks as the mix stands, drawn in the app's colours on an Expressive card; drag them to edit. */
 @Composable
 private fun Decks(view: MixTransitionView) {
     val progress = AppSettings.smartMixProgress.collectAsStateWithLifecycle()
@@ -211,76 +222,98 @@ private fun Decks(view: MixTransitionView) {
             .padding(horizontal = 16.dp, vertical = 12.dp)
             .fillMaxWidth()
             .clip(DeckShape)
-            .background(DeckColor)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .padding(vertical = if (shortScreen) 8.dp else 14.dp),
     ) {
-        // The same draggable waveforms as the mix view; the sheet has its own controls below.
-        MixViewContent(view, progress, live = !view.editable, mixIt = PlayerPlatform.host.mixIt, controls = false)
+        MixViewContent(view, progress, live = !view.editable, mixIt = PlayerPlatform.host.mixIt, palette = themeDeckPalette())
     }
 }
 
-/** Where it starts, its length, the BPM mixer and the preview: this pair's own. */
+/** The decks' colours from the theme: waves in the accent family, the frame in primary, the curves in tertiary. */
 @Composable
-private fun PairSections(view: MixTransitionView, enabled: Boolean) {
-    val pairs by AppSettings.mixItPairs.collectAsStateWithLifecycle()
-    val pair = pairs[MixItPairs.key(view.outId, view.inId)] ?: MixItPair()
-    val save: (MixItPair) -> Unit = { AppSettings.setMixItPair(view.outId, view.inId, it) }
+private fun themeDeckPalette(): MixDeckPalette {
+    val c = MaterialTheme.colorScheme
+    return remember(c) {
+        MixDeckPalette(
+            panel = c.surfaceContainerHighest,
+            frame = c.primary,
+            fader = c.tertiary,
+            grip = c.primary,
+            gripOutline = c.surfaceContainerHigh,
+            beatLine = c.onSurface,
+            title = c.onSurface,
+            subtitle = c.onSurfaceVariant,
+            chip = c.secondaryContainer,
+            chipText = c.onSecondaryContainer,
+            playhead = c.onSurface,
+            waves = listOf(c.primary, c.secondary, c.tertiary),
+        )
+    }
+}
+
+/** Where it starts and ends, the BPM mixer, the mutes and the preview: this pair's own. */
+@Composable
+private fun PairSections(view: MixTransitionView, editing: MixViewEditing) {
+    val enabled = editing.editable
+    val pair = editing.pair
     val outSeconds = view.outgoing.durationMs / 1000.0
     val inSeconds = view.incoming.durationMs / 1000.0
-    val fade = view.outEnd - view.outStart
-    val beat = mixItBeatSeconds(0.0, view.outgoing.bpm)
-    // One bar of each song once its tempo is known; two seconds before that.
-    val step = mixItStepSeconds(view.outgoing.bpm)
-    val inStep = mixItStepSeconds(view.incoming.bpm)
-    val earliest = view.nowSeconds + MIN_AHEAD_SECONDS
 
     SettingsGroup(header = stringResource(R.string.mix_it_where_it_starts)) {
         Column(Modifier.alpha(if (enabled) 1f else 0.45f)) {
-            StartRow(
-                label = stringResource(R.string.mix_it_song1_starts_at, clock(view.outStart)),
-                deck = view.outgoing,
-                windowStart = view.outStart,
-                windowEnd = view.outEnd,
-                playhead = view.nowSeconds,
-                range = earliest..(outSeconds - fade - 0.5).coerceAtLeast(earliest),
-                step = step,
+            TimeRow(
+                text = stringResource(R.string.mix_it_starts_at, formatMixTime(editing.start)),
                 enabled = enabled && outSeconds > 0.0,
-                onSet = { save(pair.copy(outStartSeconds = it)) },
+                onNudge = editing::nudgeStart,
             )
+            // The whole mix moves, its length kept, and stops at either end of the song.
+            WholeSong(view.outgoing, editing.start, editing.end, view.nowSeconds, enabled && outSeconds > 0.0) {
+                editing.moveWindow(it - editing.start)
+            }
             CardGap()
-            StartRow(
-                label = stringResource(R.string.mix_it_song2_comes_in_at, clock(view.inStart)),
-                deck = view.incoming,
-                windowStart = view.inStart,
-                windowEnd = view.inEnd,
-                playhead = null,
-                range = 0.0..(inSeconds - (view.inEnd - view.inStart) - 1.0).coerceAtLeast(0.0),
-                step = inStep,
-                enabled = enabled && inSeconds > 0.0,
-                onSet = { save(pair.copy(inCueSeconds = it)) },
+            TimeRow(
+                text = stringResource(
+                    R.string.mix_it_ends_at,
+                    formatMixTime(editing.end),
+                    stringResource(R.string.mix_it_length_seconds, formatMixSeconds(editing.length)),
+                ),
+                enabled = enabled && outSeconds > 0.0,
+                onNudge = editing::nudgeEnd,
             )
+            if (pair.lengthMs != null) {
+                TextButton(
+                    onClick = editing::automaticLength,
+                    enabled = enabled,
+                    modifier = Modifier.padding(start = ROW_INSET - 8.dp),
+                ) { Text(stringResource(R.string.mix_it_length_auto), maxLines = 1) }
+            }
+            CardGap()
+            TimeRow(
+                text = stringResource(R.string.mix_it_song2_comes_in_at, formatMixTime(editing.entry)),
+                enabled = enabled && inSeconds > 0.0,
+                onNudge = editing::nudgeEntry,
+            )
+            WholeSong(view.incoming, editing.entry, editing.entry + (view.inEnd - view.inStart), null, enabled && inSeconds > 0.0) {
+                editing.setEntry(it)
+            }
         }
     }
 
-    SettingsGroup(header = stringResource(R.string.mix_it_length)) {
-        LengthRow(pair.bars, fade, beat, enabled) { save(pair.copy(bars = it)) }
-    }
-
     SettingsGroup(header = stringResource(R.string.mix_it_bpm_mixer)) {
-        BpmMixer(view, pair.effectiveTempo, enabled) { save(pair.copy(tempo = it)) }
+        BpmMixer(view, pair.effectiveTempo, enabled) { editing.savePair(pair.copy(tempo = it)) }
     }
 
     SettingsGroup(header = stringResource(R.string.mix_it_mute), footer = stringResource(R.string.mix_it_mute_subtitle)) {
-        MuteRow(stringResource(R.string.mix_it_song1), pair.outMuted, enabled) { save(pair.copy(outMuted = it)) }
+        MuteRow(stringResource(R.string.mix_it_song1), pair.outMuted, enabled) { editing.savePair(pair.copy(outMuted = it)) }
         CardGap()
-        MuteRow(stringResource(R.string.mix_it_song2), pair.inMuted, enabled) { save(pair.copy(inMuted = it)) }
+        MuteRow(stringResource(R.string.mix_it_song2), pair.inMuted, enabled) { editing.savePair(pair.copy(inMuted = it)) }
     }
 
     PreviewRow(enabled)
 
     if (!pair.isDefault) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            TextButton(onClick = { AppSettings.resetMixItPair(view.outId, view.inId) }) {
+            TextButton(onClick = editing::reset) {
                 Icon(SfIcons.Revert, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.mix_it_reset_pair), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -289,61 +322,106 @@ private fun PairSections(view: MixTransitionView, enabled: Boolean) {
     }
 }
 
+/** A point's time to the millisecond, with an earlier / later nudge either side of nothing but itself. */
+@Composable
+private fun TimeRow(text: String, enabled: Boolean, onNudge: (Double) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = ROW_INSET, end = ROW_INSET - 4.dp, top = 10.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Spacer(Modifier.width(8.dp))
+        NudgeButton("−", stringResource(R.string.mix_it_earlier), enabled, direction = -1, onNudge = onNudge)
+        Spacer(Modifier.width(6.dp))
+        NudgeButton("+", stringResource(R.string.mix_it_later), enabled, direction = 1, onNudge = onNudge)
+    }
+}
+
 /**
- * One song's whole-song strip with the mix on it: drag along it, or step a bar at a
- * time, to move where the mix sits. Saved on release; the decks follow on the next plan.
+ * Moves a point by [MIX_IT_NUDGE_MS] a tap, or [MIX_IT_NUDGE_HELD_MS] every [HOLD_REPEAT_MS]
+ * while held past [HOLD_START_MS]. [onNudge] gets seconds, signed by [direction].
  */
 @Composable
-private fun StartRow(
-    label: String,
+private fun NudgeButton(label: String, description: String, enabled: Boolean, direction: Int, onNudge: (Double) -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    var held by remember { mutableStateOf(false) }
+    val latest by rememberUpdatedState(onNudge)
+    LaunchedEffect(pressed) {
+        if (!pressed) {
+            // The click on release reads [held] first; after that it no longer applies.
+            delay(HOLD_CLEAR_MS)
+            held = false
+            return@LaunchedEffect
+        }
+        held = false
+        delay(HOLD_START_MS)
+        held = true
+        while (true) {
+            latest(direction * MIX_IT_NUDGE_HELD_MS / 1000.0)
+            delay(HOLD_REPEAT_MS)
+        }
+    }
+    FilledTonalIconButton(
+        onClick = {
+            // A tap is one small step; a hold has already stepped on its own.
+            if (!held) latest(direction * MIX_IT_NUDGE_MS / 1000.0)
+            held = false
+        },
+        enabled = enabled,
+        interactionSource = interaction,
+        modifier = Modifier.semantics { contentDescription = description },
+    ) {
+        // Only the button's description is read out, not the sign.
+        Text(label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.clearAndSetSemantics {})
+    }
+}
+
+/** A song's whole-length strip with the mix on it, dragged to move it; saved on release. */
+@Composable
+private fun WholeSong(
     deck: MixDeck,
-    windowStart: Double,
-    windowEnd: Double,
+    start: Double,
+    end: Double,
     playhead: Double?,
-    range: ClosedFloatingPointRange<Double>,
-    step: Double,
     enabled: Boolean,
     onSet: (Double) -> Unit,
 ) {
     val duration = deck.durationMs / 1000.0
-    var dragged by remember(windowStart) { mutableStateOf<Double?>(null) }
-    // A drag that lands back where it was (snapped to the same downbeat, or with Mix it
-    // off) never changes [windowStart]: let it go after a moment instead of sticking.
+    var dragged by remember(start) { mutableStateOf<Double?>(null) }
     var released by remember { mutableStateOf(0) }
-    LaunchedEffect(released) {
+    // Every move restarts the wait, so a new drag is never reset under the finger.
+    var moves by remember { mutableStateOf(0) }
+    LaunchedEffect(released, moves) {
         if (released == 0) return@LaunchedEffect
         delay(SETTLE_MS)
         dragged = null
     }
-    val shown = dragged ?: windowStart
-    val span = windowEnd - windowStart
-    Column(Modifier.padding(start = ROW_INSET, end = ROW_INSET, top = 12.dp, bottom = 12.dp)) {
-        RowTitle(label, "")
-        Spacer(Modifier.height(10.dp))
+    val shown = dragged ?: start
+    Box(Modifier.padding(start = ROW_INSET, end = ROW_INSET, top = 6.dp, bottom = 12.dp)) {
         SongStrip(
             overview = deck.overview,
             duration = duration,
             start = shown,
-            end = shown + span,
+            end = shown + (end - start),
             playhead = playhead,
             enabled = enabled,
-            onDrag = { dragged = it.coerceIn(range) },
+            onDrag = {
+                moves++
+                dragged = it.coerceIn(0.0, duration.coerceAtLeast(0.0))
+            },
             onRelease = {
                 dragged?.let(onSet)
                 released++
             },
         )
-        Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilledTonalButton(
-                onClick = { onSet((windowStart - step).coerceIn(range)) },
-                enabled = enabled && windowStart - step >= range.start - 0.01,
-            ) { Text(stringResource(R.string.mix_it_earlier), maxLines = 1, overflow = TextOverflow.Ellipsis) }
-            FilledTonalButton(
-                onClick = { onSet((windowStart + step).coerceIn(range)) },
-                enabled = enabled && windowStart + step <= range.endInclusive + 0.01,
-            ) { Text(stringResource(R.string.mix_it_later), maxLines = 1, overflow = TextOverflow.Ellipsis) }
-        }
     }
 }
 
@@ -429,38 +507,6 @@ private fun SongStrip(
     )
 }
 
-/** Automatic, or a number of bars of Song 1 — as long as both songs have room for. */
-@Composable
-private fun LengthRow(bars: Int?, fade: Double, beat: Double, enabled: Boolean, onSet: (Int?) -> Unit) {
-    val shownBars = bars ?: (fade / (4 * beat)).roundToInt().coerceIn(1, MIX_IT_MAX_BARS)
-    var dragging by remember(bars) { mutableStateOf<Float?>(null) }
-    val value = dragging ?: shownBars.toFloat()
-    val colors = SliderDefaults.colors(
-        thumbColor = MaterialTheme.colorScheme.primary,
-        activeTrackColor = MaterialTheme.colorScheme.primary,
-        inactiveTrackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f),
-    )
-    Column(Modifier.alpha(if (enabled) 1f else 0.45f).padding(start = ROW_INSET, end = ROW_INSET, top = 12.dp, bottom = 8.dp)) {
-        ExpressiveChoice(
-            options = listOf(
-                stringResource(R.string.mix_it_length_auto),
-                stringResource(R.string.mix_it_bars, value.roundToInt()),
-            ),
-            selectedIndex = if (bars == null) 0 else 1,
-            onSelect = { if (enabled) onSet(if (it == 0) null else shownBars) },
-        )
-        Spacer(Modifier.height(6.dp))
-        RowTitle(stringResource(R.string.mix_it_bars, value.roundToInt()), clock(value.roundToInt() * 4 * beat))
-        Slider(
-            value = value,
-            onValueChange = { dragging = it.roundToInt().toFloat() },
-            onValueChangeFinished = { dragging?.let { onSet(it.roundToInt()) } },
-            valueRange = 1f..MIX_IT_MAX_BARS.toFloat(),
-            enabled = enabled,
-            colors = colors,
-        )
-    }
-}
 
 /** Both BPMs and the four ways their tempos can meet, with what that does to the songs. */
 @Composable
@@ -575,11 +621,6 @@ private fun PreviewRow(enabled: Boolean) {
     }
 }
 
-private fun clock(seconds: Double): String {
-    val whole = seconds.coerceAtLeast(0.0).roundToInt()
-    return String.format(Locale.ROOT, "%d:%02d", whole / 60, whole % 60)
-}
-
 private fun bpm(value: Double): String =
     if (abs(value - value.roundToInt()) < 0.05) value.roundToInt().toString() else String.format(Locale.ROOT, "%.1f", value)
 
@@ -587,11 +628,12 @@ private val SHEET_MAX_WIDTH = 640.dp
 private val STRIP_HEIGHT = 52.dp
 private val DeckShape = RoundedCornerShape(28.dp)
 
-/** The player's deck card colour, so the decks read as they do in the mix view. */
-private val DeckColor = Color(0xFF0D0D0D)
+/** A nudge held down: how long before it starts repeating, and how often it repeats. */
+private const val HOLD_START_MS = 400L
+private const val HOLD_REPEAT_MS = 120L
 
-/** How far ahead of the playhead Song 1's mix may be put, so it can still be armed. */
-private const val MIN_AHEAD_SECONDS = 8.0
+/** How long after release a hold still counts, so its release is not also a tap. */
+private const val HOLD_CLEAR_MS = 300L
 
 /** How long a released drag is shown before the strip follows the saved mix again. */
 private const val SETTLE_MS = 1_200L

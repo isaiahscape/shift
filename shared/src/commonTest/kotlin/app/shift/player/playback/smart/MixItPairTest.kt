@@ -118,22 +118,23 @@ class MixItPairTest {
     }
 
     @Test
-    fun barsBetweenTwoPointsRoundAndStayInRange() {
-        // 120 BPM: a bar is 2 s.
-        assertEquals(8, mixItBarsBetween(100.0, 116.0, 0.5))
-        assertEquals(8, mixItBarsBetween(100.0, 116.9, 0.5))
-        assertEquals(1, mixItBarsBetween(100.0, 100.2, 0.5))
-        assertEquals(MIX_IT_MAX_BARS, mixItBarsBetween(0.0, 10_000.0, 0.5))
-        // No tempo yet: 120 BPM stands in.
-        assertEquals(4, mixItBarsBetween(0.0, 8.0, 0.0))
-        assertEquals(1, mixItBarsBetween(5.0, Double.NaN, 0.5))
+    fun timesShowToTheMillisecond() {
+        assertEquals("0:00.000", formatMixTime(0.0))
+        assertEquals("3:12.450", formatMixTime(192.45))
+        assertEquals("1:00.000", formatMixTime(59.9996))
+        assertEquals("0:00.000", formatMixTime(-3.0))
+        assertEquals("0:00.000", formatMixTime(Double.NaN))
+        assertEquals("12.450", formatMixSeconds(12.45))
+        assertEquals("0.500", formatMixSeconds(0.5))
     }
 
     @Test
-    fun aStepIsOneBarOrTwoSeconds() {
-        assertEquals(2.0, mixItStepSeconds(120.0), 1e-9)
-        assertEquals(4 * 60.0 / 79.0, mixItStepSeconds(79.0), 1e-9)
-        assertEquals(2.0, mixItStepSeconds(0.0), 1e-9)
+    fun anOldLengthInBarsCarriesOverAsMilliseconds() {
+        // Counted at 120 BPM: 8 bars of 2 s.
+        assertEquals(16_000L, MixItPair(bars = 8).sanitized().lengthMs)
+        assertEquals(null, MixItPair(bars = 8).sanitized().bars)
+        assertEquals(MIX_IT_MAX_LENGTH_MS, MixItPair(lengthMs = 9_999_999L).sanitized().lengthMs)
+        assertEquals(MIX_IT_MIN_LENGTH_MS, MixItPair(lengthMs = 3L).sanitized().lengthMs)
     }
 
     @Test
@@ -145,11 +146,11 @@ class MixItPairTest {
     }
 
     @Test
-    fun theStartSnapsToSongOnesNearestDownbeat() {
-        // Downbeats at 0.5 + 2k: 150.5 is nearest to 151.
-        val moved = plan.with(MixItPair(outStartSeconds = 151.0))
-        assertEquals(150.5, moved.transitionStart, 1e-9)
-        assertEquals(158.5, moved.transitionEnd, 1e-9)
+    fun theStartIsUsedToTheMillisecond() {
+        // No snapping: not 150.5, the downbeat nearby.
+        val moved = plan.with(MixItPair(outStartSeconds = 151.237))
+        assertEquals(151.237, moved.transitionStart, 1e-9)
+        assertEquals(159.237, moved.transitionEnd, 1e-9)
         assertEquals(8.0, moved.fadeSeconds, 1e-9)
     }
 
@@ -163,7 +164,7 @@ class MixItPairTest {
     fun aStartPastTheEndIsPulledBackAndTheMixStillFits() {
         val moved = plan.with(MixItPair(outStartSeconds = 500.0), out = unknown)
         assertTrue(moved.transitionEnd <= 200.0 - 0.5 + 1e-9)
-        assertTrue(moved.fadeSeconds >= 1.0)
+        assertTrue(moved.fadeSeconds >= MIX_IT_MIN_LENGTH_MS / 1000.0)
     }
 
     @Test
@@ -174,50 +175,40 @@ class MixItPairTest {
 
     @Test
     fun aLengthWhoseStartIsBehindThePlayheadKeepsAutomixsTiming() {
-        // 64 bars ending at 188 s would start at 60 s: already played at 90 s.
-        val moved = plan.with(MixItPair(bars = 64), now = 90.0)
+        // 128 s ending at 188 s would start at 60 s: already played at 90 s.
+        val moved = plan.with(MixItPair(lengthMs = 128_000L), now = 90.0)
         assertEquals(plan.transitionStart, moved.transitionStart, 1e-9)
         assertEquals(plan.fadeSeconds, moved.fadeSeconds, 1e-9)
     }
 
     @Test
-    fun songTwosEntrySnapsAndClamps() {
-        // Song 2 downbeats every 4 * 60/124 s from 0.5.
-        val bar = 4 * 60.0 / 124.0
-        val snapped = plan.with(MixItPair(inCueSeconds = 0.5 + 10 * bar + 0.2))
-        assertEquals(0.5 + 10 * bar, snapped.incomingCueTime, 1e-9)
+    fun songTwosEntryIsExactAndClamped() {
+        val exact = plan.with(MixItPair(inCueSeconds = 21.873))
+        assertEquals(21.873, exact.incomingCueTime, 1e-9)
         val late = plan.with(MixItPair(inCueSeconds = 1_000.0), into = unknown)
         assertTrue(late.incomingCueTime + late.fadeSeconds * late.incomingPlaybackRate <= 200.0)
     }
 
     @Test
-    fun barsSetTheLengthOnSongOnesBeat() {
-        val long = plan.with(MixItPair(bars = 32))
-        assertEquals(32 * 4 * 0.5, long.fadeSeconds, 1e-9)
+    fun theLengthIsMilliseconds() {
+        val long = plan.with(MixItPair(lengthMs = 12_450L))
+        assertEquals(12.45, long.fadeSeconds, 1e-9)
         // A length alone keeps Automix's ending point.
         assertEquals(plan.transitionEnd, long.transitionEnd, 1e-9)
-        assertEquals(128, long.transitionBeats)
     }
 
     @Test
-    fun lengthIsNotCappedAtSixteenBarsButFitsTheSongs() {
-        val huge = plan.with(MixItPair(outStartSeconds = 20.5, bars = MIX_IT_MAX_BARS), now = 10.0)
-        assertTrue(huge.fadeSeconds > 16 * 4 * 0.5)
+    fun aLongLengthFitsTheSongs() {
+        val huge = plan.with(MixItPair(outStartSeconds = 20.5, lengthMs = MIX_IT_MAX_LENGTH_MS), now = 10.0)
+        assertTrue(huge.fadeSeconds > 100.0)
         assertTrue(huge.transitionEnd <= 200.0)
         assertTrue(huge.incomingCueTime + huge.fadeSeconds * huge.incomingPlaybackRate <= 200.0)
     }
 
     @Test
     fun anUnknownSongLengthDoesNotSqueezeTheMix() {
-        val moved = plan.withMixItPair(MixItPair(inCueSeconds = 30.0, bars = 8), song1, song2, 200.0, 0.0, 30.0)
-        assertEquals(8 * 4 * 0.5, moved.fadeSeconds, 1e-9)
-    }
-
-    @Test
-    fun barsWithoutATempoUse120Bpm() {
-        val noGrid = plan.copy(beatSeconds = 0.0)
-        val long = noGrid.with(MixItPair(bars = 4), out = unknown, into = unknown)
-        assertEquals(4 * 4 * 0.5, long.fadeSeconds, 1e-9)
+        val moved = plan.withMixItPair(MixItPair(inCueSeconds = 30.0, lengthMs = 16_000L), song1, song2, 200.0, 0.0, 30.0)
+        assertEquals(16.0, moved.fadeSeconds, 1e-9)
     }
 
     @Test
@@ -294,9 +285,9 @@ class MixItPairTest {
     fun theStoreDropsDefaultAndBrokenEntries() {
         // Keys as JSON writes them: the separator is a control character, escaped.
         val raw = """{"a\u001fb":{"tempo":"WARP","future":1},""" +
-            """"c\u001fd":{"outStartSeconds":12.5,"bars":999}}"""
+            """"c\u001fd":{"outStartSeconds":12.5,"lengthMs":99999999}}"""
         val read = MixItPairs.decode(raw)
         assertEquals(setOf(MixItPairs.key("c", "d")), read.keys)
-        assertEquals(MIX_IT_MAX_BARS, read.getValue(MixItPairs.key("c", "d")).bars)
+        assertEquals(MIX_IT_MAX_LENGTH_MS, read.getValue(MixItPairs.key("c", "d")).lengthMs)
     }
 }

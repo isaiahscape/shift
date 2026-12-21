@@ -204,24 +204,4 @@
     <string name="back">戻る</string>
     <string name="close">閉じる</string>
     <string name="audio_pipeline_subtitle">デコーダーから出力までのリアルタイム信号経路</string>
-    <string name="mix_view_tempo_blend">ブレンド</string>
-    <string name="mix_view_tempo_match1">曲1に合わせる</string>
-    <string name="mix_view_tempo_match2">曲2に合わせる</string>
-    <string name="mix_view_tempo_original">元のまま</string>
-    <string name="mix_view_mute">ミュート</string>
-    <string name="mix_view_lows">低域</string>
-    <string name="mix_view_mids">中域</string>
-    <string name="mix_view_highs">高域</string>
-    <string name="mix_view_song1">曲1</string>
-    <string name="mix_view_song2">曲2</string>
-    <string name="mix_view_preview">このミックスをプレビュー</string>
-    <string name="mix_view_stop">プレビューを停止</string>
-    <string name="mix_view_reset">このミックスをリセット</string>
-    <string name="mix_view_more">もっと見る</string>
-    <string name="mix_view_auto">自動</string>
-    <string name="mix_view_bpm_glide">%1$s → %2$s BPM</string>
-    <string name="mix_view_where">開始位置</string>
-    <string name="mix_view_starts_ends">開始 %1$s · 終了 %2$s</string>
-    <string name="mix_view_comes_in">曲2は %1$s から入ります</string>
-    <string name="mix_view_mixing_now">今ミックス中です。変更は次のミックスに適用されます。</string>
 </resources>

@@ -697,7 +697,6 @@
 
     <string name="mix_it_length_auto">Automatisch</string>
 
-    <string name="mix_it_bars">%1$d Takte</string>
 
     <string name="mix_it_song1_effect">Effekt Titel 1</string>
 
@@ -749,6 +748,9 @@
     <string name="mix_it_band_lows">Bässe</string>
     <string name="mix_it_band_mids">Mitten</string>
     <string name="mix_it_band_highs">Höhen</string>
+    <string name="mix_it_starts_at">Beginnt %1$s</string>
+    <string name="mix_it_ends_at">Endet %1$s · Länge %2$s</string>
+    <string name="mix_it_length_seconds">%1$s s</string>
 
     <string name="blur_unfocused_lyrics">Nicht aktive Songtexte weichzeichnen</string>
 

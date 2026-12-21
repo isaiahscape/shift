@@ -699,7 +699,6 @@
 
     <string name="mix_it_length_auto">אוטומטי</string>
 
-    <string name="mix_it_bars">%1$d תיבות</string>
 
     <string name="mix_it_song1_effect">אפקט שיר 1</string>
 
@@ -751,6 +750,9 @@
     <string name="mix_it_band_lows">נמוכים</string>
     <string name="mix_it_band_mids">בינוניים</string>
     <string name="mix_it_band_highs">גבוהים</string>
+    <string name="mix_it_starts_at">מתחיל ב-%1$s</string>
+    <string name="mix_it_ends_at">מסתיים ב-%1$s · אורך %2$s</string>
+    <string name="mix_it_length_seconds">%1$s שנ׳</string>
 
     <string name="blur_unfocused_lyrics">טשטש מילים שאינן בפוקוס</string>
 

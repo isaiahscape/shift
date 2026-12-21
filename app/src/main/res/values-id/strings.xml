@@ -678,7 +678,6 @@
 
     <string name="mix_it_length_auto">Otomatis</string>
 
-    <string name="mix_it_bars">%1$d birama</string>
 
     <string name="mix_it_song1_effect">Efek lagu 1</string>
 
@@ -730,6 +729,9 @@
     <string name="mix_it_band_lows">Rendah</string>
     <string name="mix_it_band_mids">Tengah</string>
     <string name="mix_it_band_highs">Tinggi</string>
+    <string name="mix_it_starts_at">Mulai %1$s</string>
+    <string name="mix_it_ends_at">Selesai %1$s · Durasi %2$s</string>
+    <string name="mix_it_length_seconds">%1$s s</string>
 
     <string name="blur_unfocused_lyrics">Buramkan lirik yang tidak aktif</string>
 

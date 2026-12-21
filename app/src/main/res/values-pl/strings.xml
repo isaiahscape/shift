@@ -732,7 +732,6 @@
 
     <string name="mix_it_length_auto">Automatyczna</string>
 
-    <string name="mix_it_bars">Takty: %1$d</string>
 
     <string name="mix_it_song1_effect">Efekt utworu 1</string>
 
@@ -784,6 +783,9 @@
     <string name="mix_it_band_lows">Niskie</string>
     <string name="mix_it_band_mids">Średnie</string>
     <string name="mix_it_band_highs">Wysokie</string>
+    <string name="mix_it_starts_at">Zaczyna się %1$s</string>
+    <string name="mix_it_ends_at">Kończy się %1$s · Długość %2$s</string>
+    <string name="mix_it_length_seconds">%1$s s</string>
 
     <string name="blur_unfocused_lyrics">Rozmywaj nieaktywne wersy</string>
 

@@ -13,7 +13,7 @@ class MixItBackupTest {
 
     private val stored = MixItCodec.encode(MixItPreset.ECHO_DROP.shape())
     private val pairs = MixItPairs.encode(
-        mapOf(MixItPairs.key("song-a", "song-b") to MixItPair(outStartSeconds = 151.0, tempo = MixItTempo.MATCH_SONG_1, bars = 32, updatedAt = 1L)),
+        mapOf(MixItPairs.key("song-a", "song-b") to MixItPair(outStartSeconds = 151.0, tempo = MixItTempo.MATCH_SONG_1, lengthMs = 12_450L, updatedAt = 1L)),
     )
 
     @Test
@@ -33,7 +33,7 @@ class MixItBackupTest {
         assertEquals(pairs, plan.merged["mix_it_pairs"])
         val restored = MixItPairs.decode(plan.merged["mix_it_pairs"] as String).getValue(MixItPairs.key("song-a", "song-b"))
         assertEquals(MixItTempo.MATCH_SONG_1, restored.tempo)
-        assertEquals(32, restored.bars)
+        assertEquals(12_450L, restored.lengthMs)
         assertEquals(true, plan.merged["mix_it_enabled"])
         assertEquals(stored, plan.merged["mix_it_shape"])
         assertEquals(MixItPreset.ECHO_DROP.shape(), MixItCodec.decode(plan.merged["mix_it_shape"] as String))

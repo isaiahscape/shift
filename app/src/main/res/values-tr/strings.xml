@@ -185,7 +185,6 @@
     <string name="mix_it_preset_filter">Filtreli geçiş</string>
     <string name="mix_it_length">Uzunluk</string>
     <string name="mix_it_length_auto">Otomatik</string>
-    <string name="mix_it_bars">%1$d ölçü</string>
     <string name="mix_it_song1_effect">1. Parça efekti</string>
     <string name="mix_it_song2_effect">2. Parça efekti</string>
     <string name="mix_it_effect_fade">Solma</string>
@@ -225,6 +224,9 @@
     <string name="mix_it_band_lows">Düşük</string>
     <string name="mix_it_band_mids">Orta</string>
     <string name="mix_it_band_highs">Tiz</string>
+    <string name="mix_it_starts_at">Başlangıç %1$s</string>
+    <string name="mix_it_ends_at">Bitiş %1$s · Uzunluk %2$s</string>
+    <string name="mix_it_length_seconds">%1$s sn</string>
     <string name="automix_mode_efficient">Verimli</string>
     <string name="automix_mode_efficient_subtitle">1 iş parçacığı · en düşük ısı ve pil kullanımı · analiz daha uzun sürebilir</string>
     <string name="automix_mode_balanced">Dengeli</string>

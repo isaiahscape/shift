@@ -722,7 +722,6 @@
 
     <string name="mix_it_length_auto">Автоматически</string>
 
-    <string name="mix_it_bars">Тактов: %1$d</string>
 
     <string name="mix_it_song1_effect">Эффект трека 1</string>
 
@@ -774,6 +773,9 @@
     <string name="mix_it_band_lows">Низкие</string>
     <string name="mix_it_band_mids">Средние</string>
     <string name="mix_it_band_highs">Высокие</string>
+    <string name="mix_it_starts_at">Начало %1$s</string>
+    <string name="mix_it_ends_at">Конец %1$s · Длительность %2$s</string>
+    <string name="mix_it_length_seconds">%1$s с</string>
 
     <string name="blur_unfocused_lyrics">Размывать неактивные строки</string>
 

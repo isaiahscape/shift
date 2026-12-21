@@ -181,7 +181,6 @@
     <string name="mix_it_preset_filter">Recorrido con filtro</string>
     <string name="mix_it_length">Duración</string>
     <string name="mix_it_length_auto">Automática</string>
-    <string name="mix_it_bars">%1$d compases</string>
     <string name="mix_it_song1_effect">Efecto de la canción 1</string>
     <string name="mix_it_song2_effect">Efecto de la canción 2</string>
     <string name="mix_it_effect_fade">Desvanecer</string>
@@ -221,6 +220,9 @@
     <string name="mix_it_band_lows">Graves</string>
     <string name="mix_it_band_mids">Medios</string>
     <string name="mix_it_band_highs">Agudos</string>
+    <string name="mix_it_starts_at">Empieza %1$s</string>
+    <string name="mix_it_ends_at">Termina %1$s · Duración %2$s</string>
+    <string name="mix_it_length_seconds">%1$s s</string>
     <string name="automix_mode_efficient">Eficiente</string>
     <string name="automix_mode_efficient_subtitle">1 hilo · menor calor y consumo · el análisis puede tardar más</string>
     <string name="automix_mode_balanced">Equilibrado</string>

@@ -205,24 +205,4 @@
     <string name="back">Retour</string>
     <string name="close">Fermer</string>
     <string name="audio_pipeline_subtitle">Chemin du signal en direct, du décodeur à la sortie</string>
-    <string name="mix_view_tempo_blend">Fondu</string>
-    <string name="mix_view_tempo_match1">Suivre morceau 1</string>
-    <string name="mix_view_tempo_match2">Suivre morceau 2</string>
-    <string name="mix_view_tempo_original">Original</string>
-    <string name="mix_view_mute">Couper</string>
-    <string name="mix_view_lows">Basses</string>
-    <string name="mix_view_mids">Médiums</string>
-    <string name="mix_view_highs">Aigus</string>
-    <string name="mix_view_song1">Morceau 1</string>
-    <string name="mix_view_song2">Morceau 2</string>
-    <string name="mix_view_preview">Écouter ce mix</string>
-    <string name="mix_view_stop">Arrêter l’aperçu</string>
-    <string name="mix_view_reset">Réinitialiser ce mix</string>
-    <string name="mix_view_more">Plus</string>
-    <string name="mix_view_auto">Auto</string>
-    <string name="mix_view_bpm_glide">%1$s → %2$s BPM</string>
-    <string name="mix_view_where">Où ça commence</string>
-    <string name="mix_view_starts_ends">Début %1$s · Fin %2$s</string>
-    <string name="mix_view_comes_in">Le morceau 2 entre à %1$s</string>
-    <string name="mix_view_mixing_now">Mixage en cours. Les modifications s’appliquent au prochain mix.</string>
 </resources>

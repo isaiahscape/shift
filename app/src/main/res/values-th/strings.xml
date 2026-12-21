@@ -180,7 +180,6 @@
     <string name="mix_it_preset_filter">ไล่เสียงด้วยฟิลเตอร์</string>
     <string name="mix_it_length">ความยาว</string>
     <string name="mix_it_length_auto">อัตโนมัติ</string>
-    <string name="mix_it_bars">%1$d ห้อง</string>
     <string name="mix_it_song1_effect">เอฟเฟกต์เพลง 1</string>
     <string name="mix_it_song2_effect">เอฟเฟกต์เพลง 2</string>
     <string name="mix_it_effect_fade">เฟด</string>
@@ -220,6 +219,9 @@
     <string name="mix_it_band_lows">เบส</string>
     <string name="mix_it_band_mids">กลาง</string>
     <string name="mix_it_band_highs">แหลม</string>
+    <string name="mix_it_starts_at">เริ่ม %1$s</string>
+    <string name="mix_it_ends_at">จบ %1$s · ความยาว %2$s</string>
+    <string name="mix_it_length_seconds">%1$s วิ</string>
     <string name="automix_mode_efficient">ประหยัด</string>
     <string name="automix_mode_efficient_subtitle">1 เธรด · ใช้ความร้อนและแบตเตอรี่น้อยที่สุด · การวิเคราะห์อาจใช้เวลานานขึ้น</string>
     <string name="automix_mode_balanced">สมดุล</string>

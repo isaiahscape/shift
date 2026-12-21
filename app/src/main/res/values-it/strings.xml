@@ -197,7 +197,6 @@
     <string name="mix_it_preset_filter">Passaggio con filtro</string>
     <string name="mix_it_length">Durata</string>
     <string name="mix_it_length_auto">Automatica</string>
-    <string name="mix_it_bars">%1$d battute</string>
     <string name="mix_it_song1_effect">Effetto brano 1</string>
     <string name="mix_it_song2_effect">Effetto brano 2</string>
     <string name="mix_it_effect_fade">Dissolvenza</string>
@@ -237,6 +236,9 @@
     <string name="mix_it_band_lows">Bassi</string>
     <string name="mix_it_band_mids">Medi</string>
     <string name="mix_it_band_highs">Acuti</string>
+    <string name="mix_it_starts_at">Inizia a %1$s</string>
+    <string name="mix_it_ends_at">Finisce a %1$s · Durata %2$s</string>
+    <string name="mix_it_length_seconds">%1$s s</string>
     <string name="automix_mode_efficient">Efficiente</string>
     <string name="automix_mode_efficient_subtitle">1 thread · minimo calore e consumo batteria · l\'analisi può richiedere più tempo</string>
     <string name="automix_mode_balanced">Bilanciato</string>

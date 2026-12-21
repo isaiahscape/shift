@@ -699,7 +699,6 @@
 
     <string name="mix_it_length_auto">Automática</string>
 
-    <string name="mix_it_bars">%1$d compassos</string>
 
     <string name="mix_it_song1_effect">Efeito da música 1</string>
 
@@ -751,6 +750,9 @@
     <string name="mix_it_band_lows">Graves</string>
     <string name="mix_it_band_mids">Médios</string>
     <string name="mix_it_band_highs">Agudos</string>
+    <string name="mix_it_starts_at">Começa em %1$s</string>
+    <string name="mix_it_ends_at">Termina em %1$s · Duração %2$s</string>
+    <string name="mix_it_length_seconds">%1$s s</string>
 
     <string name="blur_unfocused_lyrics">Desfocar letras sem foco</string>
 

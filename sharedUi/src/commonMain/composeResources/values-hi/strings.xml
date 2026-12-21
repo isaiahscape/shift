@@ -205,24 +205,4 @@
     <string name="back">वापस</string>
     <string name="close">बंद करें</string>
     <string name="audio_pipeline_subtitle">डीकोडर से आउटपुट तक लाइव सिग्नल पाथ</string>
-    <string name="mix_view_tempo_blend">ब्लेंड</string>
-    <string name="mix_view_tempo_match1">गाना 1 जैसा</string>
-    <string name="mix_view_tempo_match2">गाना 2 जैसा</string>
-    <string name="mix_view_tempo_original">मूल</string>
-    <string name="mix_view_mute">म्यूट</string>
-    <string name="mix_view_lows">लो</string>
-    <string name="mix_view_mids">मिड</string>
-    <string name="mix_view_highs">हाई</string>
-    <string name="mix_view_song1">गाना 1</string>
-    <string name="mix_view_song2">गाना 2</string>
-    <string name="mix_view_preview">यह मिक्स सुनें</string>
-    <string name="mix_view_stop">पूर्वावलोकन रोकें</string>
-    <string name="mix_view_reset">यह मिक्स रीसेट करें</string>
-    <string name="mix_view_more">और</string>
-    <string name="mix_view_auto">ऑटो</string>
-    <string name="mix_view_bpm_glide">%1$s → %2$s BPM</string>
-    <string name="mix_view_where">यह कहाँ शुरू होता है</string>
-    <string name="mix_view_starts_ends">शुरू: %1$s · खत्म: %2$s</string>
-    <string name="mix_view_comes_in">गाना 2 %1$s पर आता है</string>
-    <string name="mix_view_mixing_now">अभी मिक्सिंग हो रही है। बदलाव अगले मिक्स पर लागू होंगे।</string>
 </resources>

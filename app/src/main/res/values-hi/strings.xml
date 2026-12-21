@@ -697,7 +697,6 @@
 
     <string name="mix_it_length_auto">अपने-आप</string>
 
-    <string name="mix_it_bars">%1$d बार</string>
 
     <string name="mix_it_song1_effect">गाना 1 इफ़ेक्ट</string>
 
@@ -749,6 +748,9 @@
     <string name="mix_it_band_lows">लो</string>
     <string name="mix_it_band_mids">मिड</string>
     <string name="mix_it_band_highs">हाई</string>
+    <string name="mix_it_starts_at">शुरू %1$s</string>
+    <string name="mix_it_ends_at">समाप्ति %1$s · लंबाई %2$s</string>
+    <string name="mix_it_length_seconds">%1$s s</string>
 
     <string name="blur_unfocused_lyrics">अकेंद्रित बोल धुंधले करें</string>
 

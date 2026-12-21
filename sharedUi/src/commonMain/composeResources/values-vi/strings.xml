@@ -204,24 +204,4 @@
     <string name="back">Quay lại</string>
     <string name="close">Đóng</string>
     <string name="audio_pipeline_subtitle">Đường tín hiệu trực tiếp, từ bộ giải mã đến đầu ra</string>
-    <string name="mix_view_tempo_blend">Hòa trộn</string>
-    <string name="mix_view_tempo_match1">Theo bài 1</string>
-    <string name="mix_view_tempo_match2">Theo bài 2</string>
-    <string name="mix_view_tempo_original">Gốc</string>
-    <string name="mix_view_mute">Tắt tiếng</string>
-    <string name="mix_view_lows">Trầm</string>
-    <string name="mix_view_mids">Trung</string>
-    <string name="mix_view_highs">Cao</string>
-    <string name="mix_view_song1">Bài 1</string>
-    <string name="mix_view_song2">Bài 2</string>
-    <string name="mix_view_preview">Nghe thử mix này</string>
-    <string name="mix_view_stop">Dừng xem trước</string>
-    <string name="mix_view_reset">Đặt lại mix này</string>
-    <string name="mix_view_more">Thêm</string>
-    <string name="mix_view_auto">Tự động</string>
-    <string name="mix_view_bpm_glide">%1$s → %2$s BPM</string>
-    <string name="mix_view_where">Bắt đầu ở đâu</string>
-    <string name="mix_view_starts_ends">Bắt đầu %1$s · Kết thúc %2$s</string>
-    <string name="mix_view_comes_in">Bài 2 vào lúc %1$s</string>
-    <string name="mix_view_mixing_now">Đang phối trộn. Thay đổi sẽ áp dụng cho lần phối tiếp theo.</string>
 </resources>

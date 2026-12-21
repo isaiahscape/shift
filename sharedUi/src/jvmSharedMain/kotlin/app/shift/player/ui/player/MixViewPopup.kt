@@ -52,6 +52,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -138,6 +139,44 @@ internal val ChipColor = Color(0xFF2A2A2A)
 internal val SecondaryText = Color.White.copy(alpha = 0.55f)
 
 /**
+ * The colours the decks are drawn in. [Dj] is the mix view's own; the Mix it editor
+ * passes one made from the app's theme, so the same decks — and their gestures — sit in
+ * either look.
+ */
+@Immutable
+class MixDeckPalette(
+    val panel: Color,
+    val frame: Color,
+    val fader: Color,
+    val grip: Color,
+    val gripOutline: Color,
+    val beatLine: Color,
+    val title: Color,
+    val subtitle: Color,
+    val chip: Color,
+    val chipText: Color,
+    val playhead: Color,
+    /** Fixed waveform colours — lows, mids, highs — or null to take them from each cover. */
+    val waves: List<Color>? = null,
+) {
+    companion object {
+        val Dj = MixDeckPalette(
+            panel = PanelColor,
+            frame = FrameColor,
+            fader = FaderColor,
+            grip = Color.White,
+            gripOutline = PopupColor,
+            beatLine = Color.White,
+            title = Color.White,
+            subtitle = SecondaryText,
+            chip = ChipColor,
+            chipText = Color.White,
+            playhead = Color.White,
+        )
+    }
+}
+
+/**
  * Where the blend sits across the deck's width. Matches the controller's
  * MIX_VIEW_CONTEXT: the waveforms cover the overlap plus 0.24 of it either side.
  */
@@ -172,7 +211,7 @@ internal fun MixViewPopup(
     mixIt: MixItHost? = null,
 ) {
     val progress = PlayerSettings.smartMixProgress.collectAsStateWithLifecycle()
-    // Room for the controls under the decks: the card scrolls inside the screen.
+    // The card scrolls inside the screen on a short one.
     val maxCardHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } - 48.dp
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(visible) { shown = visible }
@@ -273,27 +312,20 @@ fun MixViewContent(
     view: MixTransitionView,
     progress: State<Float>,
     live: Boolean = true,
+    /** Mix it editing on the decks: the app's Mix it sheet passes it; the mix view itself is read-only. */
     mixIt: MixItHost? = null,
-    /** The sliders and chips under the decks; off where the host shows its own (the Mix it sheet). */
-    controls: Boolean = true,
+    palette: MixDeckPalette = MixDeckPalette.Dj,
 ) {
     val sweep = rememberSkeletonSweep(
         view.outgoing.analysing || view.incoming.analysing || view.outgoing.decoding || view.incoming.decoding,
     )
     val editing = rememberMixViewEditing(view, mixIt)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        DeckHeader(view.outgoing, sweep, Modifier.padding(horizontal = 14.dp))
+        DeckHeader(view.outgoing, sweep, palette, Modifier.padding(horizontal = 14.dp))
         Spacer(Modifier.height(12.dp))
-        MixDecks(view, progress, live, sweep, editing)
+        MixDecks(view, progress, live, sweep, palette, editing)
         Spacer(Modifier.height(12.dp))
-        DeckHeader(view.incoming, sweep, Modifier.padding(horizontal = 14.dp))
-        if (controls && editing != null && mixIt != null) {
-            val preview by mixIt.preview.collectAsStateWithLifecycle()
-            Spacer(Modifier.height(16.dp))
-            MixViewWhereRows(editing)
-            Spacer(Modifier.height(14.dp))
-            MixViewControls(editing, preview)
-        }
+        DeckHeader(view.incoming, sweep, palette, Modifier.padding(horizontal = 14.dp))
     }
 }
 
@@ -353,7 +385,7 @@ private fun SkeletonBlock(sweep: State<Float>, modifier: Modifier, shape: Shape 
 }
 
 @Composable
-private fun DeckHeader(deck: MixDeck, sweep: State<Float>, modifier: Modifier = Modifier) {
+private fun DeckHeader(deck: MixDeck, sweep: State<Float>, palette: MixDeckPalette, modifier: Modifier = Modifier) {
     // Only the placeholder has no title: a real track always knows its own name.
     val unknown = deck.title.isEmpty() && deck.analysing
     Row(
@@ -382,7 +414,7 @@ private fun DeckHeader(deck: MixDeck, sweep: State<Float>, modifier: Modifier = 
             } else {
                 Text(
                     text = deck.title,
-                    color = Color.White,
+                    color = palette.title,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
@@ -391,7 +423,7 @@ private fun DeckHeader(deck: MixDeck, sweep: State<Float>, modifier: Modifier = 
                 Spacer(Modifier.height(3.dp))
                 Text(
                     text = deck.artist,
-                    color = SecondaryText,
+                    color = palette.subtitle,
                     fontSize = 13.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -411,26 +443,26 @@ private fun DeckHeader(deck: MixDeck, sweep: State<Float>, modifier: Modifier = 
                         Spacer(Modifier.width(8.dp))
                         Text(
                             text = formatDeckDuration(deck.durationMs),
-                            color = SecondaryText,
+                            color = palette.subtitle,
                             fontSize = 13.sp,
                         )
                     }
                 }
             }
         } else {
-            DeckNumbers(deck)
+            DeckNumbers(deck, palette)
         }
     }
 }
 
 /** A measured deck's tempo, key and length, right-aligned beside its title. */
 @Composable
-private fun DeckNumbers(deck: MixDeck) {
+private fun DeckNumbers(deck: MixDeck, palette: MixDeckPalette) {
     Column(horizontalAlignment = Alignment.End) {
         if (deck.bpm > 0) {
             Text(
                 text = stringResource(Res.string.mix_view_bpm, deck.bpm.roundToInt()),
-                color = Color.White,
+                color = palette.title,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
             )
@@ -452,7 +484,7 @@ private fun DeckNumbers(deck: MixDeck) {
             }
             Text(
                 text = formatDeckDuration(deck.durationMs),
-                color = SecondaryText,
+                color = palette.subtitle,
                 fontSize = 13.sp,
             )
         }
@@ -466,10 +498,14 @@ private fun MixDecks(
     progress: State<Float>,
     live: Boolean,
     sweep: State<Float>,
+    palette: MixDeckPalette,
     editing: MixViewEditing? = null,
 ) {
-    val outColors = rememberWaveColors(view.outgoing.artworkUrl)
-    val inColors = rememberWaveColors(view.incoming.artworkUrl)
+    val coverOut = rememberWaveColors(view.outgoing.artworkUrl)
+    val coverIn = rememberWaveColors(view.incoming.artworkUrl)
+    val fixed = palette.waves?.takeIf { it.size >= 3 }?.let { WaveColors(it[0], it[1], it[2]) }
+    val outColors = fixed ?: coverOut
+    val inColors = fixed ?: coverIn
     val pending = view.outgoing.analysing || view.incoming.analysing
     // Mix it: how far each deck has been dragged (px) until the plan catches up, the shape
     // being reshaped by a finger, and whether the bars pill is open.
@@ -514,7 +550,6 @@ private fun MixDecks(
     var shaping by remember { mutableStateOf(false) }
     // The reshaped curve stays until the plan draws it, never while a finger is still on it.
     LaunchedEffect(view.fadeOut, view.fadeIn) { if (!shaping) draft = null }
-    var lengthOpen by remember { mutableStateOf(false) }
     val canEdit = editing?.editable == true
     // A blend starting mid-drag ends the edit: nothing it held is left on the decks.
     LaunchedEffect(canEdit) {
@@ -526,7 +561,6 @@ private fun MixDecks(
         inLeft = 0f
         draft = null
         shaping = false
-        lengthOpen = false
     }
     val latestEditing by rememberUpdatedState(editing)
     BoxWithConstraints(
@@ -544,7 +578,7 @@ private fun MixDecks(
                 .width(panelWidth)
                 .height(DecksHeight - 20.dp)
                 .clip(RoundedCornerShape(14.dp))
-                .background(PanelColor.copy(alpha = 0.85f)),
+                .background(palette.panel.copy(alpha = 0.85f)),
         )
         val shown = draft
         val outFader = shown?.let { shape -> FloatArray(FADER_POINTS) { MixItCurves.outGain(shape, it / (FADER_POINTS - 1f)) } }
@@ -618,19 +652,20 @@ private fun MixDecks(
             drawDeck(
                 view, outgoing = true, top = topDeck, height = deckHeight, colors = outColors, sweep = sweep,
                 shift = outShift, faderOverride = outFader, frameLeftShift = outLeft, frameRightShift = outRight,
+                palette = palette,
             )
             drawDeck(
                 view, outgoing = false, top = bottomDeck, height = deckHeight, colors = inColors, sweep = sweep,
-                shift = inShift, faderOverride = inFader, frameLeftShift = inLeft,
+                shift = inShift, faderOverride = inFader, frameLeftShift = inLeft, palette = palette,
             )
             // The frame's edges as grips: where Song 1's mix starts and ends, where Song 2 comes in.
             if (canEdit) {
                 val grip = Size(5.dp.toPx(), 26.dp.toPx())
                 val corner = CornerRadius(2.5.dp.toPx())
                 for ((_, at) in frameGrips(size.width, topDeck, bottomDeck, deckHeight, outLeft, outRight, inLeft)) {
-                    drawRoundRect(PopupColor, Offset(at.x - grip.width / 2f - 1.5.dp.toPx(), at.y - grip.height / 2f - 1.5.dp.toPx()),
+                    drawRoundRect(palette.gripOutline, Offset(at.x - grip.width / 2f - 1.5.dp.toPx(), at.y - grip.height / 2f - 1.5.dp.toPx()),
                         Size(grip.width + 3.dp.toPx(), grip.height + 3.dp.toPx()), corner)
-                    drawRoundRect(Color.White, Offset(at.x - grip.width / 2f, at.y - grip.height / 2f), grip, corner)
+                    drawRoundRect(palette.grip, Offset(at.x - grip.width / 2f, at.y - grip.height / 2f), grip, corner)
                 }
             }
             // The fade curves' ends, as handles, while the mix can still be reshaped — and only
@@ -641,8 +676,8 @@ private fun MixDecks(
                     val left = size.width * BoxStart
                     val boxWidth = size.width * (BoxEnd - BoxStart)
                     for ((_, at) in fadeHandles(shape, left, boxWidth, topDeck, bottomDeck, deckHeight)) {
-                        drawCircle(PopupColor, radius = 8.dp.toPx(), center = at)
-                        drawCircle(FaderColor, radius = 5.5.dp.toPx(), center = at)
+                        drawCircle(palette.gripOutline, radius = 8.dp.toPx(), center = at)
+                        drawCircle(palette.fader, radius = 5.5.dp.toPx(), center = at)
                     }
                 }
             }
@@ -651,7 +686,7 @@ private fun MixDecks(
             if (live) {
                 val x = size.width * (BoxStart + (BoxEnd - BoxStart) * progress.value.coerceIn(0f, 1f))
                 drawLine(
-                    color = Color.White.copy(alpha = 0.9f),
+                    color = palette.playhead.copy(alpha = 0.9f),
                     start = Offset(x, topDeck - 6.dp.toPx()),
                     end = Offset(x, bottomDeck + deckHeight + 6.dp.toPx()),
                     strokeWidth = 1.5.dp.toPx(),
@@ -663,16 +698,12 @@ private fun MixDecks(
                 .align(Alignment.BottomCenter)
                 .offset(x = width * ((BoxStart + BoxEnd) / 2f) - width / 2)
                 .clip(RoundedCornerShape(14.dp))
-                .background(ChipColor)
-                .then(if (canEdit && !lengthOpen) Modifier.clickable { lengthOpen = true } else Modifier)
+                .background(palette.chip)
                 .padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) {
-            if (canEdit && lengthOpen && editing != null) {
-                // Opened by a tap: shorter, longer, or Automix's own length.
-                LengthStepper(editing)
-            } else if (pending) {
+            if (pending) {
                 // The blend's length is the planner's guess until both tracks are measured.
                 SkeletonBlock(sweep, Modifier.width(44.dp).height(13.dp))
             } else {
@@ -683,7 +714,7 @@ private fun MixDecks(
                         bars == 1 -> stringResource(Res.string.mix_view_one_bar)
                         else -> stringResource(Res.string.mix_view_bars, bars)
                     },
-                    color = Color.White,
+                    color = palette.chipText,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,
                 )
@@ -854,6 +885,7 @@ private fun DrawScope.drawDeck(
     /** How far a finger has moved the frame's left and right edges, in px. */
     frameLeftShift: Float = 0f,
     frameRightShift: Float = 0f,
+    palette: MixDeckPalette = MixDeckPalette.Dj,
 ) {
     val deck = if (outgoing) view.outgoing else view.incoming
     val boxLeft = size.width * BoxStart
@@ -869,7 +901,7 @@ private fun DrawScope.drawDeck(
         view.beatMarks.forEachIndexed { index, mark ->
             val x = boxLeft + boxWidth * mark
             drawLine(
-                color = Color.White.copy(alpha = if (index % 4 == 0) 0.14f else 0.06f),
+                color = palette.beatLine.copy(alpha = if (index % 4 == 0) 0.14f else 0.06f),
                 start = Offset(x, top),
                 end = Offset(x, floor),
                 strokeWidth = 1.dp.toPx(),
@@ -943,7 +975,7 @@ private fun DrawScope.drawDeck(
             lineTo(frameRight, top)
         }
     }
-    drawPath(edge, FrameColor, style = frame)
+    drawPath(edge, palette.frame, style = frame)
 
     // The fader, along the frame.
     if (fader.isNotEmpty()) {
@@ -953,7 +985,7 @@ private fun DrawScope.drawDeck(
             val y = floor - (floor - centre) * level
             if (index == 0) line.moveTo(x, y) else line.lineTo(x, y)
         }
-        drawPath(line, FaderColor, style = frame)
+        drawPath(line, palette.fader, style = frame)
     }
 }
 
@@ -1204,7 +1236,6 @@ internal fun MixViewOverlay(hazeState: HazeState) {
     PlayerBackHandler(enabled = open) { MixViewRequest.open = false }
     if (!open && held == null) return
     MixViewPopup(
-        mixIt = PlayerPlatform.host.mixIt,
         view = held,
         visible = open,
         live = currentBlend != null,
