@@ -205,4 +205,20 @@
     <string name="back">Geri</string>
     <string name="close">Kapat</string>
     <string name="audio_pipeline_subtitle">Kod çözücüden çıkışa canlı sinyal yolu</string>
+    <string name="mix_view_tempo_blend">Karıştır</string>
+    <string name="mix_view_tempo_match1">Parça 1 gibi</string>
+    <string name="mix_view_tempo_match2">Parça 2 gibi</string>
+    <string name="mix_view_tempo_original">Orijinal</string>
+    <string name="mix_view_mute">Sessize al</string>
+    <string name="mix_view_lows">Bas</string>
+    <string name="mix_view_mids">Orta</string>
+    <string name="mix_view_highs">Tiz</string>
+    <string name="mix_view_song1">Parça 1</string>
+    <string name="mix_view_song2">Parça 2</string>
+    <string name="mix_view_preview">Bu karışımı önizle</string>
+    <string name="mix_view_stop">Önizlemeyi durdur</string>
+    <string name="mix_view_reset">Bu karışımı sıfırla</string>
+    <string name="mix_view_more">Daha fazla</string>
+    <string name="mix_view_auto">Otomatik</string>
+    <string name="mix_view_bpm_glide">%1$s → %2$s BPM</string>
 </resources>

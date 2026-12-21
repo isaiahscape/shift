@@ -711,7 +711,6 @@
     <string name="mix_it_bpm_mixer">BPM 混音器</string>
     <string name="mix_it_bpm_pair">歌曲 1 · %1$s BPM → 歌曲 2 · %2$s BPM</string>
     <string name="mix_it_bpm_waiting">正在寻找节拍…</string>
-    <string name="mix_it_tempo_auto">自动</string>
     <string name="mix_it_tempo_match1">匹配歌曲 1</string>
     <string name="mix_it_tempo_match2">匹配歌曲 2</string>
     <string name="mix_it_tempo_original">原始速度</string>
@@ -724,6 +723,13 @@
     <string name="mix_it_nothing_next">当前没有即将进行的 Automix 过渡</string>
     <string name="mix_it_preview">预览这段混音</string>
     <string name="mix_it_preview_stop">停止预览</string>
+    <string name="mix_it_tempo_blend">融合</string>
+    <string name="mix_it_tempo_glides">从第1首的速度平滑过渡到第2首</string>
+    <string name="mix_it_mute">混音时静音</string>
+    <string name="mix_it_mute_subtitle">第1首被静音的频段在低音切换时退出，第2首的频段在此进入</string>
+    <string name="mix_it_band_lows">低频</string>
+    <string name="mix_it_band_mids">中频</string>
+    <string name="mix_it_band_highs">高频</string>
 
     <string name="blur_unfocused_lyrics">虚化非焦点歌词</string>
 

@@ -732,7 +732,6 @@
     <string name="mix_it_bpm_mixer">מיקסר BPM</string>
     <string name="mix_it_bpm_pair">שיר 1 · %1$s BPM → שיר 2 · %2$s BPM</string>
     <string name="mix_it_bpm_waiting">מחפש את הביט…</string>
-    <string name="mix_it_tempo_auto">אוטומטי</string>
     <string name="mix_it_tempo_match1">התאם לשיר 1</string>
     <string name="mix_it_tempo_match2">התאם לשיר 2</string>
     <string name="mix_it_tempo_original">מהירויות מקוריות</string>
@@ -745,6 +744,13 @@
     <string name="mix_it_nothing_next">אין מעבר Automix בקרוב</string>
     <string name="mix_it_preview">תצוגה מקדימה של המיקס הזה</string>
     <string name="mix_it_preview_stop">עצירת התצוגה המקדימה</string>
+    <string name="mix_it_tempo_blend">מיזוג</string>
+    <string name="mix_it_tempo_glides">עובר מהקצב של שיר 1 לקצב של שיר 2</string>
+    <string name="mix_it_mute">השתקה במהלך המיקס</string>
+    <string name="mix_it_mute_subtitle">רצועות שהושתקו בשיר 1 נעלמות בהחלפת הבסים, ורצועות שיר 2 נכנסות שם</string>
+    <string name="mix_it_band_lows">נמוכים</string>
+    <string name="mix_it_band_mids">בינוניים</string>
+    <string name="mix_it_band_highs">גבוהים</string>
 
     <string name="blur_unfocused_lyrics">טשטש מילים שאינן בפוקוס</string>
 

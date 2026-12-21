@@ -731,7 +731,6 @@
     <string name="mix_it_bpm_mixer">Mixeur BPM</string>
     <string name="mix_it_bpm_pair">Titre 1 · %1$s BPM → Titre 2 · %2$s BPM</string>
     <string name="mix_it_bpm_waiting">Recherche du rythme…</string>
-    <string name="mix_it_tempo_auto">Automatique</string>
     <string name="mix_it_tempo_match1">Aligner Titre 1</string>
     <string name="mix_it_tempo_match2">Aligner Titre 2</string>
     <string name="mix_it_tempo_original">Vitesses d\'origine</string>
@@ -744,6 +743,13 @@
     <string name="mix_it_nothing_next">Aucune transition Automix à venir</string>
     <string name="mix_it_preview">Aperçu de ce mix</string>
     <string name="mix_it_preview_stop">Arrêter l\'aperçu</string>
+    <string name="mix_it_tempo_blend">Fondu</string>
+    <string name="mix_it_tempo_glides">Passe du tempo du morceau 1 à celui du morceau 2</string>
+    <string name="mix_it_mute">Couper pendant le mix</string>
+    <string name="mix_it_mute_subtitle">Les bandes coupées du morceau 1 disparaissent au changement de basses, celles du morceau 2 entrent à ce moment-là</string>
+    <string name="mix_it_band_lows">Basses</string>
+    <string name="mix_it_band_mids">Médiums</string>
+    <string name="mix_it_band_highs">Aigus</string>
 
     <string name="blur_unfocused_lyrics">Flouter les paroles non actives</string>
 

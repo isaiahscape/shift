@@ -204,7 +204,6 @@
     <string name="mix_it_bpm_mixer">Bộ trộn BPM</string>
     <string name="mix_it_bpm_pair">Bài 1 · %1$s BPM → Bài 2 · %2$s BPM</string>
     <string name="mix_it_bpm_waiting">Đang tìm nhịp…</string>
-    <string name="mix_it_tempo_auto">Tự động</string>
     <string name="mix_it_tempo_match1">Khớp Bài 1</string>
     <string name="mix_it_tempo_match2">Khớp Bài 2</string>
     <string name="mix_it_tempo_original">Tốc độ gốc</string>
@@ -217,6 +216,13 @@
     <string name="mix_it_nothing_next">Không có chuyển đoạn Automix nào sắp tới</string>
     <string name="mix_it_preview">Xem trước đoạn phối này</string>
     <string name="mix_it_preview_stop">Dừng xem trước</string>
+    <string name="mix_it_tempo_blend">Hòa trộn</string>
+    <string name="mix_it_tempo_glides">Chuyển dần từ nhịp bài 1 sang nhịp bài 2</string>
+    <string name="mix_it_mute">Tắt tiếng trong lúc mix</string>
+    <string name="mix_it_mute_subtitle">Các dải đã tắt tiếng của bài 1 biến mất khi đổi bass; các dải của bài 2 vào tại đó</string>
+    <string name="mix_it_band_lows">Trầm</string>
+    <string name="mix_it_band_mids">Trung</string>
+    <string name="mix_it_band_highs">Cao</string>
     <string name="automix_mode_efficient">Tiết kiệm</string>
     <string name="automix_mode_efficient_subtitle">1 luồng · ít nóng và tốn ít pin nhất · phân tích có thể lâu hơn</string>
     <string name="automix_mode_balanced">Cân bằng</string>

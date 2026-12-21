@@ -730,7 +730,6 @@
     <string name="mix_it_bpm_mixer">BPM मिक्सर</string>
     <string name="mix_it_bpm_pair">गाना 1 · %1$s BPM → गाना 2 · %2$s BPM</string>
     <string name="mix_it_bpm_waiting">बीट ढूँढी जा रही है…</string>
-    <string name="mix_it_tempo_auto">अपने-आप</string>
     <string name="mix_it_tempo_match1">गाना 1 से मिलाएँ</string>
     <string name="mix_it_tempo_match2">गाना 2 से मिलाएँ</string>
     <string name="mix_it_tempo_original">मूल गति</string>
@@ -743,6 +742,13 @@
     <string name="mix_it_nothing_next">आने वाला कोई Automix ट्रांज़िशन नहीं है</string>
     <string name="mix_it_preview">इस मिक्स का पूर्वावलोकन करें</string>
     <string name="mix_it_preview_stop">पूर्वावलोकन रोकें</string>
+    <string name="mix_it_tempo_blend">ब्लेंड</string>
+    <string name="mix_it_tempo_glides">गाना 1 की टेम्पो से गाना 2 की टेम्पो तक धीरे-धीरे बदलती है</string>
+    <string name="mix_it_mute">मिक्स के दौरान म्यूट करें</string>
+    <string name="mix_it_mute_subtitle">गाना 1 के म्यूट किए बैंड बास बदलने पर हटते हैं; गाना 2 के बैंड वहीं से आते हैं</string>
+    <string name="mix_it_band_lows">लो</string>
+    <string name="mix_it_band_mids">मिड</string>
+    <string name="mix_it_band_highs">हाई</string>
 
     <string name="blur_unfocused_lyrics">अकेंद्रित बोल धुंधले करें</string>
 

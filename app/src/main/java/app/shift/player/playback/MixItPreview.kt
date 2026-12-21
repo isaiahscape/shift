@@ -19,7 +19,9 @@ import app.shift.player.data.settings.AppSettings
 import app.shift.player.playback.audio.SessionDsp
 import app.shift.player.playback.player.PlayerFactory
 import app.shift.player.playback.smart.TransitionPlan
+import app.shift.player.playback.smart.glideFactor
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.math.abs
 import kotlin.math.roundToLong
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -29,15 +31,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
-
-/** Where a Mix it preview is: off, getting both songs ready, or playing [progress] (0..1) of the way through. */
-data class MixItPreviewState(
-    val active: Boolean = false,
-    val preparing: Boolean = false,
-    val progress: Float = 0f,
-    /** The last preview could not start or stopped on an error. */
-    val failed: Boolean = false,
-)
 
 /** The editor's handle on the preview, which the playback service owns. */
 object MixItPreviewer {
@@ -159,6 +152,12 @@ internal class MixItPreview(
                 override fun outgoingEcho(delaySeconds: Float, send: Float, dry: Float) {
                     if (aim?.aimOutgoing != false) outChain.filter.setEcho(delaySeconds, send, dry)
                 }
+                override fun incomingBands(low: Float, mid: Float, high: Float) {
+                    if (aim?.aimIncoming != false) inChain.filter.setBands(low, mid, high)
+                }
+                override fun outgoingBands(low: Float, mid: Float, high: Float) {
+                    if (aim?.aimOutgoing != false) outChain.filter.setBands(low, mid, high)
+                }
             }
             val ride = BlendRide(routed = filters, raw = filters).also { it.render = req.render }
             aim = ride
@@ -193,25 +192,45 @@ internal class MixItPreview(
             }
             state.value = MixItPreviewState(active = true)
             outPlayer.play()
-            // Song 1's position leads up to the mix; from its start the clock does, scaled to
-            // Song 1's media time, because Song 1 may well end before the preview does.
-            val mediaPerWallMs = speed * plan.outgoingPlaybackRate
-            var blendStartedAt = 0L
+            // Song 1's position leads up to the mix; from its start the clock does, in Song 1's
+            // media time at the speed it is gliding at, because Song 1 may well end first.
+            val glideTo = req.render.glideTo
+            var glide = 1.0
+            var blending = false
+            var position = 0L
+            var mediaMs = 0.0
+            var lastTick = 0L
             while (true) {
                 // The listener pressed play on their music: the preview gives way at once.
                 if (main?.isPlaying == true) break
-                val position = if (blendStartedAt == 0L) {
-                    outPlayer.currentPosition
+                val now = SystemClock.elapsedRealtime()
+                if (!blending) {
+                    position = outPlayer.currentPosition
+                    if (position >= startMs) {
+                        blending = true
+                        mediaMs = startMs.toDouble()
+                        lastTick = now
+                        inPlayer.play()
+                    }
                 } else {
-                    startMs + ((SystemClock.elapsedRealtime() - blendStartedAt) * mediaPerWallMs).roundToLong()
-                }
-                if (blendStartedAt == 0L && position >= startMs) {
-                    blendStartedAt = SystemClock.elapsedRealtime()
-                    inPlayer.play()
+                    mediaMs += (now - lastTick) * speed * plan.outgoingPlaybackRate * glide
+                    lastTick = now
+                    position = mediaMs.roundToLong()
                 }
                 val progress = (position - startMs).toFloat() / fadeMs
                 if (progress >= 0f) {
                     val at = progress.coerceIn(0f, 1f)
+                    // Mix it Blend: both songs slide together from Song 1's tempo to Song 2's.
+                    if (glideTo != 1.0) {
+                        val g = glideFactor(glideTo, at)
+                        if (abs(g - glide) >= GLIDE_STEP) {
+                            glide = g
+                            if (outPlayer.playbackState != Player.STATE_ENDED) {
+                                outPlayer.setPlaybackSpeed((speed * plan.outgoingPlaybackRate * g).toFloat())
+                            }
+                            inPlayer.setPlaybackSpeed((speed * plan.incomingPlaybackRate * g).toFloat())
+                        }
+                    }
                     val rise = ride.mixRise(at)
                     val trim = crossfadeHeadroom(rise, ride.outgoingLevel(at, wallSpan))
                     inPlayer.volume = rise * trim
@@ -267,6 +286,9 @@ internal class MixItPreview(
         const val FRAME_MS = 20L
         const val FADE_STEPS = 10
         const val FADE_STEP_MS = 30L
+
+        /** Matches the live blend's glide step: 0.2%. */
+        const val GLIDE_STEP = 0.002
 
         /** A preview built on the service's own player factory, audio chains and planned transition. */
         fun forSession(

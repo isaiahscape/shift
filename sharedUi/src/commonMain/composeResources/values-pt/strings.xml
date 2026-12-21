@@ -205,4 +205,20 @@
     <string name="back">Voltar</string>
     <string name="close">Fechar</string>
     <string name="audio_pipeline_subtitle">Caminho do sinal ao vivo, do decodificador à saída</string>
+    <string name="mix_view_tempo_blend">Mesclar</string>
+    <string name="mix_view_tempo_match1">Igualar Música 1</string>
+    <string name="mix_view_tempo_match2">Igualar Música 2</string>
+    <string name="mix_view_tempo_original">Original</string>
+    <string name="mix_view_mute">Silenciar</string>
+    <string name="mix_view_lows">Graves</string>
+    <string name="mix_view_mids">Médios</string>
+    <string name="mix_view_highs">Agudos</string>
+    <string name="mix_view_song1">Música 1</string>
+    <string name="mix_view_song2">Música 2</string>
+    <string name="mix_view_preview">Pré-visualizar este mix</string>
+    <string name="mix_view_stop">Parar pré-visualização</string>
+    <string name="mix_view_reset">Repor este mix</string>
+    <string name="mix_view_more">Mais</string>
+    <string name="mix_view_auto">Auto</string>
+    <string name="mix_view_bpm_glide">%1$s → %2$s BPM</string>
 </resources>

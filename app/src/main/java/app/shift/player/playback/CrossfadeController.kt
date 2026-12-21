@@ -41,6 +41,7 @@ import app.shift.player.playback.smart.echoTailSeconds
 import app.shift.player.playback.smart.planTransition
 import app.shift.player.playback.smart.withMixIt
 import app.shift.player.playback.smart.withMixItPair
+import app.shift.player.playback.smart.glideFactor
 import app.shift.player.playback.smart.MixItPairs
 import app.shift.player.playback.smart.MixItPair
 import app.shift.player.data.settings.loudnessOverview
@@ -371,6 +372,14 @@ class CrossfadeController(
 
     /** How much faster the incoming timeline runs than the outgoing one through the blend. */
     private val mediaRatio: Double get() = incomingPlaybackRate / outgoingPlaybackRate
+
+    /**
+     * Mix it Blend: the common factor both songs' speeds glide to by the end of the
+     * blend ([glideTo]) and where that glide is now ([glide]). Both songs move by the
+     * same factor, so [mediaRatio] — and everything measured through it — holds still.
+     */
+    private var glideTo = 1.0
+    private var glide = 1.0
 
     /** The outgoing speed-up ramp: steps in all, one beat of outgoing media each, from [rampStartMs]. */
     private var rampSteps = 0
@@ -1077,7 +1086,10 @@ class CrossfadeController(
         // Mix it: the listener's own shape for the blend. Automix still times it.
         val mixIt = mixItShape()
         // This pair's own start points, length and tempo, when the listener set them.
-        val mixPair = mixIt?.let { AppSettings.mixItPairs.value[MixItPairs.key(currentItem.mediaId, nextItem.mediaId)] }
+        // Every Mix it mix goes through it: an untouched pair still blends its tempos.
+        val mixPair = mixIt?.let {
+            AppSettings.mixItPairs.value[MixItPairs.key(currentItem.mediaId, nextItem.mediaId)] ?: MixItPair()
+        }
 
         val planned = planTransition(
             analysis = currentAnalysis,
@@ -1268,6 +1280,9 @@ class CrossfadeController(
         lockPhase = plan.phaseLock,
         echoSeconds = plan.echoSeconds,
         mixIt = mixIt,
+        outMuted = plan.outMuted,
+        inMuted = plan.inMuted,
+        glideTo = plan.glideTo,
     )
 
     /**
@@ -1474,6 +1489,8 @@ class CrossfadeController(
         incomingCueTimeMs = cueTimeMs.coerceAtLeast(0L)
         incomingPlaybackRate = playbackRate
         outgoingPlaybackRate = outgoingRate
+        glideTo = renderStyle.glideTo
+        glide = 1.0
         rampSteps = if (beatMs > 0L) rampStepsFor(outgoingRate) else 0
         rampStepMs = beatMs
         rampStartMs = endMs - fade - rampSteps * beatMs
@@ -1919,6 +1936,7 @@ class CrossfadeController(
         val incomingAt = ((elapsed + tracks.incomingLeadMs()) / wallSpan).coerceIn(0f, 1f)
         val outgoingAt = (progress + tracks.outgoingLeadMs() / span.toFloat()).coerceIn(0f, 1f)
 
+        if (glideTo != 1.0) driveGlide(out, player, progress)
         val rise = ride.mixRise(progress)
         val fall = ride.mixFall(progress)
         player.volume = rise
@@ -3122,6 +3140,12 @@ class CrossfadeController(
     private fun leavingOnBail(): ExoPlayer? = if (handedOff) outgoing else incoming
 
     private fun finish() {
+        // Whatever the glide reached is the speed each song is really at: the ease back
+        // starts from there (none at all after a finished Blend, which ends on Song 2's own).
+        incomingPlaybackRate *= glide
+        outgoingPlaybackRate *= glide
+        glide = 1.0
+        glideTo = 1.0
         clearAutoMixVisual()
         val wasTransitioning = phase != Phase.IDLE
         if (phase != Phase.IDLE) {
@@ -3261,6 +3285,16 @@ class CrossfadeController(
         override fun outgoingLeadMs(): Long =
             if (handedOff) filters.outgoingLeadMs() else filters.incomingLeadMs()
 
+        override fun incomingBands(low: Float, mid: Float, high: Float) {
+            if (!ride.aimIncoming) return
+            if (handedOff) filters.incomingBands(low, mid, high) else filters.outgoingBands(low, mid, high)
+        }
+
+        override fun outgoingBands(low: Float, mid: Float, high: Float) {
+            if (!ride.aimOutgoing) return
+            if (handedOff) filters.outgoingBands(low, mid, high) else filters.incomingBands(low, mid, high)
+        }
+
         override fun outgoingEcho(delaySeconds: Float, send: Float, dry: Float) {
             if (!ride.aimOutgoing) return
             if (handedOff) {
@@ -3354,14 +3388,30 @@ class CrossfadeController(
         val factor = if (median > 0) {
             1f - NUDGE
         } else {
-            minOf(1f + NUDGE, (MAX_TOTAL_SPEED_UP / incomingPlaybackRate).toFloat())
+            minOf(1f + NUDGE, (MAX_TOTAL_SPEED_UP / (incomingPlaybackRate * glide)).toFloat())
         }
         if (factor <= 1f && median < 0) return
         into.setPlaybackSpeed(base * factor)
         nudgeUntil = now + (abs(median) / (base * abs(factor - 1f)) * 1000).roundToLong().coerceIn(1L, MAX_NUDGE_MS)
     }
 
-    private fun incomingBaseSpeed(): Float = (AppSettings.playbackSpeed.value * incomingPlaybackRate).toFloat()
+    private fun incomingBaseSpeed(): Float = (AppSettings.playbackSpeed.value * incomingPlaybackRate * glide).toFloat()
+
+    /**
+     * Moves both songs along a Mix it Blend: the tempo slides from Song 1's to Song 2's
+     * across the blend, the two on the same beat throughout. Stepped at [GLIDE_STEP]
+     * rather than every tick, like the tempo ramps, and the incoming side only between
+     * phase-lock nudges, which stack on [incomingBaseSpeed] and so on the glide too.
+     */
+    private fun driveGlide(out: ExoPlayer, into: ExoPlayer, progress: Float) {
+        val g = glideFactor(glideTo, progress)
+        // The last step lands exactly on the glide's end, so a finished Blend needs no ease.
+        if (abs(g - glide) < GLIDE_STEP && progress < 1f) return
+        if (g == glide) return
+        glide = g
+        if (!ranOn(out)) out.setPlaybackSpeed((AppSettings.playbackSpeed.value * outgoingPlaybackRate * g).toFloat())
+        if (SystemClock.elapsedRealtime() >= nudgeUntil) into.setPlaybackSpeed(incomingBaseSpeed())
+    }
 
     /**
      * How far the incoming beat sits ahead (positive) or behind the outgoing
@@ -3575,6 +3625,9 @@ class CrossfadeController(
     // equal-power is right everywhere.
 
     private companion object {
+        /** The smallest speed step a Blend glide takes: 0.2%, a little under a tempo ramp's. */
+        const val GLIDE_STEP = 0.002
+
         /** How much of each track either side of the overlap the mix popup shows, as a fraction of the overlap. */
         const val MIX_VIEW_CONTEXT = 0.24
 

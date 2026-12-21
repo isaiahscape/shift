@@ -202,7 +202,6 @@
     <string name="mix_it_bpm_mixer">Mezclador de BPM</string>
     <string name="mix_it_bpm_pair">Canción 1 · %1$s BPM → Canción 2 · %2$s BPM</string>
     <string name="mix_it_bpm_waiting">Buscando el pulso…</string>
-    <string name="mix_it_tempo_auto">Automático</string>
     <string name="mix_it_tempo_match1">Igualar Canción 1</string>
     <string name="mix_it_tempo_match2">Igualar Canción 2</string>
     <string name="mix_it_tempo_original">Velocidades originales</string>
@@ -215,6 +214,13 @@
     <string name="mix_it_nothing_next">No hay ninguna transición de Automix próxima</string>
     <string name="mix_it_preview">Vista previa de esta mezcla</string>
     <string name="mix_it_preview_stop">Detener vista previa</string>
+    <string name="mix_it_tempo_blend">Mezcla</string>
+    <string name="mix_it_tempo_glides">Pasa del tempo del tema 1 al del tema 2</string>
+    <string name="mix_it_mute">Silenciar durante la mezcla</string>
+    <string name="mix_it_mute_subtitle">Las bandas silenciadas del tema 1 se apagan en el cambio de graves; las del tema 2 entran ahí</string>
+    <string name="mix_it_band_lows">Graves</string>
+    <string name="mix_it_band_mids">Medios</string>
+    <string name="mix_it_band_highs">Agudos</string>
     <string name="automix_mode_efficient">Eficiente</string>
     <string name="automix_mode_efficient_subtitle">1 hilo · menor calor y consumo · el análisis puede tardar más</string>
     <string name="automix_mode_balanced">Equilibrado</string>

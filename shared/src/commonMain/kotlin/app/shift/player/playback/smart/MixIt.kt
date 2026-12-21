@@ -214,3 +214,19 @@ private fun fit(value: Float, min: Float, max: Float, fallback: Float): Float {
     val hi = if (max < min) min else max
     return (if (value.isFinite()) value else fallback).coerceIn(min, hi)
 }
+
+/** One of the four fade points an editor lets the listener drag. */
+enum class MixItHandle { OUT_START, OUT_END, IN_START, IN_END }
+
+/** [handle] moved to [fraction] of the blend, kept [MixItShape.MIN_GAP] from its partner; no longer a preset. */
+fun MixItShape.withHandle(handle: MixItHandle, fraction: Float): MixItShape {
+    val gap = MixItShape.MIN_GAP
+    val f = if (fraction.isFinite()) fraction else 0f
+    val moved = when (handle) {
+        MixItHandle.OUT_START -> copy(outFadeStart = f.coerceIn(0f, (outFadeEnd - gap).coerceAtLeast(0f)))
+        MixItHandle.OUT_END -> copy(outFadeEnd = f.coerceIn((outFadeStart + gap).coerceAtMost(1f), 1f))
+        MixItHandle.IN_START -> copy(inFadeStart = f.coerceIn(0f, (inFadeEnd - gap).coerceAtLeast(0f)))
+        MixItHandle.IN_END -> copy(inFadeEnd = f.coerceIn((inFadeStart + gap).coerceAtMost(1f), 1f))
+    }
+    return moved.copy(preset = null)
+}

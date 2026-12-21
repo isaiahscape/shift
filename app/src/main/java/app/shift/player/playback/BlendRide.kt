@@ -1,5 +1,7 @@
 package app.shift.player.playback
 
+import app.shift.player.playback.smart.mixItBandGain
+import app.shift.player.playback.smart.MixItBand
 import android.os.SystemClock
 import android.util.Log
 import androidx.media3.common.C
@@ -97,6 +99,7 @@ internal class BlendRide(
      * left open.
      */
     fun rideFilters(incomingAt: Float, outgoingAt: Float?) {
+        rideBands(incomingAt, outgoingAt)
         if (outgoingAt == incomingAt) {
             rideStyle(incomingAt)
             return
@@ -111,6 +114,29 @@ internal class BlendRide(
         aimIncoming = false
         rideStyle(outgoingAt)
         aimIncoming = true
+    }
+
+    /**
+     * Mix it's band mutes: each side's muted lows, mids or highs switched at the swap,
+     * Song 1's dropping out and Song 2's coming in (see [mixItBandGain]). Each side at
+     * its own point in the blend, like the filters; nothing at all when no band is muted.
+     */
+    fun rideBands(incomingAt: Float, outgoingAt: Float?) {
+        val r = render
+        if (r.inMuted.isEmpty() && r.outMuted.isEmpty()) return
+        fun level(muted: Set<MixItBand>, band: MixItBand, at: Float, outgoing: Boolean) =
+            mixItBandGain(muted, band, at, r.swapAtF, r.bandRamp, outgoing)
+        routed.incomingBands(
+            level(r.inMuted, MixItBand.LOWS, incomingAt, false),
+            level(r.inMuted, MixItBand.MIDS, incomingAt, false),
+            level(r.inMuted, MixItBand.HIGHS, incomingAt, false),
+        )
+        if (outgoingAt == null) return
+        routed.outgoingBands(
+            level(r.outMuted, MixItBand.LOWS, outgoingAt, true),
+            level(r.outMuted, MixItBand.MIDS, outgoingAt, true),
+            level(r.outMuted, MixItBand.HIGHS, outgoingAt, true),
+        )
     }
 
     /**
@@ -529,12 +555,24 @@ internal class BlendRender(
     /** The plan's echo time; 0 for no echo out. */
     echoSeconds: Double = 0.0,
     mixIt: MixItShape? = null,
+    /** Mix it band mutes: Song 1's bands that drop out at the swap, Song 2's that come in there. */
+    val outMuted: Set<MixItBand> = emptySet(),
+    val inMuted: Set<MixItBand> = emptySet(),
+    /**
+     * Mix it Blend: the common speed factor both songs glide to by the end of the
+     * blend; 1 for none. See [app.shift.player.playback.smart.glideFactor].
+     */
+    val glideTo: Double = 1.0,
 ) {
     /**
      * Mix it's faders and per-side filters, fixed for this blend so a change
      * in Settings never reshapes one already playing. Null: Automix's own.
      */
     val faders: MixItShape? = mixIt?.sanitized()
+
+    /** How much of the blend a band mute takes to switch: half a beat, or 3% without a grid. */
+    val bandRamp: Float
+        get() = if (grid > 0) (0.5 / grid).toFloat() else 0.03f
 
     private val grid = if (advanced && beats >= 2.0) beats else 0.0
     val clash = vocalOverlap.coerceIn(0.0, 1.0)

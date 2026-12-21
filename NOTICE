@@ -62,6 +62,7 @@ Into:
   - app/src/main/java/app/shift/player/ui/mixit/MixItShapeControls.kt
   - app/src/main/java/app/shift/player/ui/mixit/MixItSheet.kt
   - app/src/main/java/app/shift/player/playback/MixItPreview.kt
+  - sharedUi/src/jvmSharedMain/kotlin/app/shift/player/ui/player/MixViewEditor.kt
 
 ================================================================================
 Flick — MIT License (Design Inspiration)

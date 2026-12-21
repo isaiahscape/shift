@@ -224,7 +224,6 @@
     <string name="mix_it_bpm_mixer">BPM 믹서</string>
     <string name="mix_it_bpm_pair">곡 1 · %1$s BPM → 곡 2 · %2$s BPM</string>
     <string name="mix_it_bpm_waiting">비트를 찾는 중…</string>
-    <string name="mix_it_tempo_auto">자동</string>
     <string name="mix_it_tempo_match1">곡 1에 맞추기</string>
     <string name="mix_it_tempo_match2">곡 2에 맞추기</string>
     <string name="mix_it_tempo_original">원래 속도</string>
@@ -237,6 +236,13 @@
     <string name="mix_it_nothing_next">예정된 Automix 전환이 없습니다</string>
     <string name="mix_it_preview">이 믹스 미리 듣기</string>
     <string name="mix_it_preview_stop">미리 듣기 중지</string>
+    <string name="mix_it_tempo_blend">블렌드</string>
+    <string name="mix_it_tempo_glides">곡 1의 템포에서 곡 2의 템포로 부드럽게 변경</string>
+    <string name="mix_it_mute">믹스 중 음소거</string>
+    <string name="mix_it_mute_subtitle">곡 1에서 음소거한 대역은 저음 전환 시 빠지고, 곡 2의 대역은 그때 들어옵니다</string>
+    <string name="mix_it_band_lows">저음</string>
+    <string name="mix_it_band_mids">중음</string>
+    <string name="mix_it_band_highs">고음</string>
     <string name="automix_mode_efficient">효율</string>
     <string name="automix_mode_efficient_subtitle">스레드 1개 · 최저 발열 및 배터리 사용 · 분석이 오래 걸릴 수 있음</string>
     <string name="automix_mode_balanced">균형</string>

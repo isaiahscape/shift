@@ -730,7 +730,6 @@
     <string name="mix_it_bpm_mixer">BPM-Mixer</string>
     <string name="mix_it_bpm_pair">Titel 1 · %1$s BPM → Titel 2 · %2$s BPM</string>
     <string name="mix_it_bpm_waiting">Beat wird gesucht…</string>
-    <string name="mix_it_tempo_auto">Automatisch</string>
     <string name="mix_it_tempo_match1">Titel 1 angleichen</string>
     <string name="mix_it_tempo_match2">Titel 2 angleichen</string>
     <string name="mix_it_tempo_original">Originalgeschwindigkeit</string>
@@ -743,6 +742,13 @@
     <string name="mix_it_nothing_next">Kein Automix-Übergang in Sicht</string>
     <string name="mix_it_preview">Diesen Mix vorhören</string>
     <string name="mix_it_preview_stop">Vorschau beenden</string>
+    <string name="mix_it_tempo_blend">Überblenden</string>
+    <string name="mix_it_tempo_glides">Gleitet vom Tempo aus Song 1 zu Song 2</string>
+    <string name="mix_it_mute">Während des Mixes stummschalten</string>
+    <string name="mix_it_mute_subtitle">Stummgeschaltete Bänder von Song 1 fallen beim Bass-Wechsel weg, die von Song 2 setzen dort ein</string>
+    <string name="mix_it_band_lows">Bässe</string>
+    <string name="mix_it_band_mids">Mitten</string>
+    <string name="mix_it_band_highs">Höhen</string>
 
     <string name="blur_unfocused_lyrics">Nicht aktive Songtexte weichzeichnen</string>
 

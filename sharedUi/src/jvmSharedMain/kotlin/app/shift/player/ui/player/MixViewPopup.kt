@@ -1,6 +1,24 @@
 package app.shift.player.ui.player
 
 import androidx.compose.animation.AnimatedVisibility
+import app.shift.player.playback.smart.withHandle
+import app.shift.player.playback.smart.MixItShape
+import app.shift.player.playback.smart.MixItHandle
+import app.shift.player.playback.smart.MixItCurves
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.gestures.horizontalDrag
+import androidx.compose.foundation.gestures.drag
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.scaleIn
@@ -39,6 +57,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -113,10 +132,10 @@ private class WaveColors(val low: Color, val mid: Color, val high: Color)
 /** The reference palette, until a cover's own colours are in. */
 private val DefaultWaveColors = WaveColors(LowColor, MidColor, HighColor)
 private val FrameColor = Color(0xFF3A9BDC)
-private val FaderColor = Color(0xFFF2C230)
+internal val FaderColor = Color(0xFFF2C230)
 private val PanelColor = Color(0xFF1E1E1E)
-private val ChipColor = Color(0xFF2A2A2A)
-private val SecondaryText = Color.White.copy(alpha = 0.55f)
+internal val ChipColor = Color(0xFF2A2A2A)
+internal val SecondaryText = Color.White.copy(alpha = 0.55f)
 
 /**
  * Where the blend sits across the deck's width. Matches the controller's
@@ -149,8 +168,12 @@ internal fun MixViewPopup(
     hazeState: HazeState,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Mix it editing, when the platform has it; the view is read-only without. */
+    mixIt: MixItHost? = null,
 ) {
     val progress = PlayerSettings.smartMixProgress.collectAsStateWithLifecycle()
+    // Room for the controls under the decks: the card scrolls inside the screen.
+    val maxCardHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } - 48.dp
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(visible) { shown = visible }
     val scrimAlpha by animateFloatAsState(if (shown) 1f else 0f, tween(200), label = "mixViewScrim")
@@ -184,6 +207,7 @@ internal fun MixViewPopup(
                 modifier = Modifier
                     .widthIn(max = PopupMaxWidth)
                     .fillMaxWidth()
+                    .heightIn(max = maxCardHeight.coerceAtLeast(240.dp))
                     .padding(horizontal = 26.dp)
                     .clip(PopupShape)
                     .then(
@@ -208,10 +232,11 @@ internal fun MixViewPopup(
                         interactionSource = remember { MutableInteractionSource() },
                         onClick = {},
                     )
+                    .verticalScroll(rememberScrollState())
                     .padding(vertical = 14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                MixViewContent(view ?: PlaceholderView, progress, live)
+                MixViewContent(view ?: PlaceholderView, progress, live, mixIt = mixIt.takeIf { view != null })
             }
         }
     }
@@ -244,16 +269,22 @@ private val PlaceholderView = MixTransitionView(
 
 /** The popup's body: the outgoing track, both decks, the incoming track. */
 @Composable
-fun MixViewContent(view: MixTransitionView, progress: State<Float>, live: Boolean = true) {
+fun MixViewContent(view: MixTransitionView, progress: State<Float>, live: Boolean = true, mixIt: MixItHost? = null) {
     val sweep = rememberSkeletonSweep(
         view.outgoing.analysing || view.incoming.analysing || view.outgoing.decoding || view.incoming.decoding,
     )
+    val editing = rememberMixViewEditing(view, mixIt)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         DeckHeader(view.outgoing, sweep, Modifier.padding(horizontal = 14.dp))
         Spacer(Modifier.height(12.dp))
-        MixDecks(view, progress, live, sweep)
+        MixDecks(view, progress, live, sweep, editing)
         Spacer(Modifier.height(12.dp))
         DeckHeader(view.incoming, sweep, Modifier.padding(horizontal = 14.dp))
+        if (editing != null && mixIt != null) {
+            val preview by mixIt.preview.collectAsStateWithLifecycle()
+            Spacer(Modifier.height(16.dp))
+            MixViewControls(editing, preview)
+        }
     }
 }
 
@@ -421,10 +452,47 @@ private fun DeckNumbers(deck: MixDeck) {
 
 /** The two waveform decks, the transition frame across them, and the blend's length under them. */
 @Composable
-private fun MixDecks(view: MixTransitionView, progress: State<Float>, live: Boolean, sweep: State<Float>) {
+private fun MixDecks(
+    view: MixTransitionView,
+    progress: State<Float>,
+    live: Boolean,
+    sweep: State<Float>,
+    editing: MixViewEditing? = null,
+) {
     val outColors = rememberWaveColors(view.outgoing.artworkUrl)
     val inColors = rememberWaveColors(view.incoming.artworkUrl)
     val pending = view.outgoing.analysing || view.incoming.analysing
+    // Mix it: how far each deck has been dragged (px) until the plan catches up, the shape
+    // being reshaped by a finger, and whether the bars pill is open.
+    var outShift by remember { mutableFloatStateOf(0f) }
+    var inShift by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(view.outStart) { outShift = 0f }
+    LaunchedEffect(view.inStart) { inShift = 0f }
+    // A release that changes nothing (snapped back to the same beat, held at an end) never
+    // moves the plan: the deck slides home after a moment instead of staying displaced.
+    var released by remember { mutableIntStateOf(0) }
+    LaunchedEffect(released) {
+        if (released == 0) return@LaunchedEffect
+        delay(SETTLE_MS)
+        outShift = 0f
+        inShift = 0f
+    }
+    var draft by remember { mutableStateOf<MixItShape?>(null) }
+    var shaping by remember { mutableStateOf(false) }
+    // The reshaped curve stays until the plan draws it, never while a finger is still on it.
+    LaunchedEffect(view.fadeOut, view.fadeIn) { if (!shaping) draft = null }
+    var lengthOpen by remember { mutableStateOf(false) }
+    val canEdit = editing?.editable == true
+    // A blend starting mid-drag ends the edit: nothing it held is left on the decks.
+    LaunchedEffect(canEdit) {
+        if (canEdit) return@LaunchedEffect
+        outShift = 0f
+        inShift = 0f
+        draft = null
+        shaping = false
+        lengthOpen = false
+    }
+    val latestEditing by rememberUpdatedState(editing)
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
@@ -442,12 +510,62 @@ private fun MixDecks(view: MixTransitionView, progress: State<Float>, live: Bool
                 .clip(RoundedCornerShape(14.dp))
                 .background(PanelColor.copy(alpha = 0.85f)),
         )
-        Canvas(Modifier.fillMaxSize()) {
+        val shown = draft
+        val outFader = shown?.let { shape -> FloatArray(FADER_POINTS) { MixItCurves.outGain(shape, it / (FADER_POINTS - 1f)) } }
+        val inFader = shown?.let { shape -> FloatArray(FADER_POINTS) { MixItCurves.inGain(shape, it / (FADER_POINTS - 1f)) } }
+        Canvas(
+            Modifier
+                .fillMaxSize()
+                .then(
+                    if (canEdit) {
+                        Modifier.pointerInput(view.outId, view.inId) {
+                            mixDeckGestures(
+                                editing = { latestEditing },
+                                onDeckDrag = { outgoing, px -> if (outgoing) outShift += px else inShift += px },
+                                onDeckRelease = { outgoing ->
+                                    latestEditing?.let { e ->
+                                        val v = e.view
+                                        val (start, end) = if (outgoing) v.outStart to v.outEnd else v.inStart to v.inEnd
+                                        val pxPerSecond = size.width / ((end - start) * (1 + 2 * ContextFraction))
+                                        val shift = if (outgoing) outShift else inShift
+                                        // The waveform moved under the frame: dragged left, the mix comes later in the song.
+                                        if (pxPerSecond > 0) e.shift(outgoing, -shift / pxPerSecond)
+                                    }
+                                    released++
+                                },
+                                onShape = {
+                                    shaping = true
+                                    draft = it
+                                },
+                                onShapeRelease = { shape ->
+                                    shaping = false
+                                    latestEditing?.saveShape(shape)
+                                },
+                            )
+                        }
+                    } else {
+                        Modifier
+                    },
+                ),
+        ) {
             val deckHeight = DeckHeight.toPx()
             val topDeck = DeckTop.toPx()
             val bottomDeck = size.height - DeckBottomInset.toPx() - deckHeight
-            drawDeck(view, outgoing = true, top = topDeck, height = deckHeight, colors = outColors, sweep = sweep)
-            drawDeck(view, outgoing = false, top = bottomDeck, height = deckHeight, colors = inColors, sweep = sweep)
+            drawDeck(view, outgoing = true, top = topDeck, height = deckHeight, colors = outColors, sweep = sweep, shift = outShift, faderOverride = outFader)
+            drawDeck(view, outgoing = false, top = bottomDeck, height = deckHeight, colors = inColors, sweep = sweep, shift = inShift, faderOverride = inFader)
+            // The fade curves' ends, as handles, while the mix can still be reshaped — and only
+            // while Mix it is on, when the curves drawn are its own and the handles sit on them.
+            if (canEdit && editing?.mixItOn == true) {
+                val shape = shown ?: editing?.shape
+                if (shape != null) {
+                    val left = size.width * BoxStart
+                    val boxWidth = size.width * (BoxEnd - BoxStart)
+                    for ((_, at) in fadeHandles(shape, left, boxWidth, topDeck, bottomDeck, deckHeight)) {
+                        drawCircle(PopupColor, radius = 8.dp.toPx(), center = at)
+                        drawCircle(FaderColor, radius = 5.5.dp.toPx(), center = at)
+                    }
+                }
+            }
             // The playhead, through both decks at once: they are the same moment.
             // Gone once the blend is over rather than parked at its end.
             if (live) {
@@ -466,12 +584,16 @@ private fun MixDecks(view: MixTransitionView, progress: State<Float>, live: Bool
                 .offset(x = width * ((BoxStart + BoxEnd) / 2f) - width / 2)
                 .clip(RoundedCornerShape(14.dp))
                 .background(ChipColor)
+                .then(if (canEdit && !lengthOpen) Modifier.clickable { lengthOpen = true } else Modifier)
                 .padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) {
-            // The blend's length is the planner's guess until both tracks are measured.
-            if (pending) {
+            if (canEdit && lengthOpen && editing != null) {
+                // Opened by a tap: shorter, longer, or Automix's own length.
+                LengthStepper(editing)
+            } else if (pending) {
+                // The blend's length is the planner's guess until both tracks are measured.
                 SkeletonBlock(sweep, Modifier.width(44.dp).height(13.dp))
             } else {
                 val bars = (view.beats / 4f).roundToInt().coerceAtLeast(1)
@@ -490,6 +612,86 @@ private fun MixDecks(view: MixTransitionView, progress: State<Float>, live: Bool
     }
 }
 
+/** Points the fade curves are drawn at while a finger reshapes them. */
+private const val FADER_POINTS = 64
+
+/** How long a released deck drag is shown before the deck follows the saved mix again. */
+private const val SETTLE_MS = 1_200L
+
+/** Where each of the four fade handles sits on the decks. */
+private fun fadeHandles(
+    shape: MixItShape,
+    left: Float,
+    boxWidth: Float,
+    topDeck: Float,
+    bottomDeck: Float,
+    deckHeight: Float,
+): List<Pair<MixItHandle, Offset>> = listOf(
+    // Song 1 falls from its centre line to its floor; Song 2 rises from its floor to its centre line.
+    MixItHandle.OUT_START to Offset(left + boxWidth * shape.outFadeStart, topDeck + deckHeight / 2f),
+    MixItHandle.OUT_END to Offset(left + boxWidth * shape.outFadeEnd, topDeck + deckHeight),
+    MixItHandle.IN_START to Offset(left + boxWidth * shape.inFadeStart, bottomDeck + deckHeight),
+    MixItHandle.IN_END to Offset(left + boxWidth * shape.inFadeEnd, bottomDeck + deckHeight / 2f),
+)
+
+/**
+ * The decks' gestures: a touch on a fade handle drags it; a sideways drag on a deck slides
+ * that song under the frame. Anything else — a vertical swipe, a tap — is left for the card
+ * to scroll or the scrim to close.
+ */
+private suspend fun PointerInputScope.mixDeckGestures(
+    editing: () -> MixViewEditing?,
+    onDeckDrag: (outgoing: Boolean, px: Float) -> Unit,
+    onDeckRelease: (outgoing: Boolean) -> Unit,
+    onShape: (MixItShape) -> Unit,
+    onShapeRelease: (MixItShape) -> Unit,
+) {
+    val reach = 28.dp.toPx()
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        val e = editing() ?: return@awaitEachGesture
+        val deckHeight = DeckHeight.toPx()
+        val topDeck = DeckTop.toPx()
+        val bottomDeck = size.height - DeckBottomInset.toPx() - deckHeight
+        val left = size.width * BoxStart
+        val boxWidth = size.width * (BoxEnd - BoxStart)
+        // Handles only while Mix it is on, which is when they are drawn.
+        val handle = if (!e.mixItOn) null else fadeHandles(e.shape, left, boxWidth, topDeck, bottomDeck, deckHeight)
+            .minByOrNull { (it.second - down.position).getDistance() }
+            ?.takeIf { (it.second - down.position).getDistance() <= reach }
+            ?.first
+        if (handle != null) {
+            down.consume()
+            var working = e.shape
+            var moved = false
+            drag(down.id) { change ->
+                change.consume()
+                moved = true
+                working = working.withHandle(handle, (change.position.x - left) / boxWidth)
+                onShape(working)
+            }
+            if (moved) onShapeRelease(working)
+            return@awaitEachGesture
+        }
+        val outgoing = when (down.position.y) {
+            in topDeck..(topDeck + deckHeight) -> true
+            in bottomDeck..(bottomDeck + deckHeight) -> false
+            else -> return@awaitEachGesture
+        }
+        var dragged = false
+        val slop = awaitHorizontalTouchSlopOrCancellation(down.id) { change, over ->
+            change.consume()
+            dragged = true
+            onDeckDrag(outgoing, over)
+        } ?: return@awaitEachGesture
+        horizontalDrag(slop.id) { change ->
+            onDeckDrag(outgoing, change.positionChange().x)
+            change.consume()
+        }
+        if (dragged) onDeckRelease(outgoing)
+    }
+}
+
 /**
  * One deck: the waveform across the whole width, its frame over the blend,
  * the beat grid inside the frame and the fader line along it.
@@ -505,6 +707,10 @@ private fun DrawScope.drawDeck(
     height: Float,
     colors: WaveColors,
     sweep: State<Float>,
+    /** How far this deck has been dragged, in px, before its new plan lands. */
+    shift: Float = 0f,
+    /** The fade curve a finger is reshaping, drawn in place of the planned one. */
+    faderOverride: FloatArray? = null,
 ) {
     val deck = if (outgoing) view.outgoing else view.incoming
     val boxLeft = size.width * BoxStart
@@ -513,7 +719,7 @@ private fun DrawScope.drawDeck(
     val centre = top + height / 2f
     val floor = top + height
     val half = height / 2f * 0.86f
-    val fader = if (outgoing) view.fadeOut else view.fadeIn
+    val fader = faderOverride ?: if (outgoing) view.fadeOut else view.fadeIn
 
     // The beat grid, under everything.
     clipRect(boxLeft, top, boxRight, floor) {
@@ -539,7 +745,7 @@ private fun DrawScope.drawDeck(
         val column = (secondsPerBin * pxPerSecond).toFloat()
         val swap = view.bassSwapAt
         for (bin in 0 until bins) {
-            val x = ((deck.waveStart + bin * secondsPerBin - shownStart) * pxPerSecond).toFloat()
+            val x = ((deck.waveStart + bin * secondsPerBin - shownStart) * pxPerSecond).toFloat() + shift
             if (x + column < 0f || x > size.width) continue
             val mid = x + column / 2f
             val inBlend = mid in boxLeft..boxRight
@@ -804,8 +1010,20 @@ internal fun MixViewOverlay(hazeState: HazeState) {
     val open = MixViewRequest.open
     val currentBlend = blend
     val currentPreview = preview
-    LaunchedEffect(open) { PlayerSettings.setMixViewOpen(open) }
-    DisposableEffect(Unit) { onDispose { PlayerSettings.setMixViewOpen(false) } }
+    var wasOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(open) {
+        PlayerSettings.setMixViewOpen(open)
+        // A preview started here stops when the view closes.
+        if (wasOpen && !open) PlayerPlatform.host.mixIt?.stopPreview()
+        wasOpen = open
+    }
+    DisposableEffect(Unit) {
+        onDispose {
+            PlayerSettings.setMixViewOpen(false)
+            // A preview started here does not outlive the view.
+            if (MixViewRequest.open) PlayerPlatform.host.mixIt?.stopPreview()
+        }
+    }
     LaunchedEffect(currentBlend, currentPreview, open) {
         when {
             currentBlend != null -> {
@@ -836,6 +1054,7 @@ internal fun MixViewOverlay(hazeState: HazeState) {
     PlayerBackHandler(enabled = open) { MixViewRequest.open = false }
     if (!open && held == null) return
     MixViewPopup(
+        mixIt = PlayerPlatform.host.mixIt,
         view = held,
         visible = open,
         live = currentBlend != null,

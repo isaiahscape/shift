@@ -1395,6 +1395,9 @@ class PlaybackService : MediaLibraryService() {
                 override fun parkEchoes() {
                     dsp.parkEchoes()
                 }
+
+                override fun incomingBands(low: Float, mid: Float, high: Float) = dsp.activeFilter.setBands(low, mid, high)
+                override fun outgoingBands(low: Float, mid: Float, high: Float) = dsp.spareFilter.setBands(low, mid, high)
             },
             analysisRunningFor = { item -> trackAnalyzer.isAnalysing(item.mediaId) },
             analyzerIdle = trackAnalyzer::isIdle,

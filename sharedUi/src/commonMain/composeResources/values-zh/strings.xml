@@ -204,4 +204,20 @@
     <string name="back">返回</string>
     <string name="close">关闭</string>
     <string name="audio_pipeline_subtitle">实时信号路径，从解码器到输出</string>
+    <string name="mix_view_tempo_blend">融合</string>
+    <string name="mix_view_tempo_match1">匹配歌曲 1</string>
+    <string name="mix_view_tempo_match2">匹配歌曲 2</string>
+    <string name="mix_view_tempo_original">原始</string>
+    <string name="mix_view_mute">静音</string>
+    <string name="mix_view_lows">低频</string>
+    <string name="mix_view_mids">中频</string>
+    <string name="mix_view_highs">高频</string>
+    <string name="mix_view_song1">歌曲 1</string>
+    <string name="mix_view_song2">歌曲 2</string>
+    <string name="mix_view_preview">预览此混音</string>
+    <string name="mix_view_stop">停止预览</string>
+    <string name="mix_view_reset">重置此混音</string>
+    <string name="mix_view_more">更多</string>
+    <string name="mix_view_auto">自动</string>
+    <string name="mix_view_bpm_glide">%1$s → %2$s BPM</string>
 </resources>

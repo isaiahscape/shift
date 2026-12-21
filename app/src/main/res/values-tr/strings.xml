@@ -206,7 +206,6 @@
     <string name="mix_it_bpm_mixer">BPM karıştırıcı</string>
     <string name="mix_it_bpm_pair">1. Parça · %1$s BPM → 2. Parça · %2$s BPM</string>
     <string name="mix_it_bpm_waiting">Tempo aranıyor…</string>
-    <string name="mix_it_tempo_auto">Otomatik</string>
     <string name="mix_it_tempo_match1">1. Parçaya eşitle</string>
     <string name="mix_it_tempo_match2">2. Parçaya eşitle</string>
     <string name="mix_it_tempo_original">Özgün hızlar</string>
@@ -219,6 +218,13 @@
     <string name="mix_it_nothing_next">Yaklaşan Automix geçişi yok</string>
     <string name="mix_it_preview">Bu karışımı önizle</string>
     <string name="mix_it_preview_stop">Önizlemeyi durdur</string>
+    <string name="mix_it_tempo_blend">Karıştır</string>
+    <string name="mix_it_tempo_glides">Parça 1 temposundan parça 2 temposuna kayar</string>
+    <string name="mix_it_mute">Karışım sırasında sessize al</string>
+    <string name="mix_it_mute_subtitle">Parça 1 için sessize alınan bantlar bas geçişinde çıkar; parça 2 bantları orada girer</string>
+    <string name="mix_it_band_lows">Düşük</string>
+    <string name="mix_it_band_mids">Orta</string>
+    <string name="mix_it_band_highs">Tiz</string>
     <string name="automix_mode_efficient">Verimli</string>
     <string name="automix_mode_efficient_subtitle">1 iş parçacığı · en düşük ısı ve pil kullanımı · analiz daha uzun sürebilir</string>
     <string name="automix_mode_balanced">Dengeli</string>

@@ -711,7 +711,6 @@
     <string name="mix_it_bpm_mixer">Mixer BPM</string>
     <string name="mix_it_bpm_pair">Lagu 1 · %1$s BPM → Lagu 2 · %2$s BPM</string>
     <string name="mix_it_bpm_waiting">Mencari ketukan…</string>
-    <string name="mix_it_tempo_auto">Otomatis</string>
     <string name="mix_it_tempo_match1">Samakan Lagu 1</string>
     <string name="mix_it_tempo_match2">Samakan Lagu 2</string>
     <string name="mix_it_tempo_original">Kecepatan asli</string>
@@ -724,6 +723,13 @@
     <string name="mix_it_nothing_next">Tidak ada transisi Automix yang akan datang</string>
     <string name="mix_it_preview">Pratinjau mix ini</string>
     <string name="mix_it_preview_stop">Hentikan pratinjau</string>
+    <string name="mix_it_tempo_blend">Campur</string>
+    <string name="mix_it_tempo_glides">Beralih dari tempo Lagu 1 ke tempo Lagu 2</string>
+    <string name="mix_it_mute">Bisukan selama mix</string>
+    <string name="mix_it_mute_subtitle">Pita Lagu 1 yang dibisukan hilang saat pergantian bass; pita Lagu 2 masuk di titik itu</string>
+    <string name="mix_it_band_lows">Rendah</string>
+    <string name="mix_it_band_mids">Tengah</string>
+    <string name="mix_it_band_highs">Tinggi</string>
 
     <string name="blur_unfocused_lyrics">Buramkan lirik yang tidak aktif</string>
 

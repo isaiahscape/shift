@@ -45,6 +45,9 @@ import app.shift.player.playback.AudioOutputStatus
 import app.shift.player.playback.AudioRouting
 import app.shift.player.playback.AutoMixVisualFeed
 import app.shift.player.ui.mixit.MixItSheetRequest
+import app.shift.player.playback.MixItPreviewer
+import app.shift.player.playback.smart.MixItPair
+import app.shift.player.playback.smart.MixItShape
 import app.shift.player.playback.audio.bitperfect.BitPerfectOutput
 import app.shift.player.playback.audio.bitperfect.DacVolume
 import app.shift.player.playback.cast.CastController
@@ -107,6 +110,24 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
     }
 
     override val autoMixVisualState get() = AutoMixVisualFeed.state
+
+    override val mixIt: MixItHost = object : MixItHost {
+        override val enabled get() = AppSettings.mixItEnabled
+        override val pairs get() = AppSettings.mixItPairs
+        override val shape get() = AppSettings.mixIt
+        override val preview get() = MixItPreviewer.state
+        override fun setEnabled(on: Boolean) = AppSettings.setMixItEnabled(on)
+        override fun savePair(fromId: String, toId: String, pair: MixItPair) = AppSettings.setMixItPair(fromId, toId, pair)
+        override fun resetPair(fromId: String, toId: String) = AppSettings.resetMixItPair(fromId, toId)
+        override fun saveShape(shape: MixItShape) = AppSettings.setMixIt(shape)
+        override fun startPreview() {
+            MixItPreviewer.start()
+        }
+        override fun stopPreview() = MixItPreviewer.stop()
+        override fun openMore() {
+            MixItSheetRequest.open = true
+        }
+    }
 
     override fun onAutoMixScrubIntent() = AutoMixVisualFeed.cancel()
 

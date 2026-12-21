@@ -231,7 +231,6 @@
     <string name="mix_it_bpm_mixer">BPM mixer</string>
     <string name="mix_it_bpm_pair">Song 1 · %1$s BPM → Song 2 · %2$s BPM</string>
     <string name="mix_it_bpm_waiting">Finding the beat…</string>
-    <string name="mix_it_tempo_auto">Automatic</string>
     <string name="mix_it_tempo_match1">Match Song 1</string>
     <string name="mix_it_tempo_match2">Match Song 2</string>
     <string name="mix_it_tempo_original">Original speeds</string>
@@ -244,6 +243,13 @@
     <string name="mix_it_nothing_next">No Automix transition coming up</string>
     <string name="mix_it_preview">Preview this mix</string>
     <string name="mix_it_preview_stop">Stop preview</string>
+    <string name="mix_it_tempo_blend">Blend</string>
+    <string name="mix_it_tempo_glides">Glides from Song 1\'s tempo to Song 2\'s</string>
+    <string name="mix_it_mute">Mute during the mix</string>
+    <string name="mix_it_mute_subtitle">Song 1\'s muted bands drop out at the bass swap; Song 2\'s come in there</string>
+    <string name="mix_it_band_lows">Lows</string>
+    <string name="mix_it_band_mids">Mids</string>
+    <string name="mix_it_band_highs">Highs</string>
     <string name="automix_mode_efficient">Efficient</string>
     <string name="automix_mode_efficient_subtitle">1 thread · lowest heat and battery use · analysis may take longer</string>
     <string name="automix_mode_balanced">Balanced</string>

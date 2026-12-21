@@ -44,8 +44,81 @@ class MixItPairTest {
         withMixItPair(pair, out, into, 200.0, 200.0, now)
 
     @Test
-    fun aDefaultPairChangesNothing() {
-        assertSame(plan, plan.with(MixItPair()))
+    fun anUntouchedPairBlendsButKeepsAutomixsPlacement() {
+        val blended = plan.with(MixItPair())
+        assertEquals(plan.transitionStart, blended.transitionStart, 1e-9)
+        assertEquals(plan.transitionEnd, blended.transitionEnd, 1e-9)
+        assertEquals(plan.fadeSeconds, blended.fadeSeconds, 1e-9)
+        assertEquals(plan.incomingCueTime, blended.incomingCueTime, 1e-9)
+        assertEquals(plan.transitionBeats, blended.transitionBeats)
+        // Song 2 enters on Song 1's tempo and both glide to Song 2's.
+        assertEquals(1.0, blended.outgoingPlaybackRate, 1e-9)
+        assertEquals(120.0 / 124.0, blended.incomingPlaybackRate, 1e-9)
+        assertEquals(124.0 / 120.0, blended.glideTo, 1e-9)
+        assertTrue(blended.phaseLock)
+    }
+
+    @Test
+    fun blendWorksWhateverTheGap() {
+        // 79 against 140: counted as 70, then glided.
+        val far = plan.with(MixItPair(tempo = MixItTempo.BLEND), out = track(79.0), into = track(140.0))
+        assertEquals(79.0 / 70.0, far.incomingPlaybackRate, 1e-9)
+        assertEquals(70.0 / 79.0, far.glideTo, 1e-9)
+        // And beyond any match window: 100 into 140 (no octave helps).
+        val wide = plan.with(MixItPair(tempo = MixItTempo.BLEND), out = track(100.0), into = track(140.0))
+        assertEquals(100.0 / 140.0, wide.incomingPlaybackRate, 1e-9)
+        assertEquals(1.4, wide.glideTo, 1e-9)
+    }
+
+    @Test
+    fun blendWithoutABpmKeepsAutomixsTempo() {
+        val unknownBpm = plan.with(MixItPair(), into = unknown)
+        assertEquals(plan.incomingPlaybackRate, unknownBpm.incomingPlaybackRate, 1e-9)
+        assertEquals(1.0, unknownBpm.glideTo, 1e-9)
+    }
+
+    @Test
+    fun onlyBlendGlides() {
+        assertEquals(1.0, plan.with(MixItPair(tempo = MixItTempo.MATCH_SONG_1)).glideTo, 1e-9)
+        assertEquals(1.0, plan.with(MixItPair(tempo = MixItTempo.ORIGINAL)).glideTo, 1e-9)
+    }
+
+    @Test
+    fun theGlideMovesEvenlyFromOneToItsEnd() {
+        assertEquals(1.0, glideFactor(1.4, 0f), 1e-9)
+        assertEquals(1.4, glideFactor(1.4, 1f), 1e-9)
+        assertEquals(kotlin.math.sqrt(1.4), glideFactor(1.4, 0.5f), 1e-6)
+        assertEquals(1.0, glideFactor(Double.NaN, 0.5f), 1e-9)
+        assertEquals(1.4, glideFactor(1.4, 3f), 1e-9)
+    }
+
+    @Test
+    fun mutedBandsSwitchAtTheSwap() {
+        val lows = setOf(MixItBand.LOWS)
+        // Song 1: full before the swap, gone after it.
+        assertEquals(1f, mixItBandGain(lows, MixItBand.LOWS, 0.2f, 0.5f, 0.04f, outgoing = true), 1e-6f)
+        assertEquals(0.5f, mixItBandGain(lows, MixItBand.LOWS, 0.5f, 0.5f, 0.04f, outgoing = true), 1e-6f)
+        assertEquals(0f, mixItBandGain(lows, MixItBand.LOWS, 0.6f, 0.5f, 0.04f, outgoing = true), 1e-6f)
+        // Song 2: gone before the swap, full after it.
+        assertEquals(0f, mixItBandGain(lows, MixItBand.LOWS, 0.2f, 0.5f, 0.04f, outgoing = false), 1e-6f)
+        assertEquals(1f, mixItBandGain(lows, MixItBand.LOWS, 0.9f, 0.5f, 0.04f, outgoing = false), 1e-6f)
+        // A band that is not muted is never touched.
+        assertEquals(1f, mixItBandGain(lows, MixItBand.MIDS, 0.9f, 0.5f, 0.04f, outgoing = true), 1e-6f)
+    }
+
+    @Test
+    fun mutesTravelWithThePlanAndTheStore() {
+        val pair = MixItPair(outMuted = setOf(MixItBand.MIDS), inMuted = setOf(MixItBand.LOWS, MixItBand.HIGHS), updatedAt = 5L)
+        val muted = plan.with(pair)
+        assertEquals(setOf(MixItBand.MIDS), muted.outMuted)
+        assertEquals(setOf(MixItBand.LOWS, MixItBand.HIGHS), muted.inMuted)
+        val key = MixItPairs.key("a", "b")
+        assertEquals(pair, MixItPairs.decode(MixItPairs.encode(mapOf(key to pair)))[key])
+        assertFalse(pair.isDefault)
+    }
+
+    @Test
+    fun blockedAndGaplessPlansAreLeftAlone() {
         val blocked = plan.copy(blocked = true)
         assertSame(blocked, blocked.with(MixItPair(outStartSeconds = 60.0)))
         val gapless = plan.copy(transitionStyle = TransitionStyle.GAPLESS)

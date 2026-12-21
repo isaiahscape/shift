@@ -732,7 +732,6 @@
     <string name="mix_it_bpm_mixer">Mixer de BPM</string>
     <string name="mix_it_bpm_pair">Música 1 · %1$s BPM → Música 2 · %2$s BPM</string>
     <string name="mix_it_bpm_waiting">Procurando a batida…</string>
-    <string name="mix_it_tempo_auto">Automático</string>
     <string name="mix_it_tempo_match1">Igualar Música 1</string>
     <string name="mix_it_tempo_match2">Igualar Música 2</string>
     <string name="mix_it_tempo_original">Velocidades originais</string>
@@ -745,6 +744,13 @@
     <string name="mix_it_nothing_next">Nenhuma transição do Automix chegando</string>
     <string name="mix_it_preview">Pré-visualizar este mix</string>
     <string name="mix_it_preview_stop">Parar pré-visualização</string>
+    <string name="mix_it_tempo_blend">Mesclar</string>
+    <string name="mix_it_tempo_glides">Passa do tempo da Música 1 para o da Música 2</string>
+    <string name="mix_it_mute">Silenciar durante a mistura</string>
+    <string name="mix_it_mute_subtitle">As faixas silenciadas da Música 1 saem na troca de graves; as da Música 2 entram ali</string>
+    <string name="mix_it_band_lows">Graves</string>
+    <string name="mix_it_band_mids">Médios</string>
+    <string name="mix_it_band_highs">Agudos</string>
 
     <string name="blur_unfocused_lyrics">Desfocar letras sem foco</string>
 

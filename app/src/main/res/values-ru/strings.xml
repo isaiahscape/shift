@@ -755,7 +755,6 @@
     <string name="mix_it_bpm_mixer">BPM-микшер</string>
     <string name="mix_it_bpm_pair">Трек 1 · %1$s BPM → Трек 2 · %2$s BPM</string>
     <string name="mix_it_bpm_waiting">Поиск ритма…</string>
-    <string name="mix_it_tempo_auto">Автоматически</string>
     <string name="mix_it_tempo_match1">Подстроить под трек 1</string>
     <string name="mix_it_tempo_match2">Подстроить под трек 2</string>
     <string name="mix_it_tempo_original">Исходная скорость</string>
@@ -768,6 +767,13 @@
     <string name="mix_it_nothing_next">Ближайшего перехода Automix нет</string>
     <string name="mix_it_preview">Предпросмотр этого микса</string>
     <string name="mix_it_preview_stop">Остановить предпросмотр</string>
+    <string name="mix_it_tempo_blend">Смешивание</string>
+    <string name="mix_it_tempo_glides">Плавно переходит от темпа трека 1 к темпу трека 2</string>
+    <string name="mix_it_mute">Выключить на время микса</string>
+    <string name="mix_it_mute_subtitle">Отключённые полосы трека 1 пропадают при смене баса, полосы трека 2 появляются там</string>
+    <string name="mix_it_band_lows">Низкие</string>
+    <string name="mix_it_band_mids">Средние</string>
+    <string name="mix_it_band_highs">Высокие</string>
 
     <string name="blur_unfocused_lyrics">Размывать неактивные строки</string>
 

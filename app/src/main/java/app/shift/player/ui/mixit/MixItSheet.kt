@@ -37,6 +37,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -75,6 +76,7 @@ import app.shift.player.data.settings.MixDeck
 import app.shift.player.data.settings.MixTransitionView
 import app.shift.player.playback.MixItPreviewer
 import app.shift.player.playback.smart.MIX_IT_MAX_BARS
+import app.shift.player.playback.smart.MixItBand
 import app.shift.player.playback.smart.MixItPair
 import app.shift.player.playback.smart.MixItPairs
 import app.shift.player.playback.smart.MixItTempo
@@ -262,7 +264,13 @@ private fun PairSections(view: MixTransitionView, enabled: Boolean) {
     }
 
     SettingsGroup(header = stringResource(R.string.mix_it_bpm_mixer)) {
-        BpmMixer(view, pair.tempo, enabled) { save(pair.copy(tempo = it)) }
+        BpmMixer(view, pair.effectiveTempo, enabled) { save(pair.copy(tempo = it)) }
+    }
+
+    SettingsGroup(header = stringResource(R.string.mix_it_mute), footer = stringResource(R.string.mix_it_mute_subtitle)) {
+        MuteRow(stringResource(R.string.mix_it_song1), pair.outMuted, enabled) { save(pair.copy(outMuted = it)) }
+        CardGap()
+        MuteRow(stringResource(R.string.mix_it_song2), pair.inMuted, enabled) { save(pair.copy(inMuted = it)) }
     }
 
     PreviewRow(enabled)
@@ -469,14 +477,22 @@ private fun BpmMixer(view: MixTransitionView, tempo: MixItTempo, enabled: Boolea
         // Selectable before the BPMs are in: the choice is saved, and applies once they are.
         ExpressiveChoice(
             options = listOf(
-                stringResource(R.string.mix_it_tempo_auto),
+                stringResource(R.string.mix_it_tempo_blend),
                 stringResource(R.string.mix_it_tempo_match1),
                 stringResource(R.string.mix_it_tempo_match2),
                 stringResource(R.string.mix_it_tempo_original),
             ),
-            selectedIndex = tempo.ordinal,
-            onSelect = { if (enabled) onSet(MixItTempo.entries[it]) },
+            selectedIndex = TEMPO_CHOICES.indexOf(tempo),
+            onSelect = { if (enabled) onSet(TEMPO_CHOICES[it]) },
         )
+        if (known && tempo == MixItTempo.BLEND) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = stringResource(R.string.mix_it_tempo_glides),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         if (known && (tempo == MixItTempo.MATCH_SONG_1 || tempo == MixItTempo.MATCH_SONG_2)) {
             val rates = mixItRates(tempo, outBpm, inBpm)
             val song = stringResource(if (tempo == MixItTempo.MATCH_SONG_1) R.string.mix_it_song2 else R.string.mix_it_song1)
@@ -495,6 +511,34 @@ private fun BpmMixer(view: MixTransitionView, tempo: MixItTempo, enabled: Boolea
         }
     }
 }
+
+/** One song's band mutes: lows, mids and highs, each on or off. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MuteRow(song: String, muted: Set<MixItBand>, enabled: Boolean, onSet: (Set<MixItBand>) -> Unit) {
+    Column(Modifier.alpha(if (enabled) 1f else 0.45f).padding(start = ROW_INSET, end = ROW_INSET, top = 12.dp, bottom = 10.dp)) {
+        RowTitle(song, "")
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for ((band, label) in listOf(
+                MixItBand.LOWS to R.string.mix_it_band_lows,
+                MixItBand.MIDS to R.string.mix_it_band_mids,
+                MixItBand.HIGHS to R.string.mix_it_band_highs,
+            )) {
+                FilterChip(
+                    selected = band in muted,
+                    onClick = { if (enabled) onSet(if (band in muted) muted - band else muted + band) },
+                    label = { Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    enabled = enabled,
+                    border = null,
+                )
+            }
+        }
+    }
+}
+
+/** The tempo buttons, in the order they are shown. */
+private val TEMPO_CHOICES = listOf(MixItTempo.BLEND, MixItTempo.MATCH_SONG_1, MixItTempo.MATCH_SONG_2, MixItTempo.ORIGINAL)
 
 /** "Preview this mix": plays it on its own, then gives your music back. */
 @Composable

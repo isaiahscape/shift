@@ -36,6 +36,9 @@ import kotlinx.coroutines.flow.StateFlow
 interface PlayerHost {
     val settings: PlayerSettingsSource
 
+    /** Mix it editing from the mix view; platforms without it leave it absent and the view read-only. */
+    val mixIt: MixItHost? get() = null
+
     /** Optional in-process feed; platforms without AutoMix leave it absent. */
     val autoMixVisualState: StateFlow<AutoMixVisualState?>? get() = null
 
@@ -427,3 +430,23 @@ internal fun rememberRemoteArtworkUrl(song: Song?): String? =
 @Composable
 internal fun AudioPipelineContent(isPlaying: Boolean) =
     PlayerPlatform.host.AudioPipelineContent(isPlaying)
+
+/**
+ * What the mix view edits through: Mix it's switch, its per-pair settings and shape,
+ * and its preview. The platform owns where they are kept and how a preview plays.
+ */
+interface MixItHost {
+    val enabled: StateFlow<Boolean>
+    val pairs: StateFlow<Map<String, app.shift.player.playback.smart.MixItPair>>
+    val shape: StateFlow<app.shift.player.playback.smart.MixItShape>
+    val preview: StateFlow<app.shift.player.playback.MixItPreviewState>
+    fun setEnabled(on: Boolean)
+    fun savePair(fromId: String, toId: String, pair: app.shift.player.playback.smart.MixItPair)
+    fun resetPair(fromId: String, toId: String)
+    fun saveShape(shape: app.shift.player.playback.smart.MixItShape)
+    fun startPreview()
+    fun stopPreview()
+
+    /** The rest of Mix it — presets, effects, bass swap — in the app's own sheet. */
+    fun openMore()
+}

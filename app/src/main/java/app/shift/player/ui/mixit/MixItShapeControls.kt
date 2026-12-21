@@ -63,7 +63,9 @@ import app.shift.player.playback.smart.MixItCurves
 import app.shift.player.playback.smart.MixItInEffect
 import app.shift.player.playback.smart.MixItOutEffect
 import app.shift.player.playback.smart.MixItPreset
+import app.shift.player.playback.smart.MixItHandle
 import app.shift.player.playback.smart.MixItShape
+import app.shift.player.playback.smart.withHandle
 import app.shift.player.ui.expressive.CardGap
 import app.shift.player.ui.expressive.ExpressiveChoice
 import app.shift.player.ui.expressive.ExpressiveSwitch
@@ -177,9 +179,6 @@ internal fun MixItSoundSection(enabled: Boolean, header: String? = null) {
     }
 }
 
-/** Which of the four fade points a finger holds. */
-private enum class FadeHandle { OUT_START, OUT_END, IN_START, IN_END }
-
 /**
  * The two faders across the blend: Song 1 falling, Song 2 rising, the bass
  * swap as a dashed line. Each fade's start and end is a handle to drag, kept
@@ -217,10 +216,10 @@ private fun MixItCurve(shape: MixItShape, onDrag: (MixItShape) -> Unit, onReleas
                         val top = pad
                         val bottom = size.height - pad
                         val points = mapOf(
-                            FadeHandle.OUT_START to Offset(xOf(working.outFadeStart), top),
-                            FadeHandle.OUT_END to Offset(xOf(working.outFadeEnd), bottom),
-                            FadeHandle.IN_START to Offset(xOf(working.inFadeStart), bottom),
-                            FadeHandle.IN_END to Offset(xOf(working.inFadeEnd), top),
+                            MixItHandle.OUT_START to Offset(xOf(working.outFadeStart), top),
+                            MixItHandle.OUT_END to Offset(xOf(working.outFadeEnd), bottom),
+                            MixItHandle.IN_START to Offset(xOf(working.inFadeStart), bottom),
+                            MixItHandle.IN_END to Offset(xOf(working.inFadeEnd), top),
                         )
                         val handle = points.minByOrNull { (it.value - down.position).getDistance() }
                             ?.takeIf { (it.value - down.position).getDistance() <= reach }?.key
@@ -230,7 +229,7 @@ private fun MixItCurve(shape: MixItShape, onDrag: (MixItShape) -> Unit, onReleas
                         drag(down.id) { change ->
                             change.consume()
                             moved = true
-                            working = working.moved(handle, fractionAt(change.position.x))
+                            working = working.withHandle(handle, fractionAt(change.position.x))
                             onDragLatest(working)
                         }
                         // A tap on a handle changes nothing, so it keeps the chosen preset.
@@ -312,17 +311,6 @@ private fun SongKey(label: String, color: Color) {
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-    }
-}
-
-/** [handle] moved to [fraction], kept inside its partner's [MixItShape.MIN_GAP]. */
-private fun MixItShape.moved(handle: FadeHandle, fraction: Float): MixItShape {
-    val gap = MixItShape.MIN_GAP
-    return when (handle) {
-        FadeHandle.OUT_START -> copy(outFadeStart = fraction.coerceIn(0f, (outFadeEnd - gap).coerceAtLeast(0f)))
-        FadeHandle.OUT_END -> copy(outFadeEnd = fraction.coerceIn((outFadeStart + gap).coerceAtMost(1f), 1f))
-        FadeHandle.IN_START -> copy(inFadeStart = fraction.coerceIn(0f, (inFadeEnd - gap).coerceAtLeast(0f)))
-        FadeHandle.IN_END -> copy(inFadeEnd = fraction.coerceIn((inFadeStart + gap).coerceAtMost(1f), 1f))
     }
 }
 

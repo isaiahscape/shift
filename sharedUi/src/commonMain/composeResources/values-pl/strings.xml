@@ -207,4 +207,20 @@
     <string name="back">Cofnij</string>
     <string name="close">Zamknij</string>
     <string name="audio_pipeline_subtitle">Ścieżka sygnału na żywo, od dekodera do wyjścia</string>
+    <string name="mix_view_tempo_blend">Przenikanie</string>
+    <string name="mix_view_tempo_match1">Jak utwór 1</string>
+    <string name="mix_view_tempo_match2">Jak utwór 2</string>
+    <string name="mix_view_tempo_original">Oryginalne</string>
+    <string name="mix_view_mute">Wycisz</string>
+    <string name="mix_view_lows">Niskie</string>
+    <string name="mix_view_mids">Średnie</string>
+    <string name="mix_view_highs">Wysokie</string>
+    <string name="mix_view_song1">Utwór 1</string>
+    <string name="mix_view_song2">Utwór 2</string>
+    <string name="mix_view_preview">Podgląd tego miksu</string>
+    <string name="mix_view_stop">Zatrzymaj podgląd</string>
+    <string name="mix_view_reset">Resetuj ten miks</string>
+    <string name="mix_view_more">Więcej</string>
+    <string name="mix_view_auto">Auto</string>
+    <string name="mix_view_bpm_glide">%1$s → %2$s BPM</string>
 </resources>
