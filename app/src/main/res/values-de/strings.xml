@@ -1495,6 +1495,8 @@
     <string name="sample_rate_reconnect">Neu verbinden</string>
     <string name="dac_volume_software">Software-Lautstärke</string>
     <string name="dac_volume_hardware">Hardware-Lautstärke</string>
+    <string name="dac_volume_lower">DAC-Lautstärke verringern</string>
+    <string name="dac_volume_raise">DAC-Lautstärke erhöhen</string>
     <string name="download_save_to">Speichern unter</string>
     <string name="download_save_to_subtitle">Vorhandene Downloads bleiben am bisherigen Speicherort. Offline-Stream-Pakete bleiben immer privat, und Kopien in mehreren Ordnern verbrauchen zusätzlichen Speicherplatz.</string>
     <string name="download_save_mode_music">Music/Shift</string>

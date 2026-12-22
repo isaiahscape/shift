@@ -1381,6 +1381,8 @@
     <string name="sample_rate_reconnect">Kết nối lại</string>
     <string name="dac_volume_software">Âm lượng phần mềm</string>
     <string name="dac_volume_hardware">Âm lượng phần cứng</string>
+    <string name="dac_volume_lower">Giảm âm lượng DAC</string>
+    <string name="dac_volume_raise">Tăng âm lượng DAC</string>
     <string name="download_save_to">Lưu vào</string>
     <string name="download_save_to_subtitle">Các bản tải xuống hiện có vẫn ở nguyên vị trí. Gói phát trực tuyến ngoại tuyến luôn ở chế độ riêng tư và bản sao trong nhiều thư mục sẽ tốn thêm dung lượng.</string>
     <string name="download_save_mode_music">Music/Shift</string>

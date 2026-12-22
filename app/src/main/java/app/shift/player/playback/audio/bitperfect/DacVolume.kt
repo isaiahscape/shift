@@ -40,6 +40,7 @@ internal object DacVolume {
 
     private const val STEP = 0.05f
     private const val FLOOR_DB = -80.0
+    private const val SETTLE_NS = 1_000_000_000L
 
     private val _level = MutableStateFlow<Float?>(null)
     val level: StateFlow<Float?> = _level.asStateFlow()
@@ -54,6 +55,16 @@ internal object DacVolume {
     }
 
     private var snapshot: UsbVolume.Snapshot? = null
+
+    private val _readDb = MutableStateFlow<Double?>(null)
+
+    /**
+     * What the DAC itself says its level is, in dB, read back after every change and when its own
+     * knob moves (on a DAC that reports it). Negative infinity is silence. Null without such a DAC.
+     */
+    val readDb: StateFlow<Double?> = _readDb.asStateFlow()
+
+    private var setAtNs: Long? = null
 
     /** The DAC plays at full scale and nothing here can turn it down. */
     @Volatile var fixed = false
@@ -70,8 +81,36 @@ internal object DacVolume {
     @Synchronized
     internal fun onSnapshot(value: UsbVolume.Snapshot?) {
         snapshot = value
+        if (value == null) _readDb.value = null
         fixed = false
         _level.value = value?.takeIf { it.available }?.let(::fractionOf)
+    }
+
+    /**
+     * The DAC's level was read back. The player's bar follows it too, but not right after a change
+     * made here: an answer to an earlier one would pull the bar back under the finger.
+     */
+    @Synchronized
+    internal fun onRead(db: Double, nowNs: Long = System.nanoTime()) {
+        _readDb.value = db
+        val volume = snapshot?.takeIf { it.available } ?: return
+        if (_softwareLevel.value != null || setAtNs?.let { nowNs - it < SETTLE_NS } == true) return
+        val now = volume.copy(currentDb = if (db.isFinite()) db.coerceIn(volume.minDb, volume.maxDb) else volume.minDb)
+        snapshot = now
+        _level.value = fractionOf(now)
+    }
+
+    /** Sets the DAC's own volume to [db]. Nothing while something else sets the loudness. */
+    @Synchronized
+    fun setDb(db: Double) {
+        if (fixed || _softwareLevel.value != null) return
+        val volume = snapshot?.takeIf { it.available } ?: return
+        val target = db.coerceIn(volume.minDb, volume.maxDb)
+        val level = fractionOf(volume.copy(currentDb = target))
+        setAtNs = System.nanoTime()
+        BitPerfectOutput.onManualVolumeChange(level)
+        _level.value = level
+        BitPerfectOutput.setHardwareVolume(target)
     }
 
     /** Sets the DAC to [fraction] of its travel. Pass [persist] = false for automated ramps. */
@@ -87,6 +126,7 @@ internal object DacVolume {
         }
         val volume = snapshot?.takeIf { it.available } ?: return
         _level.value = target
+        setAtNs = System.nanoTime()
         BitPerfectOutput.setHardwareVolume(dbOf(volume, target), persist = persist)
     }
 

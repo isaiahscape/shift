@@ -1301,6 +1301,8 @@
     <string name="sample_rate_reconnect">다시 연결</string>
     <string name="dac_volume_software">소프트웨어 볼륨</string>
     <string name="dac_volume_hardware">하드웨어 볼륨</string>
+    <string name="dac_volume_lower">DAC 음량 낮추기</string>
+    <string name="dac_volume_raise">DAC 음량 높이기</string>
     <string name="download_save_to">저장 위치</string>
     <string name="download_save_to_subtitle">기존 다운로드는 현재 위치에 그대로 유지됩니다. 오프라인 스트림 패키지는 항상 비공개로 유지되며, 여러 폴더에 복사본을 두면 추가 저장 공간을 사용합니다.</string>
     <string name="download_save_mode_music">Music/Shift</string>

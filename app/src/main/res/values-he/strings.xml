@@ -1497,6 +1497,8 @@
     <string name="sample_rate_reconnect">חיבור מחדש</string>
     <string name="dac_volume_software">עוצמת קול בתוכנה</string>
     <string name="dac_volume_hardware">עוצמת קול בחומרה</string>
+    <string name="dac_volume_lower">הפחתת עוצמת הקול של ה-DAC</string>
+    <string name="dac_volume_raise">הגברת עוצמת הקול של ה-DAC</string>
     <string name="download_save_to">שמירה אל</string>
     <string name="download_save_to_subtitle">הורדות קיימות נשארות במקומן. חבילות הזרמה לא מקוונות תמיד נשארות פרטיות, והעתקים בכמה תיקיות צורכים שטח אחסון נוסף.</string>
     <string name="download_save_mode_music">Music/Shift</string>

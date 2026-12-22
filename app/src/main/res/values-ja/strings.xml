@@ -1470,6 +1470,8 @@
     <string name="sample_rate_reconnect">再接続</string>
     <string name="dac_volume_software">ソフトウェア音量</string>
     <string name="dac_volume_hardware">ハードウェア音量</string>
+    <string name="dac_volume_lower">DAC の音量を下げる</string>
+    <string name="dac_volume_raise">DAC の音量を上げる</string>
     <string name="download_save_to">保存先</string>
     <string name="download_save_to_subtitle">既存のダウンロードは現在の場所に残ります。オフラインストリームパッケージは常にプライベートに保たれ、複数のフォルダーにコピーすると追加のストレージを消費します。</string>
     <string name="download_save_mode_music">Music/Shift</string>

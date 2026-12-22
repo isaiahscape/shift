@@ -1496,6 +1496,8 @@
     <string name="sample_rate_reconnect">Reconnecter</string>
     <string name="dac_volume_software">Volume logiciel</string>
     <string name="dac_volume_hardware">Volume matériel</string>
+    <string name="dac_volume_lower">Diminuer le volume du DAC</string>
+    <string name="dac_volume_raise">Augmenter le volume du DAC</string>
     <string name="download_save_to">Enregistrer dans</string>
     <string name="download_save_to_subtitle">Les téléchargements existants restent à leur emplacement actuel. Les paquets de flux hors ligne restent toujours privés, et les copies dans plusieurs dossiers utilisent du stockage supplémentaire.</string>
     <string name="download_save_mode_music">Music/Shift</string>

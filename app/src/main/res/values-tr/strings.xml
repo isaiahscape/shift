@@ -1424,6 +1424,8 @@
     <string name="sample_rate_reconnect">Yeniden bağlan</string>
     <string name="dac_volume_software">Yazılımsal ses düzeyi</string>
     <string name="dac_volume_hardware">Donanımsal ses düzeyi</string>
+    <string name="dac_volume_lower">DAC ses düzeyini azalt</string>
+    <string name="dac_volume_raise">DAC ses düzeyini artır</string>
     <string name="download_save_to">Kaydetme konumu</string>
     <string name="download_save_to_subtitle">Mevcut indirmeler oldukları yerde kalır. Çevrimdışı akış paketleri her zaman gizli kalır ve birden fazla klasördeki kopyalar ek depolama alanı kullanır.</string>
     <string name="download_save_mode_music">Music/Shift</string>

@@ -170,6 +170,10 @@ internal class UsbDirectTransport private constructor(
                 }
             }
         }
+        // Read back by the library after each write, and when the DAC's own knob moves.
+        volumePort?.takeIf { scaling == VolumeScaling.NONE }?.let { port ->
+            eventScope.launch { port.state.collect { DacVolume.onRead(it.db) } }
+        }
     }
 
     fun accepts(rate: Int, channels: Int, sourceBits: Int): Boolean =

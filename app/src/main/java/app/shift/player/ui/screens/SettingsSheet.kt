@@ -55,6 +55,7 @@ import androidx.compose.material.icons.rounded.LightMode
 import app.shift.player.data.settings.KeepScreenOnMode
 import androidx.compose.material.icons.automirrored.rounded.Notes
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Animation
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -89,6 +90,7 @@ import androidx.compose.material.icons.rounded.Draw
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.SignalCellularAlt
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.SurroundSound
 import androidx.compose.material.icons.rounded.Tune
@@ -105,6 +107,7 @@ import app.shift.player.data.lyrics.translationLanguageName
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -218,6 +221,7 @@ import app.shift.player.ui.player.VinylAppearanceEditor
 import app.shift.player.ui.player.fullBleedArtworkAvailable
 import app.shift.player.data.AppDiagnostics
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
@@ -4232,37 +4236,98 @@ private fun VolumeScalingSettingsRow(title: String) {
 }
 
 /**
- * The DAC's own volume, which is all that sets the loudness without scaling: the same level as the
- * player's volume bar. Nothing for a DAC that has none. It can only be set while Direct USB holds
- * the DAC.
+ * The DAC's own volume in its own decibels, which is all that sets the loudness without scaling.
+ * It shows what the DAC answered rather than what was asked for. Nothing for a DAC that has none,
+ * and it can only be set while Direct USB holds the DAC.
  */
 @Composable
 private fun HardwareVolumeRow() {
     val known by BitPerfectOutput.usbHasHardwareVolume.collectAsStateWithLifecycle()
     val volume by BitPerfectOutput.hardwareVolume.collectAsStateWithLifecycle()
-    val level by DacVolume.level.collectAsStateWithLifecycle()
+    val read by DacVolume.readDb.collectAsStateWithLifecycle()
     val title = stringResource(R.string.dac_volume_hardware)
-    val open = volume?.takeIf { it.available }
-    val now = level
-    if (open != null && now != null) {
-        SliderRow(
-            icon = SfIcons.VolumeUp,
-            title = title,
-            subtitle = "${dacNumber(DacVolume.dbOf(open, now))} dB",
-            value = "${(now * 100).roundToInt()}%",
-            sliderValue = now,
-            onSliderValue = { DacVolume.set(it) },
-            valueRange = 0f..1f,
-            steps = 0,
-        )
-    } else if (known) {
-        SettingsRow(
-            icon = SfIcons.VolumeUp,
-            title = title,
-            subtitle = stringResource(R.string.usb_volume_waiting),
-        )
+    val open = volume?.takeIf { it.available && it.maxDb > it.minDb }
+    val answered = read
+    if (open == null || answered == null) {
+        if (known) {
+            SettingsRow(
+                icon = SfIcons.VolumeUp,
+                title = title,
+                subtitle = stringResource(R.string.usb_volume_waiting),
+            )
+        }
+        return
+    }
+    // Where the finger is, until the DAC has answered.
+    var wanted by remember { mutableStateOf<Double?>(null) }
+    LaunchedEffect(wanted, answered) {
+        val asked = wanted ?: return@LaunchedEffect
+        if (kotlin.math.abs(asked - answered) > maxOf(open.stepDb, 0.05)) delay(DAC_ANSWER_MS)
+        wanted = null
+    }
+    val shown = wanted ?: answered
+    val at = shown.coerceIn(open.minDb, open.maxDb)
+    val press = dacPressDb(open.stepDb)
+    val ask: (Double) -> Unit = { db ->
+        val target = db.coerceIn(open.minDb, open.maxDb)
+        wanted = target
+        DacVolume.setDb(target)
+    }
+    SliderRow(
+        icon = SfIcons.VolumeUp,
+        title = title,
+        subtitle = stringResource(R.string.dac_volume_own_range, dacNumber(open.minDb), dacNumber(open.maxDb)),
+        value = signedDb(shown, open.stepDb),
+        sliderValue = at.toFloat(),
+        onSliderValue = { ask(snapDb(it.toDouble(), open.minDb, open.stepDb)) },
+        valueRange = open.minDb.toFloat()..open.maxDb.toFloat(),
+        steps = 0,
+    )
+    Row(
+        modifier = Modifier.padding(start = TEXT_INSET, end = ROW_INSET, bottom = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        FilledTonalIconButton(
+            onClick = { ask(at - press) },
+            enabled = at > open.minDb,
+            modifier = Modifier.weight(1f),
+        ) {
+            Icon(Icons.Rounded.Remove, contentDescription = stringResource(R.string.dac_volume_lower))
+        }
+        FilledTonalIconButton(
+            onClick = { ask(at + press) },
+            enabled = at < open.maxDb,
+            modifier = Modifier.weight(1f),
+        ) {
+            Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.dac_volume_raise))
+        }
     }
 }
+
+/** How long the row holds a level the DAC has not confirmed. */
+private const val DAC_ANSWER_MS = 1_000L
+
+/** `+3.0 dB`, `0.0 dB`, `\u221223.5 dB`, with a second decimal for a DAC whose steps need one; silence is `\u2212\u221e dB`. */
+internal fun signedDb(db: Double, stepDb: Double): String {
+    if (db == Double.NEGATIVE_INFINITY) return "\u2212\u221e dB"
+    val tenths = stepDb * 10
+    val decimals = if (stepDb < 0.1 || kotlin.math.abs(tenths - kotlin.math.round(tenths)) < 1e-6) 1 else 2
+    val size = "%.${decimals}f".format(java.util.Locale.ROOT, kotlin.math.abs(db))
+    val sign = when {
+        size.all { it == '0' || it == '.' } -> ""
+        db > 0 -> "+"
+        else -> "\u2212"
+    }
+    return "$sign$size dB"
+}
+
+/** One press: the DAC's own step, or as many of them as make half a decibel where they are finer. */
+internal fun dacPressDb(stepDb: Double): Double =
+    if (stepDb <= 0.0) 0.5 else stepDb * kotlin.math.ceil(0.5 / stepDb - 1e-9).coerceAtLeast(1.0)
+
+/** The step of the DAC nearest to [db], counted from its minimum. */
+internal fun snapDb(db: Double, minDb: Double, stepDb: Double): Double =
+    if (stepDb <= 0.0) db else minDb + kotlin.math.round((db - minDb) / stepDb) * stepDb
 
 /** What the plugged-in USB DAC says it is; not on screen without one. It only tells, so nothing here is tapped. */
 @Composable

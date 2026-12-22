@@ -1327,6 +1327,8 @@
     <string name="sample_rate_reconnect">Reconnect</string>
     <string name="dac_volume_software">Software volume</string>
     <string name="dac_volume_hardware">Hardware volume</string>
+    <string name="dac_volume_lower">Lower DAC volume</string>
+    <string name="dac_volume_raise">Raise DAC volume</string>
     <string name="download_save_to">Save to</string>
     <string name="download_save_to_subtitle">Existing downloads stay where they are. Offline stream packages always stay private, and copies in multiple folders use extra storage.</string>
     <string name="download_save_mode_music">Music/Shift</string>

@@ -1540,6 +1540,8 @@
     <string name="sample_rate_reconnect">Połącz ponownie</string>
     <string name="dac_volume_software">Głośność programowa</string>
     <string name="dac_volume_hardware">Głośność sprzętowa</string>
+    <string name="dac_volume_lower">Zmniejsz głośność DAC</string>
+    <string name="dac_volume_raise">Zwiększ głośność DAC</string>
     <string name="download_save_to">Zapisz w</string>
     <string name="download_save_to_subtitle">Istniejące pobrania pozostają na swoim miejscu. Pakiety strumieniowania offline zawsze pozostają prywatne, a kopie w wielu folderach zajmują dodatkowe miejsce.</string>
     <string name="download_save_mode_music">Music/Shift</string>

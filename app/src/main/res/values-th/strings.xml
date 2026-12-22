@@ -1447,6 +1447,8 @@
     <string name="sample_rate_reconnect">เชื่อมต่อใหม่</string>
     <string name="dac_volume_software">ระดับเสียงด้วยซอฟต์แวร์</string>
     <string name="dac_volume_hardware">ระดับเสียงด้วยฮาร์ดแวร์</string>
+    <string name="dac_volume_lower">ลดระดับเสียงของ DAC</string>
+    <string name="dac_volume_raise">เพิ่มระดับเสียงของ DAC</string>
     <string name="download_save_to">บันทึกไปที่</string>
     <string name="download_save_to_subtitle">การดาวน์โหลดที่มีอยู่จะยังคงอยู่ที่เดิม แพ็กเกจสตรีมออฟไลน์จะเป็นส่วนตัวเสมอ และสำเนาในหลายโฟลเดอร์จะใช้พื้นที่จัดเก็บเพิ่มเติม</string>
     <string name="download_save_mode_music">Music/Shift</string>

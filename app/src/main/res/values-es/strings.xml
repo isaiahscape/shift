@@ -1439,6 +1439,8 @@
     <string name="sample_rate_reconnect">Reconectar</string>
     <string name="dac_volume_software">Volumen por software</string>
     <string name="dac_volume_hardware">Volumen por hardware</string>
+    <string name="dac_volume_lower">Bajar el volumen del DAC</string>
+    <string name="dac_volume_raise">Subir el volumen del DAC</string>
     <string name="download_save_to">Guardar en</string>
     <string name="download_save_to_subtitle">Las descargas existentes permanecen donde están. Los paquetes de reproducción sin conexión siempre son privados, y las copias en varias carpetas usan almacenamiento adicional.</string>
     <string name="download_save_mode_music">Music/Shift</string>

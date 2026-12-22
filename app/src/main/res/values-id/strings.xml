@@ -1469,6 +1469,8 @@
     <string name="sample_rate_reconnect">Sambung ulang</string>
     <string name="dac_volume_software">Volume perangkat lunak</string>
     <string name="dac_volume_hardware">Volume perangkat keras</string>
+    <string name="dac_volume_lower">Turunkan volume DAC</string>
+    <string name="dac_volume_raise">Naikkan volume DAC</string>
     <string name="download_save_to">Simpan ke</string>
     <string name="download_save_to_subtitle">Unduhan yang sudah ada tetap di tempatnya. Paket streaming offline selalu tetap pribadi, dan salinan di beberapa folder menggunakan penyimpanan tambahan.</string>
     <string name="download_save_mode_music">Music/Shift</string>
