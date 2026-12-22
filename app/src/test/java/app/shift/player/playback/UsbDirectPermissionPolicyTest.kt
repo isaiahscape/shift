@@ -10,119 +10,46 @@ import org.junit.Test
 
 class UsbDirectPermissionPolicyTest {
 
+    private fun asks(
+        deviceId: Int = 10,
+        hasPermission: Boolean = false,
+        appOpen: Boolean = true,
+        declinedIds: Set<Int> = emptySet(),
+        requestedDeviceId: Int? = null,
+        force: Boolean = false,
+    ) = UsbDirectDevices.shouldRequestPermission(deviceId, hasPermission, appOpen, declinedIds, requestedDeviceId, force)
+
     @Test
-    fun shouldRequestPermission_suppressesDuplicateFromSameSurfaceWithinWindow() {
-        assertFalse(
-            UsbDirectDevices.shouldRequestPermission(
-                deviceId = 10,
-                hasPermission = false,
-                declinedIds = emptySet(),
-                requestedDeviceId = 10,
-                requestedAtMs = 1_000L,
-                requestedFromForeground = true,
-                callerIsForeground = true,
-                nowMs = 5_000L,
-                force = false,
-            ),
-        )
+    fun neverAsksOverAnotherApp() {
+        assertFalse(asks(appOpen = false))
+        assertFalse(asks(appOpen = false, force = true))
+        assertTrue(asks(appOpen = true))
     }
 
     @Test
-    fun shouldRequestPermission_allowsForegroundToSupersedeStalledBackgroundRequest() {
-        assertTrue(
-            UsbDirectDevices.shouldRequestPermission(
-                deviceId = 10,
-                hasPermission = false,
-                declinedIds = emptySet(),
-                requestedDeviceId = 10,
-                requestedAtMs = 1_000L,
-                requestedFromForeground = false,
-                callerIsForeground = true,
-                nowMs = 2_000L,
-                force = false,
-            ),
-        )
+    fun asksOncePerAttachment() {
+        assertFalse("its dialog is still up", asks(requestedDeviceId = 10))
+        assertFalse("it was turned down", asks(declinedIds = setOf(10)))
+        assertFalse("it was granted", asks(hasPermission = true, force = true))
     }
 
     @Test
-    fun shouldRequestPermission_expiresStaleBackgroundRequestButNotActiveForegroundDialog() {
-        assertTrue(
-            UsbDirectDevices.shouldRequestPermission(
-                deviceId = 10,
-                hasPermission = false,
-                declinedIds = emptySet(),
-                requestedDeviceId = 10,
-                requestedAtMs = 1_000L,
-                requestedFromForeground = false,
-                callerIsForeground = false,
-                nowMs = 1_000L + UsbDirectDevices.REQUEST_STALE_MS,
-                force = false,
-            ),
-        )
-        assertFalse(
-            UsbDirectDevices.shouldRequestPermission(
-                deviceId = 10,
-                hasPermission = false,
-                declinedIds = emptySet(),
-                requestedDeviceId = 10,
-                requestedAtMs = 1_000L,
-                requestedFromForeground = true,
-                callerIsForeground = true,
-                nowMs = 1_000L + UsbDirectDevices.REQUEST_STALE_MS + 60_000L,
-                force = false,
-            ),
-        )
+    fun aReplugIsANewDeviceAndAsksAgain() {
+        assertTrue(asks(deviceId = 22, declinedIds = setOf(10), requestedDeviceId = 10))
     }
 
     @Test
-    fun shouldRequestPermission_forceOverridesDeclinedAndInFlight() {
-        assertTrue(
-            UsbDirectDevices.shouldRequestPermission(
-                deviceId = 10,
-                hasPermission = false,
-                declinedIds = setOf(10),
-                requestedDeviceId = 10,
-                requestedAtMs = 1_000L,
-                requestedFromForeground = true,
-                callerIsForeground = true,
-                nowMs = 1_500L,
-                force = true,
-            ),
-        )
+    fun choosingDirectUsbAsksEvenAfterACancel() {
+        assertTrue(asks(declinedIds = setOf(10), requestedDeviceId = 10, force = true))
     }
 
     @Test
-    fun shouldRequestPermission_newDeviceIdPromptsImmediatelyOnHotSwap() {
-        assertTrue(
-            UsbDirectDevices.shouldRequestPermission(
-                deviceId = 22,
-                hasPermission = false,
-                declinedIds = setOf(10),
-                requestedDeviceId = 10,
-                requestedAtMs = 1_000L,
-                requestedFromForeground = true,
-                callerIsForeground = false,
-                nowMs = 1_500L,
-                force = false,
-            ),
-        )
-    }
-
-    @Test
-    fun shouldRequestPermission_returnsFalseWhenAlreadyGranted() {
-        assertFalse(
-            UsbDirectDevices.shouldRequestPermission(
-                deviceId = 10,
-                hasPermission = true,
-                declinedIds = emptySet(),
-                requestedDeviceId = null,
-                requestedAtMs = 0L,
-                requestedFromForeground = false,
-                callerIsForeground = true,
-                nowMs = 5_000L,
-                force = true,
-            ),
-        )
+    fun aFreshlyPluggedDacIsLeftToSettle() {
+        assertEquals(UsbDirectDevices.PROMPT_GRACE_MS, UsbDirectDevices.promptDelay(null))
+        assertEquals(UsbDirectDevices.ATTACH_SETTLE_MS, UsbDirectDevices.promptDelay(0L))
+        assertEquals(700L, UsbDirectDevices.promptDelay(500L))
+        assertEquals(UsbDirectDevices.PROMPT_GRACE_MS, UsbDirectDevices.promptDelay(1_000L))
+        assertEquals(UsbDirectDevices.PROMPT_GRACE_MS, UsbDirectDevices.promptDelay(60_000L))
     }
 
     @Test

@@ -59,9 +59,7 @@ internal class OutputTriggers(
             val addedUsb = addedDevices.any {
                 it.type == AudioDeviceInfo.TYPE_USB_DEVICE || it.type == AudioDeviceInfo.TYPE_USB_HEADSET
             }
-            if (addedUsb && AppSettings.effectiveBitPerfectMode() == BitPerfectMode.USB_DIRECT) {
-                UsbDirectDevices.schedulePermissionRequest(context)
-            }
+            if (addedUsb) UsbDirectDevices.schedulePermissionRequest()
             // A new connection takes over; [AudioRouting.sync] drops any earlier pick.
             if (!router.syncArrivals() && foldUsbHandoff(addedDevices)) return
             BitPerfectOutput.refreshReady(context)
@@ -179,8 +177,9 @@ internal class OutputTriggers(
             AppSettings.outputPcmMode.drop(1).collect { listener.request(rebuild = false) }
         }
         // Direct USB needs Android's permission to the DAC, asked for when the
-        // mode is chosen and again whenever a DAC is attached. An attachment
-        // or permission change invalidates the active USB session.
+        // mode is chosen and again whenever a DAC is attached, but only while Shift
+        // is open. An attachment or permission change invalidates the active USB
+        // session.
         UsbDirectDevices.init(context)
         BitPerfectOutput.watch(context)
         var usbAccess = BitPerfectOutput.usbAccessSignature(context)
@@ -217,7 +216,7 @@ internal class OutputTriggers(
                     !BitPerfectOutput.hasActiveDirectUsb && !BitPerfectOutput.status.value.active &&
                     hasPermission
                 if (directMode && !hasPermission) {
-                    UsbDirectDevices.schedulePermissionRequest(context)
+                    UsbDirectDevices.schedulePermissionRequest()
                 }
                 // Only rebuild ExoPlayer when playback is actually active; while idle,
                 // BitPerfectRoutingSink checks USB access fresh when the user presses Play.
@@ -245,25 +244,23 @@ internal class OutputTriggers(
             // or off the exclusive output when its sink is configured again.
             AppSettings.bitPerfectMode.collect { mode ->
                 BitPerfectOutput.refreshReady(context)
-                val direct = mode == BitPerfectMode.USB_DIRECT && !AppSettings.dolbyAtmos.value
-                UsbDirectDevices.setAttachPromptEnabled(context, direct)
-                if (direct) UsbDirectDevices.requestPermission(context)
+                // Scheduled, not asked here: choosing the mode asks at once below, and a second
+                // request beside that one would put up a second dialog.
+                if (mode == BitPerfectMode.USB_DIRECT) UsbDirectDevices.schedulePermissionRequest()
             }
         }
         scope.launch {
             AppSettings.bitPerfectMode.drop(1).collect { mode ->
                 if (mode == BitPerfectMode.USB_DIRECT && !AppSettings.dolbyAtmos.value) {
-                    UsbDirectDevices.requestPermission(context, force = true)
+                    UsbDirectDevices.requestPermission(force = true)
                 }
                 listener.request(rebuild = true)
             }
         }
         scope.launch {
-            AppSettings.dolbyAtmos.drop(1).collect { enabled ->
+            AppSettings.dolbyAtmos.drop(1).collect {
                 BitPerfectOutput.refreshReady(context)
-                val direct = !enabled && AppSettings.bitPerfectMode.value == BitPerfectMode.USB_DIRECT
-                UsbDirectDevices.setAttachPromptEnabled(context, direct)
-                if (direct) UsbDirectDevices.requestPermission(context)
+                UsbDirectDevices.schedulePermissionRequest()
                 listener.request(rebuild = true)
             }
         }
