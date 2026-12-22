@@ -178,7 +178,6 @@ import app.shift.player.ui.screens.DiscordDialogHost
 import app.shift.player.ui.screens.DiscordScreen
 import app.shift.player.ui.screens.EqualizerScreen
 import app.shift.player.ui.screens.HistoryScreen
-import app.shift.player.ui.screens.LibraryReplayEntry
 import app.shift.player.ui.screens.libraryDeviceItems
 import app.shift.player.ui.screens.downloadsItem
 import app.shift.player.ui.screens.libraryLinks
@@ -316,11 +315,13 @@ import app.shift.player.ui.screens.songSortForBrowseId
 import app.shift.player.ui.screens.LocalFolder
 import app.shift.player.ui.screens.LocalFolderState
 import app.shift.player.ui.screens.HomeDashboard
+import app.shift.player.ui.screens.HomeTopPicks
 import app.shift.player.ui.screens.homeGreeting
 import app.shift.player.ui.screens.LocalFolderTab
 import app.shift.player.ui.screens.hubIcon
 import app.shift.player.data.LocalGroups
 import app.shift.player.data.OfflinePlaylists
+import app.shift.player.data.picks.TopPicks
 import app.shift.player.data.toGroup
 import app.shift.player.data.settings.LibraryViewType
 import app.shift.player.data.settings.LocalMusicSort
@@ -330,10 +331,7 @@ import app.shift.player.ui.screens.SearchScreen
 import app.shift.player.data.settings.SongSort
 import app.shift.player.ui.onboarding.OnboardingScreen
 import app.shift.player.ui.replay.ReplayScreen
-import app.shift.player.ui.replay.cards
 import app.shift.player.ui.replay.ReplayShareSheet
-import app.shift.player.ui.replay.ReplayStories
-import app.shift.player.ui.replay.ReplayStoryPage
 import app.shift.player.ui.replay.rememberReplayState
 import app.shift.player.ui.theme.ShiftTheme
 import app.shift.player.ui.theme.PlayerTheme
@@ -590,19 +588,11 @@ private fun ShiftApp(
             PlayerDeepLink.handled()
         }
     }
-    // Replay: the page (a route on the back stack — see [AppNavigator]), the
-    // stories over it, and the share sheet over those. Closing one has to
-    // reveal what it was opened from.
-    // Library cards use the same Replay page as every other entry point, but
-    // category cards ask it to start at their matching ranked section.
-    var replayLandingPage by rememberSaveable { mutableStateOf(ReplayStoryPage.INTRO) }
-    var replayStory by rememberSaveable { mutableStateOf<ReplayStoryPage?>(null) }
+    // Replay: the page (a route on the back stack — see [AppNavigator]) and the
+    // share sheet over it.
     var showReplayShare by rememberSaveable { mutableStateOf(false) }
-    /** Which story card the share sheet is for, or null for the whole Replay. */
-    var replaySharePage by rememberSaveable { mutableStateOf<ReplayStoryPage?>(null) }
-    // The Replay year story, opened from its button on Home, and the card of it
-    // the share sheet is up for. Apart from the ordinary Replay's, because the
-    // year story is drawn from a calendar year rather than the page's period.
+    // The Replay year story, opened from its button on Home and on the Replay
+    // page. It is drawn from a calendar year rather than the page's period.
     var yearStoryOpen by rememberSaveable { mutableStateOf(false) }
     val pendingFixedVolumeApproval by BitPerfectOutput.fixedVolumeApprovalRequest.collectAsStateWithLifecycle()
     val chromeModals = remember { AppChromeModals() }
@@ -677,7 +667,7 @@ private fun ShiftApp(
     }
 
     SystemBarIcons(
-        dark = !darkTheme && !showNowPlaying && route != AppRoute.Replay && replayStory == null && !yearStoryOpen &&
+        dark = !darkTheme && !showNowPlaying && route != AppRoute.Replay && !yearStoryOpen &&
             !onboardingVisible,
     )
 
@@ -715,7 +705,7 @@ private fun ShiftApp(
             // Leave the P2P invite in JamInviteLink.pending so ListenTogetherScreen consumes it
             // without adding extra locals or collectors to ShiftApp.
             dismissPlayer()
-            replayStory = null
+            yearStoryOpen = false
             showReplayShare = false
             navigator.reset(AppRoute.Settings, AppRoute.ListenTogether)
             return@LaunchedEffect
@@ -723,7 +713,7 @@ private fun ShiftApp(
         activeJamInviteCode = invite.code
         activeJamInviteServer = invite.serverUrl
         dismissPlayer()
-        replayStory = null
+        yearStoryOpen = false
         showReplayShare = false
         navigator.reset(AppRoute.Settings, AppRoute.ListenTogether)
         JamInviteLink.handled()
@@ -964,7 +954,7 @@ private fun ShiftApp(
     // that opening is on the stack, so back from a page opened off it returns
     // to where it was.
     val replayEntryId = navigator.entries.lastOrNull { it.route == AppRoute.Replay }?.id
-    val replayListState = remember(replayEntryId, replayLandingPage) { LazyListState() }
+    val replayListState = remember(replayEntryId) { LazyListState() }
     val replayScrolled by remember(replayListState) {
         derivedStateOf {
             replayListState.firstVisibleItemIndex > 0 ||
@@ -1620,17 +1610,16 @@ private fun ShiftApp(
     // washed in an artwork's colour instead. Off a detail page this resolves
     // to the theme's background anyway, which is exactly right there.
     val detailPalette = rememberDetailChromePalette(topDetail)
-    // One set of numbers for the cards, the page, the stories and the shared
-    // picture, so they cannot disagree. Read while any of them is on screen —
-    // which includes the Home tab, since the cards live at the top of it.
-    // See [rememberReplayState].
-    val replayOpen = route == AppRoute.Replay || replayStory != null || showReplayShare ||
-        (selectedTab == TAB_HOME && detail == null && route == null)
-    val replayPageOpen = replayEntryId != null || replayStory != null || showReplayShare
+    // One set of numbers for the page and the shared picture, so they cannot
+    // disagree. Read while either is on screen. See [rememberReplayState].
+    val replayOpen = route == AppRoute.Replay || showReplayShare
+    val replayPageOpen = replayEntryId != null || showReplayShare
     val (replay, setReplayPeriod) = rememberReplayState(replayOpen, replayPageOpen)
-    // The year Home's button offers. Read only while Home or the story is up.
+    // The year Replay's button offers. Read only while something shows it.
     val replayYear = app.shift.player.ui.replay.year.rememberReplayYear(
-        active = selectedTab == TAB_HOME || yearStoryOpen,
+        onHome = selectedTab == TAB_HOME,
+        onReplayPage = replayPageOpen,
+        storyOpen = yearStoryOpen,
     )
     val replayYearDescription = replayYear?.let {
         stringResource(R.string.replay_year_open, it.year.toString())
@@ -1648,9 +1637,6 @@ private fun ShiftApp(
     // The story has its own soundtrack: whatever was playing stops for it, and
     // stays stopped after, rather than coming back in under the last card.
     LaunchedEffect(yearStoryOpen) { if (yearStoryOpen) controller?.pause() }
-    val replayCards = remember(replay.summary) {
-        replay.summary?.takeUnless { it.isEmpty }?.cards(context).orEmpty()
-    }
 
     // ---- The track in the player ----
     // Linked to the pages Local Music has for its album and artist, so the player
@@ -1865,7 +1851,6 @@ private fun ShiftApp(
                         viewModel.loadHistory()
                     }
                     PlaybackSourceType.REPLAY -> {
-                        replayLandingPage = ReplayStoryPage.INTRO
                         navigator.push(AppRoute.Replay)
                     }
                     // Handled inside NowPlayingScreen by opening its queue.
@@ -1938,7 +1923,6 @@ private fun ShiftApp(
         // to draw them from — otherwise back would spend a step closing
         // something that never appeared.
         val replayDrawable = replay.summary?.isEmpty == false
-        BackHandler(enabled = replayDrawable && replayStory != null && !showReplayShare) { replayStory = null }
         BackHandler(enabled = replayDrawable && showReplayShare) { showReplayShare = false }
         BackHandler(enabled = showUpdateDialog) { showUpdateDialog = false }
         BackHandler(enabled = showListenBrainzLogin) { showListenBrainzLogin = false }
@@ -2028,7 +2012,7 @@ private fun ShiftApp(
                                 state = replay,
                                 holder = profileName,
                                 onPeriodChange = setReplayPeriod,
-                                onOpenStory = { replayStory = it },
+                                year = replayYearBadge,
                                 onPlaySong = { song ->
                                     playAlone(song.withFileUri(), QueueSource(context.getString(R.string.replay), PlaybackSourceType.REPLAY))
                                 },
@@ -2037,13 +2021,9 @@ private fun ShiftApp(
                                 onOpenAlbum = { title, artist, art ->
                                     openLocalPage(title, artist, BrowseType.ALBUM, art)
                                 },
-                                onShare = {
-                                    replaySharePage = null
-                                    showReplayShare = true
-                                },
+                                onShare = { showReplayShare = true },
                                 contentPadding = listPadding,
                                 listState = replayListState,
-                                landingPage = replayLandingPage,
                             )
                         } else if (isSettingsOrIntegrationRoute(pageRoute)) {
                             SettingsAndIntegrationRoute(
@@ -2060,7 +2040,6 @@ private fun ShiftApp(
                                     activeJamInviteServer = null
                                 },
                                 onOpenReplay = {
-                                    replayLandingPage = ReplayStoryPage.INTRO
                                     navigator.push(AppRoute.Replay)
                                 },
                                 contentPadding = listPadding,
@@ -2394,19 +2373,7 @@ private fun ShiftApp(
                                 onShowAll = { shelf ->
                                     navigator.push(AppRoute.LibraryShowAll(shelf, playlists = shelf == playlistShelf))
                                 },
-                                replay = {
-                                    LibraryReplayEntry(
-                                        cards = replayCards,
-                                        loading = replay.loading,
-                                        holder = profileName,
-                                        memberSince = replay.memberSince,
-                                        year = replayYearBadge,
-                                        onOpenReplay = { page ->
-                                            replayLandingPage = page
-                                            navigator.push(AppRoute.Replay)
-                                        },
-                                    )
-                                },
+                                picks = { HomeTopPicks(viewModel, year = replayYearBadge) },
                                 contentPadding = listPadding,
                                 links = libraryLinks(),
                                 playlists = playlistShelf,
@@ -3321,26 +3288,6 @@ private fun ShiftApp(
             }
         }
 
-        // ---- Replay stories ----
-        // Mounted out here rather than inside the pane above, because a story
-        // covers the window: on a tablet the page is only the left half of the
-        // row, and a story laid out inside it would run alongside the player
-        // instead of over it.
-        replayStory?.let { start ->
-            replay.summary?.takeUnless { it.isEmpty }?.let { summary ->
-                ReplayStories(
-                    summary = summary,
-                    start = start,
-                    onClose = { replayStory = null },
-                    onShare = { card ->
-                        replaySharePage = card
-                        showReplayShare = true
-                    },
-                    paused = showReplayShare,
-                )
-            }
-        }
-
         // ---- Share the Replay ----
         if (showReplayShare) {
             replay.summary?.takeUnless { it.isEmpty }?.let { summary ->
@@ -3357,7 +3304,6 @@ private fun ShiftApp(
                         summary = summary,
                         holder = profileName,
                         memberSince = replay.memberSince,
-                        page = replaySharePage,
                         onDismiss = { showReplayShare = false },
                     )
                 }
@@ -3365,7 +3311,10 @@ private fun ShiftApp(
         }
 
         // ---- Replay year story ----
-        // Mounted over the window like the Replay story, for the same reason.
+        // Mounted out here rather than inside the pane above, because a story
+        // covers the window: on a tablet the page is only the left half of the
+        // row, and a story laid out inside it would run alongside the player
+        // instead of over it.
         app.shift.player.ui.replay.year.ReplayYearHost(
             year = replayYear,
             open = yearStoryOpen,
@@ -3770,7 +3719,6 @@ private fun ShiftApp(
             modals = chromeModals,
             viewModel = viewModel,
             onOpenReplay = {
-                replayLandingPage = ReplayStoryPage.INTRO
                 navigator.push(AppRoute.Replay)
             },
         )
@@ -4474,7 +4422,7 @@ private fun tween(durationMillis: Int) =
 private fun String?.isDeviceFolder(): Boolean =
     this != null && startsWith("local:") &&
         !startsWith(Downloads.PLAYLIST_PREFIX) && !startsWith(LocalGroups.PREFIX) &&
-        !startsWith(OfflinePlaylists.PREFIX)
+        !startsWith(OfflinePlaylists.PREFIX) && !TopPicks.isPick(this)
 
 /** `M:SS`/`H:MM:SS`, the same shape [String?.durationMillis] parses back. */
 private fun formatDurationText(ms: Long): String {

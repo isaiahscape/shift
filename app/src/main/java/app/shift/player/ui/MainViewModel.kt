@@ -4,6 +4,7 @@ import app.shift.player.data.LocalArtwork
 import app.shift.player.data.LocalLibraryIndex
 import app.shift.player.data.LocalStorageVolumes
 import app.shift.player.data.SearchTerm
+import app.shift.player.data.picks.TopPicks
 import app.shift.player.data.remote.RemoteListing
 import app.shift.player.data.settings.LocalMusicScanMode
 import app.shift.player.data.settings.LocalScanFolder
@@ -46,8 +47,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -501,6 +504,24 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
         viewModelScope.launch {
+            // An open mix or On repeat loses a file that was deleted or hidden, and
+            // otherwise stays as it is. Only once a scan is over: half a scan's
+            // library would take songs off it that are still there.
+            combine(
+                LocalLibraryIndex.songs,
+                LocalLibraryIndex.progress.map { it.isActive }.distinctUntilChanged(),
+            ) { songs, scanning -> songs.takeUnless { scanning || it.isEmpty() } }.collect { library ->
+                if (library == null || _detailStack.value.none { TopPicks.isPick(it.browseId) }) return@collect
+                _detailStack.update { stack ->
+                    stack.map { page ->
+                        val shown = (page.songs as? UiState.Success)?.data
+                        if (shown == null || !TopPicks.isPick(page.browseId)) return@map page
+                        page.copy(songs = UiState.Success(stillInLibrary(shown, library, Downloads.saved.value)))
+                    }
+                }
+            }
+        }
+        viewModelScope.launch {
             // Emptied from Settings while the folder sits open underneath.
             AudioCache.contentsChanged.drop(1).collect {
                 if (_detailStack.value.any { page -> page.browseId == CACHE_FOLDER_BROWSE_ID }) {
@@ -704,6 +725,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     ?: BrowseType.PLAYLIST
             browseId.startsWith(LocalGroups.PREFIX) -> LocalGroups.typeOf(browseId) ?: fallback
             browseId.startsWith(OfflinePlaylists.PREFIX) -> BrowseType.PLAYLIST
+            TopPicks.isPick(browseId) -> BrowseType.PLAYLIST
             else -> fallback
         }
 
@@ -1065,6 +1087,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
         LocalPlaylistStore.getPlaylist(browseId)?.let { playlist ->
             return nonEmpty(playlist.songs) { text(R.string.spotify_import_empty_playlist) }
+        }
+        if (TopPicks.isPick(browseId)) {
+            return nonEmpty(TopPicksStore.songsOf(context, browseId)) { text(R.string.no_tracks_here) }
         }
         remoteLibrary(browseId)?.let { return remoteSongsState(it) }
         LocalGroups.folderOf(browseId)?.let { folderId ->

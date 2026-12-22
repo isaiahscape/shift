@@ -470,6 +470,35 @@ object ListeningStats {
         ReplayYearData(year, summary, dayMs, monthTops, busiestDaySong)
     }
 
+    /**
+     * The songs heard [from] one day [to] another, both included, most listened
+     * to first.
+     *
+     * Any stretch of days, where [summary] has four fixed ones: This month is
+     * empty on the 1st, and what is being played lately is not. Not cached, and
+     * it leaves the summary that is alone.
+     */
+    suspend fun played(from: LocalDate, to: LocalDate): List<RankedSong> = withContext(Dispatchers.IO) {
+        flushAndAwait()
+        val range = from to to
+        val months = YearMonth.from(from)..YearMonth.from(to)
+        val tracks = HashMap<String, TrackEntry>()
+        allMonths().filter { it in months }.forEach { month ->
+            bucketsOf(month).forEach { bucket ->
+                bucket.tracks.forEach { entry ->
+                    val (ms, plays) = entry.weekRange(range)
+                    if (ms > 0 || plays > 0) {
+                        val heard = entry.copy(ms = ms, plays = plays, days = mutableMapOf())
+                        tracks.merge(mergeKey(entry), heard) { a, b -> a.also { it.absorb(b) } }
+                    }
+                }
+            }
+        }
+        tracks.values
+            .sortedWith(compareByDescending<TrackEntry> { it.ms }.thenByDescending { it.plays })
+            .map { RankedSong(it.toSong(), it.ms, it.plays) }
+    }
+
     private fun bucketsOf(month: YearMonth): List<StoredBucket> =
         listOfNotNull(read(month.toString())) + PeerListening.buckets(month.toString())
 
@@ -788,15 +817,7 @@ object ListeningStats {
                     .map { (entry, msPlays) ->
                         val (ms, plays) = msPlays
                         RankedSong(
-                            song = Song(
-                                videoId = entry.id,
-                                title = entry.title,
-                                artist = entry.artist,
-                                thumbnailUrl = entry.art,
-                                artistId = entry.artistId,
-                                albumId = entry.albumId,
-                                albumName = entry.album,
-                            ),
+                            song = entry.toSong(),
                             ms = ms,
                             plays = plays,
                         )
@@ -806,15 +827,7 @@ object ListeningStats {
                     .sortedWith(compareByDescending<TrackEntry> { it.ms }.thenByDescending { it.plays })
                     .map {
                         RankedSong(
-                            song = Song(
-                                videoId = it.id,
-                                title = it.title,
-                                artist = it.artist,
-                                thumbnailUrl = it.art,
-                                artistId = it.artistId,
-                                albumId = it.albumId,
-                                albumName = it.album,
-                            ),
+                            song = it.toSong(),
                             ms = it.ms,
                             plays = it.plays,
                         )
@@ -1096,6 +1109,16 @@ data class TrackEntry(
             }
         }
     }
+
+    fun toSong() = Song(
+        videoId = id,
+        title = title,
+        artist = artist,
+        thumbnailUrl = art,
+        artistId = artistId,
+        albumId = albumId,
+        albumName = album,
+    )
 
     /** Sum ms/plays for days that fall within [range]. Falls back to full totals if .days is empty. */
     fun weekRange(range: Pair<LocalDate, LocalDate>): Pair<Long, Int> {

@@ -57,6 +57,15 @@ class ReplayYearModelTest {
         assertNull(ReplayYear.yearShown(LocalDate.of(2027, 1, 1)))
     }
 
+    @Test
+    fun theReplayPageHasAYearAllYear() {
+        assertEquals(listOf(2026), ReplayYear.yearsOnReplayPage(LocalDate.of(2026, 7, 1)))
+        assertEquals(listOf(2026), ReplayYear.yearsOnReplayPage(LocalDate.of(2026, 12, 31)))
+        // January would rather tell the year that just ended than a few days.
+        assertEquals(listOf(2026, 2027), ReplayYear.yearsOnReplayPage(LocalDate.of(2027, 1, 31)))
+        assertEquals(listOf(2027), ReplayYear.yearsOnReplayPage(LocalDate.of(2027, 2, 1)))
+    }
+
     private fun song(id: String, artist: String, album: String? = null) =
         Song(videoId = id, title = "Song $id", artist = artist, thumbnailUrl = "https://art/$id", albumName = album)
 

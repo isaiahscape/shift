@@ -90,12 +90,11 @@ import kotlin.math.abs
  * The Replay year story: the year told as a run of loud, animated cards, each
  * scored with the best part of a song that belongs to it.
  *
- * It keeps everything the ordinary Replay story taught (see
- * [app.shift.player.ui.replay.ReplayStories]): the frame that fills the window, the
- * artwork mesh rotated to a new colour per card, tap right for on and left for
- * back, hold to stop the clock, swipe, the share button on every card. What it
- * adds is motion and sound: the cards don't slide past, they arrive, and each
- * card's big moment is timed to land with its clip's chorus.
+ * It works the way every story does: a frame that fills the window (see
+ * [StoryFrame]), the artwork mesh rotated to a new colour per card, tap right
+ * for on and left for back, hold to stop the clock, swipe, and a share button on
+ * every card. On top of that come motion and sound: the cards don't slide past,
+ * they arrive, and each card's big moment is timed to land with its clip's chorus.
  *
  * The one clock per card ([SlideClock]) drives every animation on it and the
  * progress bar both, so holding the card freezes the scene and the audio
@@ -211,7 +210,7 @@ fun ReplayYearStories(
         if (!ready || held || paused || hidden) return@LaunchedEffect
         val remaining = ((1f - progress) * PAGE_MS).toInt().coerceAtLeast(0)
         animate(progress, 1f, animationSpec = tween(remaining, easing = LinearEasing)) { value, _ -> progress = value }
-        // The last card waits out its time and then closes, as the Replay story does.
+        // The last card waits out its time and then closes.
         if (index == slides.lastIndex) onClose() else goTo(index + 1)
     }
 
@@ -226,7 +225,7 @@ fun ReplayYearStories(
                         tryAwaitRelease()
                         held = false
                     },
-                    // See ReplayStories: without it every press is a tap.
+                    // Without it every press, however long, is a tap.
                     onLongPress = {},
                     onTap = { offset -> if (ready) step(offset.x >= size.width * BACK_ZONE) },
                 )
@@ -367,8 +366,8 @@ private fun Building() {
 }
 
 /**
- * The cross, the progress segments, and the name — the Replay story's chrome,
- * with a mute button beside the cross since this one has a soundtrack.
+ * The cross, the progress segments and the name, with a mute button beside the
+ * cross since the story has a soundtrack.
  */
 @Composable
 private fun YearChrome(

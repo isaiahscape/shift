@@ -87,8 +87,6 @@ fun ReplayShareSheet(
     summary: ReplaySummary,
     holder: String,
     memberSince: String?,
-    /** The card being sent, or null for the whole Replay. */
-    page: ReplayStoryPage?,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -97,8 +95,8 @@ fun ReplayShareSheet(
     var failed by remember { mutableStateOf(false) }
     var saved by remember { mutableStateOf(false) }
 
-    LaunchedEffect(summary, page) {
-        poster = runCatching { renderReplayPoster(context, summary, holder, memberSince, page) }
+    LaunchedEffect(summary) {
+        poster = runCatching { renderReplayPoster(context, summary, holder, memberSince) }
             .onFailure { failed = true }
             .getOrNull()
     }
@@ -122,11 +120,7 @@ fun ReplayShareSheet(
             modifier = Modifier.padding(bottom = 4.dp),
         )
         Text(
-            text = if (page == null) {
-                stringResource(R.string.replay_share_summary_description)
-            } else {
-                stringResource(R.string.replay_share_card_description)
-            },
+            text = stringResource(R.string.replay_share_summary_description),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

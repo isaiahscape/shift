@@ -267,6 +267,7 @@ class ShiftApplication : Application(), SingletonImageLoader.Factory, Configurat
             app.shift.player.widget.MediaWidget.trimMemory()
             app.shift.player.widget.MediaWidgetPill.trimMemory()
             app.shift.player.data.LocalArtwork.trimMemory()
+            app.shift.player.ui.TopPicksStore.trimMemory()
             app.shift.player.data.backup.DriveBackup.trimMemory()
         }
         app.shift.player.data.LocalGroups.clearCaches()
