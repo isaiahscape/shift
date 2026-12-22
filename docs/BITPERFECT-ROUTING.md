@@ -132,6 +132,7 @@ The exported log (`AppDiagnostics.report`) carries a separate USB ring of 64 lin
 - The first issue after an open carries that open's context (`path=retune|fresh|retry`, `usb=VVVV:PPPP`, setup) and, once per DAC per process, its layout (`UsbDescriptors.Device.summary()`). Vendor and product ids only: no names, no serials.
 - Lines: open failure per driver with the native stage and per-candidate attempts (`<reason> | c<i>:<rate>/<bits>/alt<n>=<reason>@<stage>;...`), why Direct USB was passed over, stream faults with their kind, native self-heals (`UsbHealth`: recoveries, reason, took, clock ready, rate check, layout shift, reprogrammed, plus `detail=<urb|pkt|short_out|submit>`, `slots=<active>/<ceiling>`, and `glitches=<N>` when a fault or step-down occurred), underruns (20+), ring caps, feedback reads far from the rate set, a played-speed check against wall time, slow start (over 1.5 s), time limit hits, the handback limit, and why output fell back to normal.
 - Direct USB health is one line when underruns, lost frames or timeouts go up, at most one per 5 s. An underrun says why the reserve ran dry: `cause=player_thread` (the player's thread was held up), `no_music` (it came by with nothing to write), `usb` (transfers were lost) or `unknown`, with both gaps in milliseconds (`UsbFeedWatch`).
+- The same line says `busEmpty=yes` when the USB thread stayed away for longer (`loopGapUs`) than the bus had audio queued (`queueUs`). The DAC runs dry then and may mute itself for a moment, while underruns and lost frames stay at zero. A seek can cause it too.
 - Labels are fixed codes and numbers. Exception messages are never copied; native text is passed through `OutputDiagnostics.sanitize`.
 - Not visible in the log: what a DAC does after it accepts the clock, a DAC that reports the right rate but plays another, and events from before a build with this logging.
 
@@ -159,6 +160,10 @@ The exported log (`AppDiagnostics.report`) carries a separate USB ring of 64 lin
 - A wait that ends writes one line: `Android offered the DAC's outputs after waiting N ms` or `Android offered no output for the DAC after waiting N ms`.
 - This is a hypothesis built from the build 146 log of one phone (the plan was made 100 ms after the release) and Android's documented attach wait; the delay after a libusb release is not documented. The two lines above show whether it helped.
 - **Build 151 proof (SDK 37, DAC `2fc6:f0b9`):** Even after waiting 2.2–2.45 s post-release, Android still reported `mixer bitperfect 0 of 36 | probe 16=no 24=no 32=no`, proving that phone genuinely lacks both Android bit-perfect mixer and Direct PCM. To avoid repeating a 2.5 s silence stall on every `USB_DIRECT` → `USB_ANDROID` switch on such devices, `UsbArrival` caches `unsupportedDeviceId` for the current USB attachment (cleared on unplug or if Android later offers an exclusive output); subsequent switches still wait for `normalOutputPending` (~100–300 ms) so audio lands on the USB DAC rather than the phone speaker.
+
+### How much waits on the USB bus
+
+The library starts with 16 ms on the bus and deepens it only after lost audio. The driver before it (until v1.2.0) held 64 to 128 ms. Android does not give an ordinary app the real-time thread the library asks for, so a late thread can leave the bus empty without anything being counted. `UsbDirectTransport.deepQueue` asks for the most the library takes (255 packets, about 30 ms where the DAC is served every 125 us). **Low latency**, or the adaptive queue switched off, keeps the library's own depth. That this is what muted two DACs for about 0.4 s in the middle of local songs is likely but not proven; `busEmpty` above shows it.
 
 ### One change per plug
 

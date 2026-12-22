@@ -64,23 +64,30 @@ internal class UsbFeedWatch {
 
 /**
  * The health lines of one stream: one when a count has gone up, and at most one in [MIN_GAP_NS], so
- * a long bad stretch does not push everything else out of the log.
+ * a long bad stretch does not push everything else out of the log. Also when the USB thread stayed
+ * away for longer than the bus had audio queued: the DAC ran dry then, which no count shows.
  */
 internal class UsbHealth {
     private var underruns = 0L
     private var lost = 0L
     private var timeouts = 0L
+    private var loopGapUs = 0L
     private var lastLineNs: Long? = null
 
     /** [force] at the end of a stream, for counts that were held back. */
     fun next(stats: DacStreamStats, nowNs: Long, force: Boolean, cause: (usbLost: Boolean) -> String): String? {
-        if (stats.underruns <= underruns && stats.lostFrames <= lost && stats.urbTimeouts <= timeouts) return null
+        val queueUs = stats.adaptiveQueueUs
+        val busEmpty = queueUs > 0 && stats.maxWorkerLoopGapUs > maxOf(queueUs, loopGapUs)
+        if (!busEmpty && stats.underruns <= underruns && stats.lostFrames <= lost && stats.urbTimeouts <= timeouts) {
+            return null
+        }
         if (!force && lastLineNs?.let { nowNs - it < MIN_GAP_NS } == true) return null
         val usbLost = stats.lostFrames > lost || stats.urbTimeouts > timeouts
         val dry = stats.underruns > underruns
         underruns = stats.underruns
         lost = stats.lostFrames
         timeouts = stats.urbTimeouts
+        loopGapUs = maxOf(loopGapUs, stats.maxWorkerLoopGapUs)
         lastLineNs = nowNs
         val rate = if (stats.effectiveRateHz.isFinite() && stats.effectiveRateHz > 0.0) {
             "%.1fHz".format(Locale.ROOT, stats.effectiveRateHz)
@@ -89,7 +96,9 @@ internal class UsbHealth {
         }
         return "usbdac health: underruns=$underruns, lost=$lost, timeouts=$timeouts, " +
             "fbLocked=${stats.feedbackLocked}, effRate=$rate, maxGapUs=${stats.maxWorkerGapUs}, " +
-            "buffer=${stats.bufferMs}/${stats.bufferTargetMs}ms" + if (dry) ", ${cause(usbLost)}" else ""
+            "buffer=${stats.bufferMs}/${stats.bufferTargetMs}ms, " +
+            "busEmpty=${if (busEmpty) "yes" else "no"} loopGapUs=${stats.maxWorkerLoopGapUs} queueUs=$queueUs" +
+            if (dry) ", ${cause(usbLost)}" else ""
     }
 
     companion object {

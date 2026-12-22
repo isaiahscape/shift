@@ -1,5 +1,6 @@
 package app.shift.player.playback.audio.bitperfect.usb
 
+import app.shift.player.data.settings.AppSettings
 import dev.usbdac.DacStreamStats
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -101,6 +102,42 @@ class UsbFeedWatchTest {
     }
 
     @Test
+    fun aThreadLaterThanTheQueueIsNamedOncePerLongerGap() {
+        val health = UsbHealth()
+        assertNull(health.at(0, stats(queueUs = 30_000, loopGapUs = 29_000)))
+        assertTrue(
+            health.at(10_000, stats(queueUs = 30_000, loopGapUs = 41_000))!!
+                .contains("busEmpty=yes loopGapUs=41000 queueUs=30000"),
+        )
+        // The longest gap stands in the counters from then on.
+        assertNull(health.at(20_000, stats(queueUs = 30_000, loopGapUs = 41_000)))
+        assertNotNull(health.at(30_000, stats(queueUs = 30_000, loopGapUs = 55_000)))
+    }
+
+    @Test
+    fun theBusQueueIsAsDeepAsItGoesUnlessChosenOtherwise() {
+        val profile = AppSettings.usbQueueProfile.value
+        val adaptive = AppSettings.usbAdaptiveQueue.value
+        fun queue() = UsbDirectTransport.buildDacConfig(requireHardwareVolume = false)
+            .let { it.busQueueMs to it.transfersInFlight }
+        try {
+            AppSettings.usbAdaptiveQueue.value = true
+            AppSettings.usbQueueProfile.value = "BALANCED"
+            assertEquals(64 to 16, queue())
+            AppSettings.usbQueueProfile.value = "LOW_CPU"
+            assertEquals(64 to 8, queue())
+            AppSettings.usbQueueProfile.value = "LOW_LATENCY"
+            assertEquals(8 to 8, queue())
+            AppSettings.usbQueueProfile.value = "BALANCED"
+            AppSettings.usbAdaptiveQueue.value = false
+            assertEquals(16 to 8, queue())
+        } finally {
+            AppSettings.usbQueueProfile.value = profile
+            AppSettings.usbAdaptiveQueue.value = adaptive
+        }
+    }
+
+    @Test
     fun aReleaseIsWaitedForOnOneClockHoweverLongThePhoneSlept() {
         var now = 900_000_000L
         val releases = UsbReleases { now }
@@ -123,7 +160,13 @@ class UsbFeedWatchTest {
     }
 
     private companion object {
-        fun stats(underruns: Long = 0, lostFrames: Long = 0, effectiveRateHz: Double = 48_000.0) = DacStreamStats(
+        fun stats(
+            underruns: Long = 0,
+            lostFrames: Long = 0,
+            effectiveRateHz: Double = 48_000.0,
+            queueUs: Long = 0,
+            loopGapUs: Long = 0,
+        ) = DacStreamStats(
             state = null, bitPerfect = false, bitPerfectBlocker = null, softwareGain = 1f,
             underruns = underruns, lostFrames = lostFrames, shortPackets = 0, zeroPackets = 0, urbTimeouts = 0,
             completedTransfers = 0, framesWritten = 0, framesCompleted = 0, playedFrames = 0,
@@ -132,6 +175,7 @@ class UsbFeedWatchTest {
             lastSubmitGapUs = 0, maxSubmitGapUs = 0, effectiveRateHz = effectiveRateHz, feedbackActive = false,
             feedbackReports = 0, feedbackTimeouts = 0, feedbackErrors = 0, feedbackRejected = 0,
             feedbackAgeMs = null, feedbackRateHz = null, feedbackStale = false,
+            adaptiveQueueUs = queueUs, maxWorkerLoopGapUs = loopGapUs,
         )
     }
 }

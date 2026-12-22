@@ -527,6 +527,9 @@ internal class UsbDirectTransport private constructor(
 
         /** Music kept ready ahead of the DAC, whoever sets the volume. */
         internal const val RESERVE_MS = 250
+
+        /** The most the library takes; it caps this at 255 packets, 30 ms where the DAC is served every 125 us. */
+        private const val MAX_BUS_QUEUE_MS = 64
         private const val HANDBACK_TIMEOUT_MS = 850L
         private const val RECONFIGURE_DRAIN_TIMEOUT_MS = 5_000L
         private const val STATS_POLL_INTERVAL_NS = 500_000_000L
@@ -632,8 +635,26 @@ internal class UsbDirectTransport private constructor(
                 "LOW_CPU" -> UsbQueueProfile.LOW_CPU
                 else -> UsbQueueProfile.BALANCED
             }
-            return base.withUsbQueueProfile(profile)
+            return deepQueue(base.withUsbQueueProfile(profile))
         }
+
+        /**
+         * Queues as much on the bus as the library allows, about 30 ms on a high-speed DAC, unless the
+         * listener chose low latency or turned the adaptive queue off. The library starts at 16 ms and
+         * deepens only after lost audio, but an ordinary app gets no real-time thread: one that comes
+         * back later than the queue lasts leaves the bus empty, the DAC mutes itself for a moment, and
+         * nothing is counted as lost.
+         */
+        private fun deepQueue(config: DacConfig): DacConfig =
+            if (!config.adaptiveQueue || AppSettings.usbQueueProfile.value == "LOW_LATENCY") {
+                config
+            } else {
+                config.copy(
+                    busQueueMs = MAX_BUS_QUEUE_MS,
+                    // Low CPU keeps its fewer, larger transfers.
+                    transfersInFlight = if (AppSettings.usbQueueProfile.value == "LOW_CPU") 8 else 16,
+                )
+            }
 
         fun open(
             context: Context,
