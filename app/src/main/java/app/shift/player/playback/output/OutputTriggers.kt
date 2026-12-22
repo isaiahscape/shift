@@ -7,7 +7,9 @@ import android.content.IntentFilter
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
+import android.os.SystemClock
 import androidx.core.content.ContextCompat
+import app.shift.player.data.AppDiagnostics
 import app.shift.player.data.settings.AppSettings
 import app.shift.player.data.settings.BitPerfectMode
 import app.shift.player.playback.AudioRouting
@@ -16,10 +18,14 @@ import app.shift.player.playback.audio.bitperfect.ExclusiveTransport
 import app.shift.player.playback.audio.bitperfect.usb.UsbDirectDevices
 import app.shift.player.playback.audio.bluetooth.BluetoothAudioTracker
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Everything that can change the output: devices coming and going, USB,
@@ -54,22 +60,30 @@ internal class OutputTriggers(
 
     private val deviceCallback = object : AudioDeviceCallback() {
         override fun onAudioDevicesAdded(addedDevices: Array<AudioDeviceInfo>) {
+            BitPerfectOutput.onOutputDevicesChanged(context)
             listener.onDevicesChanging()
             listener.forgetOutputFailures()
             val addedUsb = addedDevices.any {
                 it.type == AudioDeviceInfo.TYPE_USB_DEVICE || it.type == AudioDeviceInfo.TYPE_USB_HEADSET
             }
-            if (addedUsb && AppSettings.effectiveBitPerfectMode() == BitPerfectMode.USB_DIRECT) {
-                UsbDirectDevices.schedulePermissionRequest(context)
-            }
+            if (addedUsb) UsbDirectDevices.schedulePermissionRequest()
             // A new connection takes over; [AudioRouting.sync] drops any earlier pick.
-            if (!router.syncArrivals() && foldUsbHandoff(addedDevices)) return
+            val arrived = router.syncArrivals()
+            if (addedUsb) noteUsbArrival()
+            if (plug.pending && onlyUsb(addedDevices)) {
+                // One of several events of the same plug: the song plays on until it has settled.
+                BitPerfectOutput.refreshReady(context)
+                listener.reroute()
+                return
+            }
+            if (!arrived && foldUsbHandoff(addedDevices)) return
             BitPerfectOutput.refreshReady(context)
             val shouldRebuild = rebuildsFor(addedDevices) && listener.isPlaying()
             listener.request(rebuild = shouldRebuild)
         }
 
         override fun onAudioDevicesRemoved(removedDevices: Array<AudioDeviceInfo>) {
+            BitPerfectOutput.onOutputDevicesChanged(context)
             listener.onDevicesChanging()
             listener.forgetOutputFailures()
             // Also drops a pick whose device has gone.
@@ -91,7 +105,9 @@ internal class OutputTriggers(
                 targetsDirect = BitPerfectOutput.targetsDirectUsb,
                 modeChanged = BitPerfectOutput.currentMode != modeBefore,
             )
-            val shouldRebuild = !unused && rebuildsFor(removedDevices) && listener.isPlaying()
+            // A DAC that drops off while it settles was only played through Android, which moves the song itself.
+            val dropsOff = onlyUsb(removedDevices) && !exclusiveOnUsb() && plug.isUnsettled(SystemClock.elapsedRealtime())
+            val shouldRebuild = !unused && !dropsOff && rebuildsFor(removedDevices) && listener.isPlaying()
             listener.request(rebuild = shouldRebuild)
         }
     }
@@ -103,6 +119,80 @@ internal class OutputTriggers(
                 router.routeKind(router.activeDevice()) == AudioRouting.Kind.BLUETOOTH
             }
         }
+    }
+
+    private val plug = UsbPlugSettle()
+    private var plugJob: Job? = null
+    /** The DAC last seen attached, so only a new one is a plug; null without one. */
+    private var knownUsbId: Int? = null
+
+    private fun attachedDacId(): Int? =
+        UsbDirectDevices.manager(context)?.let(UsbDirectDevices::audioDevice)?.deviceId
+
+    private fun exclusiveOnUsb() = BitPerfectOutput.hasActiveDirectUsb || BitPerfectOutput.status.value.active
+
+    /**
+     * Notes a DAC that was just plugged in. The change to it waits until it has settled, unless an
+     * exclusive output plays already; see [UsbPlugSettle].
+     */
+    private fun noteUsbArrival() {
+        val id = attachedDacId()
+        if (id == null || id == knownUsbId) return
+        knownUsbId = id
+        if (exclusiveOnUsb()) return
+        plug.onAttached(id, SystemClock.elapsedRealtime())
+        followPlug()
+    }
+
+    /** Looks now, and again until the plug is settled. */
+    private fun followPlug() {
+        plugJob?.cancel()
+        plugJob = scope.launch {
+            while (plug.pending) {
+                settlePlug()
+                delay(plug.pollMs(SystemClock.elapsedRealtime()))
+            }
+        }
+    }
+
+    private suspend fun settlePlug() {
+        val mode = BitPerfectOutput.currentMode
+        val direct = mode == BitPerfectMode.USB_DIRECT
+        val wanted = direct || mode == BitPerfectMode.USB_ANDROID
+        val awaiting = UsbDirectDevices.awaitingAnswer
+        // Asks Android several things, so not on the main thread.
+        val (listed, offered) = withContext(Dispatchers.Default) {
+            BitPerfectOutput.androidListsDac(context) to
+                (wanted && !(direct && awaiting) && BitPerfectOutput.androidOffersExclusive(context))
+        }
+        // A song that began meanwhile may be opening the DAC this moment: see how that ends first.
+        if (BitPerfectOutput.isOpening) return
+        val now = SystemClock.elapsedRealtime()
+        val step = plug.step(
+            now,
+            UsbPlugSettle.View(
+                exclusivePlaying = exclusiveOnUsb(),
+                exclusiveWanted = wanted,
+                direct = direct,
+                permitted = UsbDirectDevices.manager(context)?.let { manager ->
+                    UsbDirectDevices.audioDevice(manager)?.let(manager::hasPermission)
+                } == true,
+                awaitingAnswer = awaiting,
+                androidListed = listed,
+                androidOffersExclusive = offered,
+            ),
+        )
+        if (step != UsbPlugSettle.Step.ROUTE && step != UsbPlugSettle.Step.REBUILD) return
+        AppDiagnostics.recordUsb(plug.summary(now, step))
+        BitPerfectOutput.refreshReady(context)
+        listener.forgetOutputFailures()
+        listener.request(rebuild = step == UsbPlugSettle.Step.REBUILD && listener.isPlaying())
+    }
+
+    /** New players for another reason. They plan for the DAC as well, so a plug gives them time to. */
+    private fun requestRebuild() {
+        plug.onPlayersReplaced(SystemClock.elapsedRealtime())
+        listener.request(rebuild = true)
     }
 
     private fun onlyUsb(devices: Array<AudioDeviceInfo>) =
@@ -141,6 +231,7 @@ internal class OutputTriggers(
     fun registerDevices() {
         // Seeds the connection order before the first callback lists what is already here.
         router.syncArrivals()
+        knownUsbId = attachedDacId()
         audioManager?.registerAudioDeviceCallback(deviceCallback, null)
         ContextCompat.registerReceiver(
             context,
@@ -172,15 +263,20 @@ internal class OutputTriggers(
                 ) {
                     return@collect
                 }
-                listener.request(OutputTriggerPolicy.rebuildsForSelection(AppSettings.effectiveBitPerfectMode()))
+                if (OutputTriggerPolicy.rebuildsForSelection(AppSettings.effectiveBitPerfectMode())) {
+                    requestRebuild()
+                } else {
+                    listener.request(rebuild = false)
+                }
             }
         }
         scope.launch {
             AppSettings.outputPcmMode.drop(1).collect { listener.request(rebuild = false) }
         }
         // Direct USB needs Android's permission to the DAC, asked for when the
-        // mode is chosen and again whenever a DAC is attached. An attachment
-        // or permission change invalidates the active USB session.
+        // mode is chosen and again whenever a DAC is attached, but only while Shift
+        // is open. An attachment or permission change invalidates the active USB
+        // session.
         UsbDirectDevices.init(context)
         BitPerfectOutput.watch(context)
         var usbAccess = BitPerfectOutput.usbAccessSignature(context)
@@ -217,13 +313,35 @@ internal class OutputTriggers(
                     !BitPerfectOutput.hasActiveDirectUsb && !BitPerfectOutput.status.value.active &&
                     hasPermission
                 if (directMode && !hasPermission) {
-                    UsbDirectDevices.schedulePermissionRequest(context)
+                    UsbDirectDevices.schedulePermissionRequest()
                 }
                 // Only rebuild ExoPlayer when playback is actually active; while idle,
                 // BitPerfectRoutingSink checks USB access fresh when the user presses Play.
                 val playing = listener.isPlaying()
+                // Who sets the DAC's loudness was chosen, or full scale agreed to: paused as well,
+                // so the control on screen and the next press of play are the new one's.
+                val volumeChosen = directMode && BitPerfectOutput.volumeChoiceChanged(previous, access)
+                if (access == null) {
+                    knownUsbId = null
+                    // Never taken up, so nothing played for it: Android moves the song back by itself.
+                    if (plug.onDetached(SystemClock.elapsedRealtime()) && !exclusiveOnUsb()) {
+                        listener.reroute()
+                        return@launch
+                    }
+                } else {
+                    noteUsbArrival()
+                    // The plug, its access and its outputs are one change, made once it has settled.
+                    if (plug.pending && !volumeChosen) {
+                        followPlug()
+                        return@launch
+                    }
+                }
                 val idleNeedsRebuild = permittedDacIdle && access != null && access != lastIdleRebuildAccess
                 val shouldRebuild = when {
+                    volumeChosen -> {
+                        if (idleNeedsRebuild) lastIdleRebuildAccess = access
+                        true
+                    }
                     !playing -> false
                     directMode && (changed || idleNeedsRebuild) -> {
                         if (idleNeedsRebuild) lastIdleRebuildAccess = access
@@ -234,7 +352,7 @@ internal class OutputTriggers(
                     else -> false
                 }
                 if (shouldRebuild) {
-                    listener.request(rebuild = true)
+                    requestRebuild()
                 } else if (arrived || changed) {
                     listener.reroute()
                 }
@@ -245,46 +363,36 @@ internal class OutputTriggers(
             // or off the exclusive output when its sink is configured again.
             AppSettings.bitPerfectMode.collect { mode ->
                 BitPerfectOutput.refreshReady(context)
-                val direct = mode == BitPerfectMode.USB_DIRECT && !AppSettings.dolbyAtmos.value
-                UsbDirectDevices.setAttachPromptEnabled(context, direct)
-                if (direct) UsbDirectDevices.requestPermission(context)
+                // Scheduled, not asked here: choosing the mode asks at once below, and a second
+                // request beside that one would put up a second dialog.
+                if (mode == BitPerfectMode.USB_DIRECT) UsbDirectDevices.schedulePermissionRequest()
             }
         }
         scope.launch {
             AppSettings.bitPerfectMode.drop(1).collect { mode ->
                 if (mode == BitPerfectMode.USB_DIRECT && !AppSettings.dolbyAtmos.value) {
-                    UsbDirectDevices.requestPermission(context, force = true)
+                    UsbDirectDevices.requestPermission(force = true)
                 }
-                listener.request(rebuild = true)
+                requestRebuild()
             }
         }
         scope.launch {
-            AppSettings.dolbyAtmos.drop(1).collect { enabled ->
+            AppSettings.dolbyAtmos.drop(1).collect {
                 BitPerfectOutput.refreshReady(context)
-                val direct = !enabled && AppSettings.bitPerfectMode.value == BitPerfectMode.USB_DIRECT
-                UsbDirectDevices.setAttachPromptEnabled(context, direct)
-                if (direct) UsbDirectDevices.requestPermission(context)
-                listener.request(rebuild = true)
+                UsbDirectDevices.schedulePermissionRequest()
+                requestRebuild()
             }
         }
         scope.launch {
             AppSettings.wiredHiResDriver.drop(1).collect {
                 BitPerfectOutput.refreshReady(context)
-                listener.request(rebuild = true)
-            }
-        }
-        scope.launch {
-            AppSettings.usbSoftwareVolume.drop(1).collect {
-                BitPerfectOutput.refreshReady(context)
-                if (AppSettings.effectiveBitPerfectMode() == BitPerfectMode.USB_DIRECT) {
-                    listener.request(rebuild = true)
-                }
+                requestRebuild()
             }
         }
         scope.launch {
             AppSettings.convertForLimitedDac.drop(1).collect {
                 if (AppSettings.effectiveBitPerfectMode() != BitPerfectMode.OFF) {
-                    listener.request(rebuild = true)
+                    requestRebuild()
                 }
             }
         }
@@ -296,6 +404,7 @@ internal class OutputTriggers(
     /** Stops following devices. The collectors end with their scope. */
     fun close() {
         UsbDirectDevices.onChanged = null
+        plugJob?.cancel()
         audioManager?.unregisterAudioDeviceCallback(deviceCallback)
         runCatching { context.unregisterReceiver(noisyReceiver) }
     }

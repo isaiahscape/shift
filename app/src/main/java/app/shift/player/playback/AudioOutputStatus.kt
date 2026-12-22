@@ -282,7 +282,7 @@ object AudioOutputStatus {
 
         val baseSnapshot = current.value.copy(
             requestedPcmMode = requestedPcmMode,
-            deviceName = device?.productName?.toString()?.ifBlank { null } ?: "System default",
+            deviceName = device?.let(AudioRouting::shownName)?.ifBlank { null } ?: "System default",
             activeDeviceId = device?.id,
             sampleRatesHz = device?.sampleRates ?: IntArray(0),
             encodings = device?.encodings ?: IntArray(0),

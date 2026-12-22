@@ -1,6 +1,7 @@
 package app.shift.player
 
 import app.shift.player.data.metadata.applemusic.AmSong
+import app.shift.player.data.metadata.applemusic.AmSongName
 import app.shift.player.data.model.BrowseType
 import app.shift.player.data.model.DetailPage
 import app.shift.player.data.model.Song
@@ -51,5 +52,23 @@ class AppleMusicInfoTest {
             AmSong(title = "Not Here", artist = "Band", durationMs = 200_000),
         )
         assertArrayEquals(intArrayOf(0, -1), matchAll(apple, songs))
+    }
+
+    @Test
+    fun aSongNamedInItsOwnLanguageIsFoundByItsOriginalTitle() {
+        val songs = listOf(song("Odd Dice", "millsage", "4:08"), song("青のすみか (Cover)", "millsage", "3:18"), song("残機", "ずっと真夜中でいいのに。", "3:20"))
+        val apple = listOf(
+            AmSong(title = "Where Our Blue Is (Cover)", artist = "millsage", durationMs = 198_000, id = "1"),
+            AmSong(title = "Odd Dice", artist = "millsage", durationMs = 248_000, id = "2"),
+            AmSong(title = "Narasu", artist = "millsage", durationMs = 232_000, id = "3"),
+            AmSong(title = "Time Left", artist = "ZUTOMAYO", durationMs = 200_000, id = "4"),
+        )
+        val names = listOf(
+            AmSongName("1", "青のすみか (Cover)", "millsage"),
+            AmSongName("3", "鳴らす", "millsage"),
+            AmSongName("4", "残機", "ずっと真夜中でいいのに。"),
+        ).associateBy { it.id }
+        assertArrayEquals(intArrayOf(-1, 0, -1, -1), matchAll(apple, songs))
+        assertArrayEquals(intArrayOf(1, 0, -1, 2), matchAll(apple, songs, names))
     }
 }

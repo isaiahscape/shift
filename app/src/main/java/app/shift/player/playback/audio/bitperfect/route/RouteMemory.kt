@@ -2,6 +2,7 @@ package app.shift.player.playback.audio.bitperfect.route
 
 import app.shift.player.playback.audio.bitperfect.BitPerfectDriver
 import app.shift.player.playback.audio.bitperfect.FailureKind
+import app.shift.player.playback.audio.bitperfect.VolumeScaling
 
 /**
  * Failures learned while the process runs, per candidate. Those that will not
@@ -23,7 +24,8 @@ internal class RouteMemory(
         val fixedApproved: Boolean,
     )
 
-    data class UsbSettings(val attachment: UsbAttachment?, val softwareVolume: Boolean)
+    /** [scaling] is the listener's choice for the DAC, null while they have made none. */
+    data class UsbSettings(val attachment: UsbAttachment?, val scaling: VolumeScaling?)
 
     private data class Entry(val reason: SkipReason, val expiresAtMs: Long)
 
@@ -111,7 +113,6 @@ internal class RouteMemory(
     private fun describeChange(old: UsbSettings?, new: UsbSettings): String {
         if (old == null) return "first seen"
         val parts = mutableListOf<String>()
-        if (old.softwareVolume != new.softwareVolume) parts += "software volume ${old.softwareVolume}->${new.softwareVolume}"
         val a = old.attachment
         val b = new.attachment
         when {
@@ -121,6 +122,7 @@ internal class RouteMemory(
                 if (a.deviceId != b.deviceId || a.deviceName != b.deviceName) parts += "DAC changed"
                 if (a.permitted != b.permitted) parts += "permission ${a.permitted}->${b.permitted}"
                 if (a.fixedApproved != b.fixedApproved) parts += "fixed volume ${a.fixedApproved}->${b.fixedApproved}"
+                if (old.scaling != new.scaling) parts += "volume scaling ${old.scaling}->${new.scaling}"
             }
         }
         return parts.joinToString(", ").ifEmpty { "unknown" }

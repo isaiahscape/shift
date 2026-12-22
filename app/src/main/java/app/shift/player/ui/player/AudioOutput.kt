@@ -26,6 +26,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.shift.player.playback.AudioOutputStatus
 import app.shift.player.playback.AudioRouting
 import app.shift.player.playback.audio.bitperfect.BitPerfectOutput
+import app.shift.player.playback.audio.bitperfect.usb.ConnectedDac
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
@@ -85,7 +86,12 @@ internal fun rememberAndroidAudioOutputs(): List<AudioOutputDevice> {
         BitPerfectOutput.status.map { it.dacOutputVerified || it.openingUsb }.distinctUntilChanged()
     }.collectAsStateWithLifecycle(initialValue = BitPerfectOutput.status.value.dacOutputVerified)
 
-    DisposableEffect(manager, selectedId, newest, directUsb, lifecycle) {
+    // The DAC's own name is read a moment after Android lists it.
+    val dacName by remember {
+        ConnectedDac.info.map { it?.name }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = ConnectedDac.info.value?.name)
+
+    DisposableEffect(manager, selectedId, newest, directUsb, dacName, lifecycle) {
         fun refresh() {
             outputs = AudioRouting.outputs(manager)
         }

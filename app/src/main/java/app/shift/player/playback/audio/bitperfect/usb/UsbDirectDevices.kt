@@ -13,11 +13,9 @@ import android.app.Activity
 import android.app.Application
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.pm.PackageManager
 import android.hardware.usb.UsbConstants
 import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbManager
@@ -36,39 +34,40 @@ import java.lang.ref.WeakReference
  * attached device is a USB audio DAC, Android's permission to open it and its
  * descriptors.
  *
- * Permission is asked for once, when the mode is on and a DAC is attached;
- * the answer arrives asynchronously, and [onChanged] tells the player to
- * re-decide its output. Descriptors are read once per attachment, because
- * the playback thread asks "could this track go direct?" for every format.
+ * Permission is asked for once per attachment, while the mode is on and only
+ * while Shift is open: never over another app. Until then the DAC plays
+ * through Android. The answer arrives asynchronously, and [onChanged] tells
+ * the player to re-decide its output. Descriptors are read once per
+ * attachment, because the playback thread asks "could this track go direct?"
+ * for every format.
  */
 internal object UsbDirectDevices {
 
     private const val TAG = "UsbDirectDevices"
-    /** Expire an unanswered background USB permission request so a silently dropped dialog never deadlocks a DAC. */
-    internal const val REQUEST_STALE_MS = 15_000L
-    /** Grace delay when UsbAttachActivity is disabled (e.g. post-resume broadcast ordering). */
-    private const val RESUME_PROMPT_GRACE_MS = 350L
-    /** Longer grace delay when UsbAttachActivity is enabled so Android's system attach dialog appears first. */
-    private const val ATTACH_ACTIVITY_FALLBACK_MS = 1_500L
+    /** Lets a just-answered permission broadcast arrive before deciding whether to ask. */
+    internal const val PROMPT_GRACE_MS = 350L
+    /**
+     * How long a DAC has to stay attached before it is asked about. Some drop off and come back
+     * as a new device right after a plug (0.7 s, in one recording), which closes the dialog.
+     */
+    internal const val ATTACH_SETTLE_MS = 1_200L
 
     private var appContext: Context? = null
     private var permissionAction = ""
     private var requestedDeviceId: Int? = null
-    private var requestedAtMs: Long = 0L
-    private var requestedFromForeground: Boolean = false
+    /** When the DAC was last seen being plugged in; null for one attached since before Shift looked. */
+    private var attachedAtMs: Long? = null
     private val declined = HashSet<Int>()
     private val descriptors = HashMap<Int, ByteArray>()
     private var resumedActivityRef: WeakReference<Activity>? = null
     private val mainHandler = Handler(Looper.getMainLooper())
     private var pendingPrompt: Runnable? = null
 
-    /** A DAC was attached, detached or granted: whatever is playing should decide again. */
+    /** A DAC was attached, detached, granted or refused: whatever is playing should decide again. */
     @Volatile var onChanged: (() -> Unit)? = null
 
     /** Told when a device goes away, so an open stream on it stops at once. */
     @Volatile var onDetached: ((Int) -> Unit)? = null
-
-    @Volatile private var attachPromptEnabled = false
 
     internal fun applicationContext(): Context? = appContext
 
@@ -76,24 +75,24 @@ internal object UsbDirectDevices {
     internal fun shouldRequestPermission(
         deviceId: Int,
         hasPermission: Boolean,
+        appOpen: Boolean,
         declinedIds: Set<Int>,
         requestedDeviceId: Int?,
-        requestedAtMs: Long,
-        requestedFromForeground: Boolean,
-        callerIsForeground: Boolean,
-        nowMs: Long,
         force: Boolean,
-    ): Boolean {
-        if (hasPermission) return false
-        if (!force && deviceId in declinedIds) return false
-        if (force) return true
-        if (requestedDeviceId != deviceId) return true
-        // Foreground Activity prompt supersedes an unanswered background Service request.
-        if (callerIsForeground && !requestedFromForeground) return true
-        // Only expire unanswered background requests (Android 14-17 may drop them silently).
-        // Never expire an in-flight foreground dialog that the user may still have open on screen.
-        return !requestedFromForeground && nowMs - requestedAtMs >= REQUEST_STALE_MS
+    ): Boolean = when {
+        // Not open: the next resume asks instead, so a game is never interrupted.
+        hasPermission || !appOpen -> false
+        force -> true
+        else -> deviceId !in declinedIds && requestedDeviceId != deviceId
     }
+
+    /** How long to wait before asking about a DAC plugged in [sinceAttachMs] ago, or null when that was not seen. */
+    internal fun promptDelay(sinceAttachMs: Long?): Long =
+        if (sinceAttachMs == null) PROMPT_GRACE_MS else maxOf(PROMPT_GRACE_MS, ATTACH_SETTLE_MS - sinceAttachMs)
+
+    /** Whether access is being asked for, or is about to be. */
+    val awaitingAnswer: Boolean
+        @Synchronized get() = requestedDeviceId != null || pendingPrompt != null
 
     private fun cancelPendingPromptLocked() {
         pendingPrompt?.let { mainHandler.removeCallbacks(it) }
@@ -114,12 +113,7 @@ internal object UsbDirectDevices {
                     synchronized(this@UsbDirectDevices) {
                         descriptors.remove(device.deviceId)
                         declined.remove(device.deviceId)
-                        if (requestedDeviceId == device.deviceId) {
-                            requestedDeviceId = null
-                            requestedAtMs = 0L
-                            requestedFromForeground = false
-                        }
-                        cancelPendingPromptLocked()
+                        if (requestedDeviceId == device.deviceId) requestedDeviceId = null
                     }
                     onDetached?.invoke(device.deviceId)
                     onChanged?.invoke()
@@ -127,35 +121,28 @@ internal object UsbDirectDevices {
                 UsbManager.ACTION_USB_DEVICE_ATTACHED -> {
                     synchronized(this@UsbDirectDevices) {
                         declined.remove(device.deviceId)
-                        if (requestedDeviceId == device.deviceId) {
-                            requestedDeviceId = null
-                            requestedAtMs = 0L
-                            requestedFromForeground = false
+                        if (requestedDeviceId == device.deviceId) requestedDeviceId = null
+                        if (isAudioPlaybackDevice(device)) {
+                            // The wait starts over: a prompt already due was timed for an earlier attach.
+                            attachedAtMs = SystemClock.elapsedRealtime()
+                            cancelPendingPromptLocked()
                         }
                     }
                     // Always notify observers so BitPerfectOutput and OutputTriggers see the new DAC.
-                    // When Direct USB is active without permission yet, schedule a debounced prompt
-                    // fallback in case Android 14-17 does not launch UsbAttachActivity on a hot-swap.
                     onChanged?.invoke()
-                    if (AppSettings.effectiveBitPerfectMode() == BitPerfectMode.USB_DIRECT &&
-                        manager(context)?.hasPermission(device) != true
-                    ) {
-                        schedulePermissionRequest(context)
-                    }
+                    if (manager(context)?.hasPermission(device) != true) schedulePermissionRequest()
                 }
                 permissionAction -> {
                     val granted = intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)
                     synchronized(this@UsbDirectDevices) {
-                        if (requestedDeviceId == device.deviceId) {
-                            requestedDeviceId = null
-                            requestedAtMs = 0L
-                            requestedFromForeground = false
-                        }
-                        cancelPendingPromptLocked()
+                        if (requestedDeviceId == device.deviceId) requestedDeviceId = null
+                        // A prompt already due is left alone: a DAC that dropped off closes its own
+                        // dialog as refused, just as the one it came back as is waiting to be asked.
                         if (granted) declined.remove(device.deviceId) else declined.add(device.deviceId)
                     }
                     Log.i(TAG, "USB permission for ${device.productName}: $granted")
-                    if (granted) onChanged?.invoke()
+                    // A refusal too: a song waiting for the answer goes on through Android's output.
+                    onChanged?.invoke()
                 }
             }
         }
@@ -222,76 +209,60 @@ internal object UsbDirectDevices {
     }
 
     /**
-     * Schedules a debounced USB permission request without running binder IPC under the
-     * caller's lock and without starving an already-scheduled timer. When [UsbAttachActivity]
-     * is enabled and our foreground Activity paused during the grace window (Android showing
-     * the system attach dialog on top), skips posting a duplicate dialog.
+     * Asks for the attached DAC shortly, if Shift is open; otherwise the next resume does. Debounced:
+     * a prompt already due is kept. What is attached, granted or declined is read when it comes due,
+     * and one that comes due with Shift no longer open is dropped.
      */
     @Synchronized
-    fun schedulePermissionRequest(context: Context, delayMs: Long? = null) {
+    fun schedulePermissionRequest() {
         if (AppSettings.effectiveBitPerfectMode() != BitPerfectMode.USB_DIRECT) return
-        if (pendingPrompt != null) return
-        val app = context.applicationContext
-        val wasForeground = currentForegroundActivity() != null
-        val waitMs = delayMs ?: if (attachPromptEnabled) ATTACH_ACTIVITY_FALLBACK_MS else RESUME_PROMPT_GRACE_MS
+        if (pendingPrompt != null || currentForegroundActivity() == null) return
         val task = Runnable {
             synchronized(this@UsbDirectDevices) { pendingPrompt = null }
-            if (AppSettings.effectiveBitPerfectMode() != BitPerfectMode.USB_DIRECT) return@Runnable
-            val foreground = currentForegroundActivity()
-            // If we were in the foreground when the DAC attached and our Activity just paused,
-            // Android's own system USB attach dialog is already on top; avoid stacking a second one.
-            if (attachPromptEnabled && wasForeground && foreground == null) return@Runnable
-            requestPermission(foreground ?: app)
+            if (AppSettings.effectiveBitPerfectMode() == BitPerfectMode.USB_DIRECT) requestPermission()
         }
         pendingPrompt = task
-        mainHandler.postDelayed(task, waitMs)
+        mainHandler.postDelayed(task, promptDelay(attachedAtMs?.let { SystemClock.elapsedRealtime() - it }))
     }
 
-    /** Asks Android for permission to the attached DAC, once per attachment unless [force] is true. */
+    /**
+     * Asks Android for permission to the attached DAC, once per attachment unless [force] is true,
+     * and only from a Shift screen that is up. [force] while there is none lets the next resume ask.
+     */
     @Synchronized
-    fun requestPermission(context: Context, force: Boolean = false) {
-        val effectiveContext = (context as? Activity) ?: currentForegroundActivity() ?: context
-        val callerIsForeground = effectiveContext is Activity
-        val manager = manager(effectiveContext) ?: return
+    fun requestPermission(force: Boolean = false) {
+        val activity = currentForegroundActivity()
+        val context: Context = activity ?: appContext ?: return
+        val manager = manager(context) ?: return
         val device = audioDevice(manager) ?: return
-        val nowMs = SystemClock.elapsedRealtime()
         if (force) {
             declined.remove(device.deviceId)
-            if (requestedDeviceId == device.deviceId) {
-                requestedDeviceId = null
-                requestedAtMs = 0L
-                requestedFromForeground = false
-            }
+            if (requestedDeviceId == device.deviceId) requestedDeviceId = null
         }
         if (!shouldRequestPermission(
                 deviceId = device.deviceId,
                 hasPermission = manager.hasPermission(device),
+                appOpen = activity != null,
                 declinedIds = declined,
                 requestedDeviceId = requestedDeviceId,
-                requestedAtMs = requestedAtMs,
-                requestedFromForeground = requestedFromForeground,
-                callerIsForeground = callerIsForeground,
-                nowMs = nowMs,
                 force = force,
             )
         ) return
+        // The answer comes back to [receiver].
+        init(context)
         cancelPendingPromptLocked()
         requestedDeviceId = device.deviceId
-        requestedAtMs = nowMs
-        requestedFromForeground = callerIsForeground
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or
             if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
         val intent = PendingIntent.getBroadcast(
-            effectiveContext,
+            context,
             device.deviceId,
-            Intent(permissionAction).setPackage(effectiveContext.packageName),
+            Intent(permissionAction).setPackage(context.packageName),
             flags,
         )
         runCatching { manager.requestPermission(device, intent) }
             .onFailure {
                 requestedDeviceId = null
-                requestedAtMs = 0L
-                requestedFromForeground = false
                 Log.w(TAG, "USB permission request failed", it)
             }
     }
@@ -309,63 +280,20 @@ internal object UsbDirectDevices {
         }
     }
 
-    /** Called by [UsbAttachActivity] after the user approves a system USB attach prompt. */
-    fun notifyAttached() {
-        synchronized(this) {
-            cancelPendingPromptLocked()
-            requestedDeviceId = null
-            requestedAtMs = 0L
-            requestedFromForeground = false
-        }
-        onChanged?.invoke()
-    }
-
     /**
-     * Enables or disables [UsbAttachActivity] so Android prompts for exclusive
-     * USB DAC access on external attach only while Direct USB mode is active.
-     */
-    fun setAttachPromptEnabled(context: Context, enabled: Boolean) {
-        attachPromptEnabled = enabled
-        runCatching {
-            val app = context.applicationContext
-            val component = ComponentName(app, UsbAttachActivity::class.java)
-            val desired = if (enabled) {
-                PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-            } else {
-                PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-            }
-            if (app.packageManager.getComponentEnabledSetting(component) != desired) {
-                app.packageManager.setComponentEnabledSetting(
-                    component,
-                    desired,
-                    PackageManager.DONT_KILL_APP,
-                )
-            }
-        }
-    }
-
-    /**
-     * Requests USB DAC permission from the foreground Activity whenever the app
-     * resumes while Direct USB mode is active, avoiding Android 14+/OEM
-     * background-service dialog restrictions without touching MainActivity.
+     * Follows which Shift screen is up, and asks for a USB DAC whenever one comes up while Direct
+     * USB is on, without touching MainActivity.
      */
     fun installForegroundPrompt(app: Application) {
-        val direct = AppSettings.effectiveBitPerfectMode() == BitPerfectMode.USB_DIRECT
-        setAttachPromptEnabled(app, direct)
         app.registerActivityLifecycleCallbacks(
             object : Application.ActivityLifecycleCallbacks {
                 override fun onActivityResumed(activity: Activity) {
-                    if (activity is UsbAttachActivity) return
                     synchronized(this@UsbDirectDevices) {
                         resumedActivityRef = WeakReference(activity)
                     }
-                    val isDirect = AppSettings.effectiveBitPerfectMode() == BitPerfectMode.USB_DIRECT
-                    setAttachPromptEnabled(activity, isDirect)
-                    if (isDirect) {
+                    if (AppSettings.effectiveBitPerfectMode() == BitPerfectMode.USB_DIRECT) {
                         init(activity)
-                        // Short delay lets any just-answered system permission broadcast deliver
-                        // before deciding whether a prompt is still needed.
-                        schedulePermissionRequest(activity, delayMs = RESUME_PROMPT_GRACE_MS)
+                        schedulePermissionRequest()
                     }
                 }
                 override fun onActivityCreated(a: Activity, s: Bundle?) = Unit

@@ -39,6 +39,7 @@ import app.shift.player.playback.audio.bitperfect.route.UsbArrival
 import app.shift.player.playback.audio.bitperfect.route.UsbDirectSnapshot
 import app.shift.player.playback.audio.bitperfect.route.WiredSnapshot
 import app.shift.player.playback.audio.bitperfect.usb.UsbDescriptors
+import app.shift.player.playback.audio.bitperfect.usb.ConnectedDac
 import app.shift.player.playback.audio.bitperfect.usb.UsbDirectDevices
 import app.shift.player.playback.audio.bitperfect.usb.UsbDirectTransport
 import app.shift.player.playback.audio.bitperfect.usb.UsbHearingGuard
@@ -47,6 +48,8 @@ import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
+import kotlin.math.ceil
+import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -213,6 +216,7 @@ internal object BitPerfectOutput {
         _dacAttached.value = UsbDirectDevices.manager(context)?.let(UsbDirectDevices::audioDevice) != null ||
             audio?.let(MixerTransport::usbDevice) != null ||
             audio?.let(ExclusiveTransport::wiredHiResDevice) != null
+        ConnectedDac.refresh(context)
     }
 
     /** Fed by the session player; read by the sinks. */
@@ -245,6 +249,15 @@ internal object BitPerfectOutput {
             object : android.database.ContentObserver(android.os.Handler(android.os.Looper.getMainLooper())) {
                 override fun onChange(selfChange: Boolean) = onMediaVolumeChanged(app)
             },
+        )
+        // Android's own notice of a volume change, for phones that keep it out of the settings.
+        androidx.core.content.ContextCompat.registerReceiver(
+            app,
+            object : android.content.BroadcastReceiver() {
+                override fun onReceive(context: Context, intent: android.content.Intent) = onMediaVolumeChanged(app)
+            },
+            android.content.IntentFilter("android.media.VOLUME_CHANGED_ACTION"),
+            androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED,
         )
         // Device changes are the playback service's to report, once it has noted
         // which output arrived: [refreshReady] depends on that order.
@@ -491,12 +504,13 @@ internal object BitPerfectOutput {
         armMediaVolume(context)
         applyMediaVolume(context)
         refreshFixedVolumeDevice(context, directDevice)
+        refreshVolumeScaling(context, directDevice)
         val direct = active as? UsbDirectTransport
         val attachment = usbSettings.attachment
         if (directDevice != null && direct != null && direct.usbDeviceId == directDevice.deviceId &&
             attachment != null && attachment.matches(directDevice) && attachment.permitted &&
             OutputRoutePlanner.volumeMode(
-                direct.volume != null, usbSettings.softwareVolume, attachment.fixedApproved,
+                direct.hasHardwareVolume, usbSettings.scaling, attachment.fixedApproved,
             ) == null
         ) {
             offerFixedVolumeApproval()
@@ -641,6 +655,12 @@ internal object BitPerfectOutput {
     /** Fixed-volume approval belongs to a DAC, never to a global setting. */
     data class FixedVolumeDevice(val key: String, val label: String, val approved: Boolean)
     private const val FIXED_VOLUME_PREFS = "shift_usb_fixed_volume_approvals"
+
+    /**
+     * Agreed to full scale. Approvals saved without this prefix are left behind: they were asked
+     * for full scale but were given Shift's own volume, and must not get louder now.
+     */
+    private const val FULL_SCALE = "full_scale:"
     private val _fixedVolumeDevice = MutableStateFlow<FixedVolumeDevice?>(null)
     val fixedVolumeDevice: StateFlow<FixedVolumeDevice?> = _fixedVolumeDevice.asStateFlow()
     private val _fixedVolumeApprovalRequest = MutableStateFlow<FixedVolumeDevice?>(null)
@@ -657,7 +677,12 @@ internal object BitPerfectOutput {
 
     private fun isFixedVolumeApproved(context: Context, device: UsbDevice): Boolean =
         context.getSharedPreferences(FIXED_VOLUME_PREFS, Context.MODE_PRIVATE)
-            .getBoolean(deviceKey(device), false)
+            .getBoolean("$FULL_SCALE${deviceKey(device)}", false)
+
+    private fun saveFixedVolumeApproval(context: Context, key: String, approved: Boolean) {
+        context.getSharedPreferences(FIXED_VOLUME_PREFS, Context.MODE_PRIVATE).edit()
+            .apply { if (approved) putBoolean("$FULL_SCALE$key", true) else remove("$FULL_SCALE$key") }.apply()
+    }
 
     private fun refreshFixedVolumeDevice(context: Context, device: UsbDevice?) {
         if (device == null) {
@@ -669,7 +694,7 @@ internal object BitPerfectOutput {
         }
         val key = deviceKey(device)
         val approved = isFixedVolumeApproved(context, device)
-        val info = FixedVolumeDevice(key, device.productName?.takeIf(String::isNotBlank) ?: "USB DAC", approved)
+        val info = FixedVolumeDevice(key, ConnectedDac.nameOf(device) ?: "USB DAC", approved)
         _fixedVolumeDevice.value = info
         if (approved || _fixedVolumeApprovalRequest.value?.key != key) {
             _fixedVolumeApprovalRequest.value = null
@@ -710,7 +735,15 @@ internal object BitPerfectOutput {
     fun usbAccessSignature(context: Context): String? {
         val manager = UsbDirectDevices.manager(context) ?: return null
         val device = UsbDirectDevices.audioDevice(manager) ?: return null
-        return "${device.deviceId}:${manager.hasPermission(device)}:${isFixedVolumeApproved(context, device)}"
+        return "${device.deviceId}:${manager.hasPermission(device)}:${isFixedVolumeApproved(context, device)}:" +
+            "${savedScaling(context, device)}"
+    }
+
+    /** Whether [now] differs from [before] in how the same DAC's loudness is set; see [usbAccessSignature]. */
+    internal fun volumeChoiceChanged(before: String?, now: String?): Boolean {
+        val old = before?.split(':') ?: return false
+        val new = now?.split(':') ?: return false
+        return old.first() == new.first() && old.drop(2) != new.drop(2)
     }
 
     /** Explicit approval, once per connected DAC, after a warning dialog. */
@@ -718,8 +751,9 @@ internal object BitPerfectOutput {
         val device = UsbDirectDevices.manager(context)?.let(UsbDirectDevices::audioDevice) ?: return
         val request = _fixedVolumeApprovalRequest.value ?: return
         if (request.key != deviceKey(device)) return
-        context.getSharedPreferences(FIXED_VOLUME_PREFS, Context.MODE_PRIVATE).edit()
-            .putBoolean(request.key, true).apply()
+        saveFixedVolumeApproval(context, request.key, true)
+        // Full scale is what no scaling means on this DAC, whichever way it was asked for.
+        dacMemory(context).saveVolumeScaling(usbDacId(device), VolumeScaling.NONE)
         declinedDuringAttachment = null
         refreshReady(context)
         UsbDirectDevices.onChanged?.invoke()
@@ -728,6 +762,54 @@ internal object BitPerfectOutput {
     fun dismissFixedVolumeApproval() {
         declinedDuringAttachment = _fixedVolumeApprovalRequest.value?.key
         _fixedVolumeApprovalRequest.value = null
+    }
+
+    private val _volumeScaling = MutableStateFlow<VolumeScaling?>(null)
+
+    /** Who sets the attached DAC's loudness on Direct USB; null without a DAC. */
+    val volumeScaling: StateFlow<VolumeScaling?> = _volumeScaling.asStateFlow()
+
+    private fun savedScaling(context: Context, device: UsbDevice): VolumeScaling? =
+        dacMemory(context).volumeScaling(usbDacId(device))
+
+    /** Whether the DAC has a volume of its own, as far as it has been read; null before that. */
+    private fun hardwareVolumeKnown(context: Context, device: UsbDevice): Boolean? {
+        (active as? UsbDirectTransport)?.takeIf { it.usbDeviceId == device.deviceId }?.let { return it.hasHardwareVolume }
+        val prefs = context.getSharedPreferences(CAPABILITY_PREFS, Context.MODE_PRIVATE)
+        val key = "usb_hw_vol_${deviceKey(device)}"
+        return if (prefs.contains(key)) prefs.getBoolean(key, false) else null
+    }
+
+    /** The same for showing, by a caller that holds no lock here. */
+    fun ownVolumeKnown(context: Context, device: UsbDevice): Boolean? = hardwareVolumeKnown(context, device)
+
+    private fun refreshVolumeScaling(context: Context, device: UsbDevice?) {
+        _volumeScaling.value = device?.let {
+            VolumeScaling.resolve(savedScaling(context, it), hardwareVolumeKnown(context, it) ?: true)
+        }
+    }
+
+    /**
+     * The listener chose who sets the attached DAC's loudness. No scaling on a DAC without a
+     * volume of its own is full scale, so that is only saved once they agree to it.
+     */
+    fun chooseVolumeScaling(context: Context, choice: VolumeScaling) {
+        val device = UsbDirectDevices.manager(context)?.let(UsbDirectDevices::audioDevice) ?: return
+        synchronized(this) {
+            if (choice == VolumeScaling.NONE && hardwareVolumeKnown(context, device) == false &&
+                !isFixedVolumeApproved(context, device)
+            ) {
+                refreshFixedVolumeDevice(context, device)
+                declinedDuringAttachment = null
+                offerFixedVolumeApproval()
+                return
+            }
+            // Agreeing to full scale lasts until something else is chosen.
+            if (choice != VolumeScaling.NONE) saveFixedVolumeApproval(context, deviceKey(device), false)
+            dacMemory(context).saveVolumeScaling(usbDacId(device), choice)
+        }
+        refreshReady(context)
+        UsbDirectDevices.onChanged?.invoke()
     }
 
     /** The DAC's Feature Unit volume while direct USB output is open; null otherwise. */
@@ -771,18 +853,28 @@ internal object BitPerfectOutput {
 
     private fun tickHearingGuard() {
         val direct = active as? UsbDirectTransport
+        val context = appContextForApprovals
+        val system = direct?.scaling == VolumeScaling.SYSTEM && context != null
+        // Caught here as well, should a phone tell nobody that its volume moved.
+        if (system) context?.let(::followSystemVolume)
+        val level = when {
+            system -> context?.let(::systemFadeLevel)
+            // Nothing to turn down at a fixed level.
+            DacVolume.fixed -> null
+            else -> DacVolume.level.value
+        }
         val next = synchronized(hearingGuard) {
             hearingGuard.onTick(
                 nowMs = android.os.SystemClock.elapsedRealtime(),
                 directUsbActive = direct != null,
                 playing = direct?.isOutputPlaying == true,
-                currentLevel = DacVolume.level.value,
+                currentLevel = level,
                 enabled = AppSettings.usbHearingFadeEnabled.value,
                 triggerMinutes = AppSettings.usbHearingFadeMinutes.value,
                 floor = AppSettings.usbHearingFadeFloor.value,
             )
         } ?: return
-        DacVolume.set(next, persist = false)
+        if (system) context?.let { fadeSystemVolume(it, next) } else DacVolume.set(next, persist = false)
     }
 
     init {
@@ -818,7 +910,7 @@ internal object BitPerfectOutput {
      */
     private val openLock = Any()
     private var owner: Any? = null
-    private var openingRequester: Any? = null
+    @Volatile private var openingRequester: Any? = null
     private var openCancelledByRelease = false
     @Volatile private var active: BitPerfectTransport? = null
 
@@ -829,6 +921,9 @@ internal object BitPerfectOutput {
             )
         }
     }
+
+    /** Whether an exclusive output is being opened right now. */
+    val isOpening: Boolean get() = openingRequester != null
 
     val hasActiveDirectUsb: Boolean get() = active is UsbDirectTransport || parked != null
 
@@ -863,8 +958,8 @@ internal object BitPerfectOutput {
     private var lastUsbSettings: RouteMemory.UsbSettings? = null
     @Volatile private var activeUsbPolicy: ActiveUsbPolicy? = null
     private data class ActiveUsbPolicy(
+        /** Covers the permission, the scaling and the approval too: a change of any moves it. */
         val revision: Long,
-        val softwareVolume: Boolean,
         val convert: Boolean,
     )
 
@@ -900,7 +995,7 @@ internal object BitPerfectOutput {
         // A DAC newly attached starts the window in which Android may not yet offer its outputs.
         // The first look only records what is already there.
         usbArrival.look(attachment?.deviceId, android.os.SystemClock.elapsedRealtime())
-        val usbSettings = RouteMemory.UsbSettings(attachment, AppSettings.usbSoftwareVolume.value)
+        val usbSettings = RouteMemory.UsbSettings(attachment, usb?.let { savedScaling(context, it) })
         val previous = lastUsbSettings
         lastUsbSettings = usbSettings
         if (routeMemory.updateUsb(usbSettings)) {
@@ -910,7 +1005,7 @@ internal object BitPerfectOutput {
             val userAccessChange = previous != null && (
                 (previous.attachment?.permitted != true && attachment?.permitted == true) ||
                     (previous.attachment?.fixedApproved != true && attachment?.fixedApproved == true) ||
-                    previous.softwareVolume != usbSettings.softwareVolume
+                    (attachment != null && previous.attachment != null && previous.scaling != usbSettings.scaling)
                 )
             if (userAccessChange) systemOutputHold.clear()
         }
@@ -929,8 +1024,6 @@ internal object BitPerfectOutput {
             effectiveMode != BitPerfectMode.USB_DIRECT -> "mode now ${effectiveMode.name}, opened as USB_DIRECT"
             policy.revision != routeMemory.usbRevision ->
                 "usb settings changed (${routeMemory.lastUsbChange.ifEmpty { "unknown" }})"
-            policy.softwareVolume != AppSettings.usbSoftwareVolume.value ->
-                "software volume ${policy.softwareVolume}->${AppSettings.usbSoftwareVolume.value}"
             policy.convert != AppSettings.convertForLimitedDac.value ->
                 "convert ${policy.convert}->${AppSettings.convertForLimitedDac.value}"
             else -> null
@@ -989,7 +1082,7 @@ internal object BitPerfectOutput {
                 UsbVolume.feature(raw, plan.alternate.control, plan.alternate.terminal, plan.format.channels) != null
             }
             return plans.isNotEmpty() to OutputRoutePlanner.volumeMode(
-                hardware, usbSettings.softwareVolume, attachment?.fixedApproved == true,
+                hardware, usbSettings.scaling, attachment?.fixedApproved == true,
             )
         }
         val (exact, exactVolume) = support(convert = false)
@@ -1156,11 +1249,11 @@ internal object BitPerfectOutput {
     }
 
     /** Triggers a debounced USB permission request when Direct USB is skipped for missing permission. */
-    private fun offerBlockedPermission(context: Context, plan: RoutePlan) {
+    private fun offerBlockedPermission(plan: RoutePlan) {
         if (plan.skipped.none { it.driver == BitPerfectDriver.USB_DIRECT && it.reason == SkipReason.PERMISSION_NEEDED }) {
             return
         }
-        UsbDirectDevices.schedulePermissionRequest(context)
+        UsbDirectDevices.schedulePermissionRequest()
     }
 
     private val systemOutputHold = SystemOutputHold { android.os.SystemClock.elapsedRealtime() }
@@ -1196,7 +1289,7 @@ internal object BitPerfectOutput {
         }
         val plan = plan(context, routingInputs(context, audio, format))
         offerBlockedApproval(context, plan)
-        offerBlockedPermission(context, plan)
+        offerBlockedPermission(plan)
         if (plan.candidates.isNotEmpty()) return true
         // The DAC's Android outputs are only missing for a moment: [open] waits for them. The same
         // just after a release or a plug, when an empty plan is not yet an answer (see [AndroidWarmup]).
@@ -1270,7 +1363,6 @@ internal object BitPerfectOutput {
         val plan: RoutePlan,
         val warming: Boolean,
         val usbRevision: Long,
-        val softwareVolume: Boolean,
         val detachGen: Long,
     )
 
@@ -1295,7 +1387,7 @@ internal object BitPerfectOutput {
             val inputs = routingInputs(context, audio, format)
             val plan = plan(context, inputs)
             offerBlockedApproval(context, plan)
-            offerBlockedPermission(context, plan)
+            offerBlockedPermission(plan)
             val warming = androidWarming(context, plan)
             noteWarmupEnd(context, audio, reopen, plan, warming)
             if (plan.ignoredTransient) {
@@ -1308,7 +1400,6 @@ internal object BitPerfectOutput {
                 plan = plan,
                 warming = warming,
                 usbRevision = routeMemory.usbRevision,
-                softwareVolume = AppSettings.usbSoftwareVolume.value,
                 detachGen = detachGen,
             )
             // Claim the open slot last so an exception during prep can never strand openingRequester.
@@ -1400,15 +1491,15 @@ internal object BitPerfectOutput {
                                 ?.let { dacId(context, audio, it) }
                                 ?.let { opened to it }
                             if (direct != null) {
-                                _usbHasHardwareVolume.value = direct.volume != null
-                                directDacId?.let { id ->
-                                    val kind = directKind(direct)
-                                    volumeTarget = VolumeTarget(direct, id, kind)
-                                    useVolumeMemory(id, kind)
+                                _usbHasHardwareVolume.value = direct.hasHardwareVolume
+                                val kind = directKind(direct)
+                                volumeTarget = directDacId?.takeIf { kind != null }?.let { id ->
+                                    useVolumeMemory(id, checkNotNull(kind))
+                                    VolumeTarget(direct, id, kind)
                                 }
                             }
                             activeUsbPolicy = direct?.let {
-                                ActiveUsbPolicy(prep.usbRevision, prep.softwareVolume, prep.inputs.settings.convert)
+                                ActiveUsbPolicy(prep.usbRevision, prep.inputs.settings.convert)
                             }
                             active = opened
                             if (direct == null) {
@@ -1428,6 +1519,10 @@ internal object BitPerfectOutput {
                             DacVolume.onSoftwareLevel(
                                 if (direct == null) sinkVolume?.level else direct.takeIf { it.softwareVolume }?.softwareLevel,
                             )
+                            if (direct != null && direct.selectedVolumeMode == UsbVolumeMode.FIXED) DacVolume.onFixed()
+                            if (direct != null && direct.scaling == VolumeScaling.SYSTEM) {
+                                startSystemVolume(context, audio, direct)
+                            }
                             null
                         }
                     }
@@ -1538,6 +1633,23 @@ internal object BitPerfectOutput {
         return AndroidWarmup.sinceChange(handback.sinceReleaseMs, usbArrival.seenAtMs?.let { now - it })
     }
 
+    /** Whether Android lists the DAC as an output. */
+    fun androidListsDac(context: Context): Boolean =
+        context.getSystemService(AudioManager::class.java)?.let(MixerTransport::usbDevice) != null
+
+    /** Whether Android offers an output on the DAC that only new players can take: its bit-perfect mixer or Direct PCM. */
+    fun androidOffersExclusive(context: Context): Boolean {
+        val audio = context.getSystemService(AudioManager::class.java) ?: return false
+        val usb = MixerTransport.usbDevice(audio) ?: return false
+        return (Build.VERSION.SDK_INT >= 34 && !MixerTransport.bitPerfectProfiles(audio, usb).isNullOrEmpty()) ||
+            (Build.VERSION.SDK_INT >= 29 && mediaTargetsUsb(audio) && offersDirectPcm())
+    }
+
+    @androidx.annotation.RequiresApi(29)
+    private fun offersDirectPcm(): Boolean = DirectAudioTrackTransport.candidateDepths().any { depth ->
+        DirectAudioTrackTransport.supports(48_000, 2, depth) || DirectAudioTrackTransport.supports(44_100, 2, depth)
+    }
+
     private fun usbAttachedNow(context: Context) =
         UsbDirectDevices.manager(context)?.let(UsbDirectDevices::audioDevice) != null
 
@@ -1551,12 +1663,7 @@ internal object BitPerfectOutput {
         if (!mediaTargetsUsb(audio)) return false
         val hasMixer = Build.VERSION.SDK_INT >= 34 &&
             !MixerTransport.bitPerfectProfiles(audio, usbAudio).isNullOrEmpty()
-        if (hasMixer) return false
-        val hasDirect = DirectAudioTrackTransport.candidateDepths().any { depth ->
-            DirectAudioTrackTransport.supports(48_000, 2, depth) ||
-                DirectAudioTrackTransport.supports(44_100, 2, depth)
-        }
-        return !hasDirect
+        return !hasMixer && !offersDirectPcm()
     }
 
     private fun recordAndroidSupportFact(context: Context, audio: AudioManager?, plan: RoutePlan) {
@@ -1581,7 +1688,8 @@ internal object BitPerfectOutput {
             mode = plan.mode,
             usbAttached = deviceId != null,
             planHasOutput = plan.candidates.isNotEmpty(),
-            sinceChangeMs = androidWarmupSince(),
+            // After a plug the song plays on through Android instead ([app.shift.player.playback.output.UsbPlugSettle]).
+            sinceChangeMs = handback.sinceReleaseMs,
             knownUnsupported = usbArrival.isAndroidUnsupported(deviceId),
         )
     }
@@ -1711,6 +1819,7 @@ internal object BitPerfectOutput {
         val legacy = prefs.getFloat("$LEGACY_VOLUME_PREFIX$devKey", -1f)
             .takeIf { it > 0f && it <= 1f }?.coerceAtMost(legacyCap)
         var asked: VolumeKind? = null
+        val scaling = memory.volumeScaling(id)
         try {
             return UsbDirectTransport.open(
                 context = context,
@@ -1722,9 +1831,11 @@ internal object BitPerfectOutput {
                 allowFixedVolume = isFixedVolumeApproved(context, device),
                 savedLevel = { kind ->
                     asked = kind
-                    memory.volume(id, kind) ?: memory.oldDirectVolume(id, legacy)
+                    // An old level may be the DAC's own, which says nothing about a gain chosen since.
+                    val old = kind == VolumeKind.DIRECT_HARDWARE || scaling == null
+                    memory.volume(id, kind) ?: if (old) memory.oldDirectVolume(id, legacy) else null
                 },
-                softwareVolume = AppSettings.usbSoftwareVolume.value,
+                scaling = scaling,
                 keepAliveSpeaker = context.getSystemService(AudioManager::class.java)
                     ?.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
                     ?.firstOrNull { it.type == android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER },
@@ -1734,9 +1845,10 @@ internal object BitPerfectOutput {
             ).also { direct ->
                 startHearingGuard()
                 AppDiagnostics.updateUsbOpen(
-                    "path=${if (retrying) "retry" else "fresh"} usb=${direct.usbIds} ${direct.setupLabel}",
+                    "path=${if (retrying) "retry" else "fresh"} usb=${direct.usbIds} ${direct.setupLabel} " +
+                        "scaling=${direct.scaling}",
                 )
-                prefs.edit().putBoolean("usb_hw_vol_$devKey", direct.volume != null).apply()
+                prefs.edit().putBoolean("usb_hw_vol_$devKey", direct.hasHardwareVolume).apply()
                 val kind = directKind(direct)
                 // Hand back the DAC's original pre-open hardware volume on close
                 // (usbdac HandBack.RESTORE_ORIGINAL) — unless Android refused to
@@ -1744,7 +1856,7 @@ internal object BitPerfectOutput {
                 // safe MEDIA_DEFAULT level instead of restoring full scale.
                 direct.releaseLevel = DacMemory.MEDIA_DEFAULT.takeIf { memory.volumeRefused(id) }
                 // An old level moves only to a control that actually took it.
-                if (kind == asked) {
+                if (kind != null && kind == asked && kind != VolumeKind.DIRECT_SYSTEM) {
                     memory.adoptOldVolume(id, kind, legacy)
                     prefs.edit().remove("$LEGACY_VOLUME_PREFIX$devKey").apply()
                 }
@@ -1791,8 +1903,90 @@ internal object BitPerfectOutput {
         }
     }
 
-    private fun directKind(transport: UsbDirectTransport) =
-        if (transport.volume != null) VolumeKind.DIRECT_HARDWARE else VolumeKind.DIRECT_SOFTWARE
+    /** The volume memory [transport] uses; null at a fixed level, which has none. */
+    private fun directKind(transport: UsbDirectTransport): VolumeKind? = when (transport.scaling) {
+        VolumeScaling.NONE -> VolumeKind.DIRECT_HARDWARE.takeIf { transport.hasHardwareVolume }
+        VolumeScaling.SYSTEM -> VolumeKind.DIRECT_SYSTEM
+        VolumeScaling.APP -> VolumeKind.DIRECT_SOFTWARE
+    }
+
+    private var systemFollower: SystemVolumeFollower? = null
+
+    /** Where the long-session fade has got to, finer than the phone's own steps; null when it has not begun. */
+    private var systemFade: Float? = null
+
+    /** The phone's media volume takes over an opened DAC, before any audio. A retuned one carries on. */
+    private fun startSystemVolume(context: Context, audio: AudioManager, direct: UsbDirectTransport) {
+        if (systemFollower == null) {
+            val start = SystemVolumeFollower.onPhone(
+                direct.startLevel, audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC),
+            )
+            systemFollower = SystemVolumeFollower(start, android.os.SystemClock.elapsedRealtime())
+            systemFade = null
+        }
+        followSystemVolume(context)
+    }
+
+    /** Scales Direct USB to the phone's media volume, turning a phone that is too loud down first. */
+    @Synchronized
+    private fun followSystemVolume(context: Context) {
+        val direct = (active as? UsbDirectTransport)?.takeIf { it.scaling == VolumeScaling.SYSTEM } ?: return
+        val follower = systemFollower ?: return
+        val audio = context.getSystemService(AudioManager::class.java) ?: return
+        val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+        fun look() = follower.follow(
+            audio.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / max,
+            1f / max,
+            android.os.SystemClock.elapsedRealtime(),
+        )
+        var step = look()
+        if (step.lowerPhone) {
+            follower.expect(step.level)
+            runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, (step.level * max).roundToInt(), 0) }
+                .onFailure { Log.w(TAG, "Android did not lower the media volume", it) }
+            step = look()
+        }
+        direct.setSystemGain(
+            MediaVolumeCurve.gainForTable(
+                step.level, volumeDbSteps(audio, android.media.AudioDeviceInfo.TYPE_USB_HEADSET),
+            ),
+        )
+        if (!step.byListener) return
+        systemFade = null
+        onManualVolumeChange(step.level)
+        volumeTarget?.takeIf { it.transport === direct }?.let { target ->
+            dacMemory(context).saveVolume(target.dac, target.kind, step.level)
+        }
+    }
+
+    @Synchronized
+    private fun systemFadeLevel(context: Context): Float? {
+        systemFade?.let { return it }
+        val audio = context.getSystemService(AudioManager::class.java) ?: return null
+        val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+        return audio.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / max
+    }
+
+    /** The long-session fade under [VolumeScaling.SYSTEM]: the phone is turned down once a whole step is due. */
+    @Synchronized
+    private fun fadeSystemVolume(context: Context, level: Float) {
+        val follower = systemFollower ?: return
+        val audio = context.getSystemService(AudioManager::class.java) ?: return
+        val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+        systemFade = level
+        val due = ceil(level * max - 0.001f).toInt().coerceAtLeast(1)
+        if (due >= audio.getStreamVolume(AudioManager.STREAM_MUSIC)) return
+        follower.expect(due.toFloat() / max)
+        runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, due, 0) }
+        followSystemVolume(context)
+    }
+
+    /** An output came or went: the phone may now show another one's volume. */
+    @Synchronized
+    fun onOutputDevicesChanged(context: Context) {
+        systemFollower?.resettle(android.os.SystemClock.elapsedRealtime())
+        followSystemVolume(context)
+    }
 
     /** The app's own volume and pre-computed gain for an open bit-perfect mixer output. */
     private data class SinkVolume(
@@ -1841,13 +2035,19 @@ internal object BitPerfectOutput {
     }
 
     private fun mixerVolumeDbSteps(audio: AudioManager?): FloatArray? {
-        if (audio == null || Build.VERSION.SDK_INT < 28) return null
+        if (audio == null) return null
         val usb = MixerTransport.usbDevice(audio) ?: return null
+        return volumeDbSteps(audio, usb.type)
+    }
+
+    /** Android's decibels for each media volume step on a [deviceType] output; null when it gives none that hold up. */
+    private fun volumeDbSteps(audio: AudioManager, deviceType: Int): FloatArray? {
+        if (Build.VERSION.SDK_INT < 28) return null
         val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
         if (max <= 0) return null
-        val cached = mixerDbTableCache.computeIfAbsent(usb.type to max) {
+        val cached = mixerDbTableCache.computeIfAbsent(deviceType to max) {
             val raw = FloatArray(max + 1) { index ->
-                runCatching { audio.getStreamVolumeDb(AudioManager.STREAM_MUSIC, index, usb.type) }
+                runCatching { audio.getStreamVolumeDb(AudioManager.STREAM_MUSIC, index, deviceType) }
                     .getOrDefault(Float.NaN)
             }
             MediaVolumeCurve.validate(raw) ?: FloatArray(0)
@@ -1975,6 +2175,7 @@ internal object BitPerfectOutput {
     @Synchronized
     private fun onMediaVolumeChanged(context: Context) {
         try {
+            followSystemVolume(context)
             handleMediaVolumeChanged(context)
         } finally {
             publishMediaVolume()
@@ -2302,7 +2503,6 @@ internal object BitPerfectOutput {
     private fun isParkedPolicyCurrent(held: Parked): Boolean {
         val policy = held.policy ?: return false
         return effectiveMode == BitPerfectMode.USB_DIRECT && policy.revision == routeMemory.usbRevision &&
-            policy.softwareVolume == AppSettings.usbSoftwareVolume.value &&
             policy.convert == AppSettings.convertForLimitedDac.value
     }
 
@@ -2312,7 +2512,9 @@ internal object BitPerfectOutput {
             ?.let(UsbDirectDevices::manager)
             ?.let(UsbDirectDevices::audioDevice) != null
         if (usbStillAttached) handback.start() else handback.clear()
-        volumeState.leave(VolumeKind.DIRECT_HARDWARE, VolumeKind.DIRECT_SOFTWARE)
+        volumeState.leave(VolumeKind.DIRECT_HARDWARE, VolumeKind.DIRECT_SOFTWARE, VolumeKind.DIRECT_SYSTEM)
+        systemFollower = null
+        systemFade = null
         // Direct USB drove the DAC: Android's volume is due again.
         forgetMediaVolume()
         // Android drives the released DAC at full hardware volume, whichever
@@ -2419,6 +2621,7 @@ internal object BitPerfectOutput {
             val prefs = context.getSharedPreferences(CAPABILITY_PREFS, Context.MODE_PRIVATE)
             val legacy = prefs.all.keys.filter { it.startsWith(LEGACY_VOLUME_PREFIX) }
             prefs.edit().apply { legacy.forEach(::remove) }.apply()
+            context.getSharedPreferences(FIXED_VOLUME_PREFS, Context.MODE_PRIVATE).edit().clear().apply()
             routeMemory.clear()
             routeExhausted = false
             leadHeard = null

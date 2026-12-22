@@ -55,6 +55,7 @@ import androidx.compose.material.icons.rounded.LightMode
 import app.shift.player.data.settings.KeepScreenOnMode
 import androidx.compose.material.icons.automirrored.rounded.Notes
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Animation
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -89,6 +90,7 @@ import androidx.compose.material.icons.rounded.Draw
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.SignalCellularAlt
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.SurroundSound
 import androidx.compose.material.icons.rounded.Tune
@@ -105,6 +107,7 @@ import app.shift.player.data.lyrics.translationLanguageName
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -159,6 +162,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
@@ -189,6 +193,12 @@ import app.shift.player.playback.AudioOutputStatus
 import app.shift.player.playback.audio.bitperfect.BitPerfectDriver
 import app.shift.player.playback.audio.bitperfect.BitPerfectOutput
 import app.shift.player.playback.audio.bitperfect.DacMemory
+import app.shift.player.playback.audio.bitperfect.DacVolume
+import app.shift.player.playback.audio.bitperfect.UsbVolumeMode
+import app.shift.player.playback.audio.bitperfect.VolumeScaling
+import app.shift.player.playback.audio.bitperfect.usb.ConnectedDac
+import app.shift.player.playback.audio.bitperfect.usb.DacVolumeInfo
+import app.shift.player.playback.audio.bitperfect.usb.UsbHearingGuard
 import app.shift.player.data.settings.AutomixPerformanceMode
 import app.shift.player.R
 import app.shift.player.data.settings.AudioQuality
@@ -211,6 +221,7 @@ import app.shift.player.ui.player.VinylAppearanceEditor
 import app.shift.player.ui.player.fullBleedArtworkAvailable
 import app.shift.player.data.AppDiagnostics
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
@@ -583,6 +594,7 @@ fun SettingsScreen(
         }
 
         if (shows(SettingsCategory.USB_DAC)) {
+            ConnectedDacSection(search)
             UsbDacSettingsSection(
                 search = search,
                 context = context,
@@ -595,7 +607,6 @@ fun SettingsScreen(
                 usbHasHardwareVolume = usbHasHardwareVolume,
                 fixedVolumeDevice = fixedVolumeDevice,
                 softwareVolume = softwareVolume,
-                softwareVolumeEnabled = softwareVolumeEnabled,
                 dacAttached = dacAttached,
                 reconnectOnRateChange = reconnectOnRateChange,
                 leadInChoice = leadInChoice,
@@ -1105,7 +1116,10 @@ fun SettingsScreen(
                 SettingsRow(
                     icon = SfIcons.VisibilityOff,
                     title = hideSongStatusTitle,
-                    subtitle = stringResource(R.string.hide_song_status_subtitle),
+                    // The default layout and Stage never show it.
+                    subtitle = nowPlayingLayoutLabel(NowPlayingLayout.VINYL) + ", " +
+                        nowPlayingLayoutLabel(NowPlayingLayout.POSTER) + " · " +
+                        stringResource(R.string.hide_song_status_subtitle),
                     trailing = {
                         ExpressiveSwitch(
                             checked = hideSongStatus,
@@ -1408,7 +1422,6 @@ private class SettingsPrefs(
     val usbBitPerfectDriver: BitPerfectMode,
     val bitPerfectStatusState: androidx.compose.runtime.State<BitPerfectOutput.Status>,
     val bitPerfectReady: Boolean,
-    val softwareVolumeEnabled: Boolean,
     val softwareVolumeState: androidx.compose.runtime.State<Float?>,
     val dacVolumeState: androidx.compose.runtime.State<app.shift.player.playback.audio.bitperfect.usb.UsbVolume.Snapshot?>,
     val usbHasHardwareVolume: Boolean,
@@ -1491,7 +1504,6 @@ private fun rememberSettingsPrefs(): SettingsPrefs {
     val usbBitPerfectDriver by AppSettings.usbBitPerfectDriver.collectAsStateWithLifecycle()
     val bitPerfectStatusState = BitPerfectOutput.status.collectAsStateWithLifecycle()
     val bitPerfectReady by BitPerfectOutput.ready.collectAsStateWithLifecycle()
-    val softwareVolumeEnabled by AppSettings.usbSoftwareVolume.collectAsStateWithLifecycle()
     val softwareVolumeState = app.shift.player.playback.audio.bitperfect.DacVolume.softwareLevel.collectAsStateWithLifecycle()
     val dacVolumeState = BitPerfectOutput.hardwareVolume.collectAsStateWithLifecycle()
     val usbHasHardwareVolume by BitPerfectOutput.usbHasHardwareVolume.collectAsStateWithLifecycle()
@@ -1564,7 +1576,6 @@ private fun rememberSettingsPrefs(): SettingsPrefs {
         usbBitPerfectDriver = usbBitPerfectDriver,
         bitPerfectStatusState = bitPerfectStatusState,
         bitPerfectReady = bitPerfectReady,
-        softwareVolumeEnabled = softwareVolumeEnabled,
         softwareVolumeState = softwareVolumeState,
         dacVolumeState = dacVolumeState,
         usbHasHardwareVolume = usbHasHardwareVolume,
@@ -1798,7 +1809,7 @@ private fun AppearanceSettings(
                     )
                 }
                 val audioInfoLabel = stringResource(R.string.show_audio_info)
-                row(audioInfoLabel, skin, "flac", "bitrate", "sample rate", "bit depth", "channels") {
+                row(audioInfoLabel, skin, stringResource(R.string.audio_info_under_bar), "flac", "bitrate", "sample rate", "bit depth", "channels", "lossless") {
                     SettingsRow(
                         icon = SfIcons.GraphicEq,
                         title = audioInfoLabel,
@@ -2329,6 +2340,19 @@ private fun SettingsGroupScope.barTabRows() {
     row(folders, "folders", "tab", "bar", "navigation", "bottom bar") {
         BarTabSettingsRow(folders, SfIcons.Folder, AppSettings.barFoldersTab, AppSettings::setBarFoldersTab)
     }
+}
+
+/** Where the audio information stands, under its own switch; its state collected here, not in the page. */
+@Composable
+private fun AudioInfoUnderBarRow() {
+    val on by AppSettings.audioInfoUnderBar.collectAsStateWithLifecycle()
+    SettingsRow(
+        icon = SfIcons.Tune,
+        title = stringResource(R.string.audio_info_under_bar),
+        subtitle = stringResource(R.string.audio_info_under_bar_subtitle),
+        trailing = { ExpressiveSwitch(checked = on, onCheckedChange = AppSettings::setAudioInfoUnderBar) },
+        onClick = { AppSettings.setAudioInfoUnderBar(!on) },
+    )
 }
 
 /** One of the floating bar's optional tabs, as a switch; its state collected here, not in the page. */
@@ -3971,6 +3995,8 @@ fun SettingsChoicePage(
                                 trailing = { ExpressiveSwitch(checked = audioInfoShown, onCheckedChange = setAudioInfoShown) },
                                 onClick = { setAudioInfoShown(!audioInfoShown) },
                             )
+                            // Stage has it at its foot, with no bar's label to take the place of.
+                            if (audioInfoShown && skin != NowPlayingLayout.STAGE) AudioInfoUnderBarRow()
                             SettingsRow(
                                 icon = SfIcons.Appearance,
                                 title = stringResource(R.string.player_amoled_black),
@@ -4074,7 +4100,7 @@ fun SettingsChoicePage(
                 )
             }
             SettingsChoiceKind.LYRICS_APPEARANCE -> {
-                LyricsAppearanceSettings(Modifier.fillMaxWidth().padding(ROW_INSET))
+                LyricsAppearanceSettings()
             }
             SettingsChoiceKind.MOTION_ART_WIFI, SettingsChoiceKind.MOTION_ART_CELLULAR ->
                 MotionArtQualityChoice(wifi = choice == SettingsChoiceKind.MOTION_ART_WIFI, onChosen = onChosen)
@@ -4179,6 +4205,213 @@ private fun StageDiffuseOptionRow() {
     )
 }
 
+/** Who sets the attached DAC's loudness on Direct USB. Its state is read here, not in the page. */
+@Composable
+private fun VolumeScalingSettingsRow(title: String) {
+    val context = LocalContext.current
+    val scaling by BitPerfectOutput.volumeScaling.collectAsStateWithLifecycle()
+    val chosen = scaling ?: return
+    SettingsRow(
+        icon = SfIcons.VolumeUp,
+        title = title,
+        subtitle = stringResource(
+            when (chosen) {
+                VolumeScaling.NONE -> R.string.usb_volume_scaling_none_subtitle
+                VolumeScaling.SYSTEM -> R.string.usb_volume_scaling_system_subtitle
+                VolumeScaling.APP -> R.string.usb_volume_scaling_app_subtitle
+            },
+        ),
+    )
+    SegmentedControl(
+        options = listOf(
+            stringResource(R.string.usb_volume_scaling_none),
+            stringResource(R.string.usb_volume_scaling_system),
+            stringResource(R.string.usb_volume_scaling_app),
+        ),
+        selectedIndex = chosen.ordinal,
+        onSelect = { BitPerfectOutput.chooseVolumeScaling(context, VolumeScaling.entries[it]) },
+        modifier = Modifier.padding(start = TEXT_INSET, end = ROW_INSET, bottom = 14.dp),
+    )
+    if (chosen == VolumeScaling.NONE) HardwareVolumeRow()
+}
+
+/**
+ * The DAC's own volume in its own decibels, which is all that sets the loudness without scaling.
+ * It shows what the DAC answered rather than what was asked for. Nothing for a DAC that has none,
+ * and it can only be set while Direct USB holds the DAC.
+ */
+@Composable
+private fun HardwareVolumeRow() {
+    val known by BitPerfectOutput.usbHasHardwareVolume.collectAsStateWithLifecycle()
+    val volume by BitPerfectOutput.hardwareVolume.collectAsStateWithLifecycle()
+    val read by DacVolume.readDb.collectAsStateWithLifecycle()
+    val title = stringResource(R.string.dac_volume_hardware)
+    val open = volume?.takeIf { it.available && it.maxDb > it.minDb }
+    val answered = read
+    if (open == null || answered == null) {
+        if (known) {
+            SettingsRow(
+                icon = SfIcons.VolumeUp,
+                title = title,
+                subtitle = stringResource(R.string.usb_volume_waiting),
+            )
+        }
+        return
+    }
+    // Where the finger is, until the DAC has answered.
+    var wanted by remember { mutableStateOf<Double?>(null) }
+    LaunchedEffect(wanted, answered) {
+        val asked = wanted ?: return@LaunchedEffect
+        if (kotlin.math.abs(asked - answered) > maxOf(open.stepDb, 0.05)) delay(DAC_ANSWER_MS)
+        wanted = null
+    }
+    val shown = wanted ?: answered
+    val at = shown.coerceIn(open.minDb, open.maxDb)
+    val press = dacPressDb(open.stepDb)
+    val ask: (Double) -> Unit = { db ->
+        val target = db.coerceIn(open.minDb, open.maxDb)
+        wanted = target
+        DacVolume.setDb(target)
+    }
+    SliderRow(
+        icon = SfIcons.VolumeUp,
+        title = title,
+        subtitle = stringResource(R.string.dac_volume_own_range, dacNumber(open.minDb), dacNumber(open.maxDb)),
+        value = signedDb(shown, open.stepDb),
+        sliderValue = at.toFloat(),
+        onSliderValue = { ask(snapDb(it.toDouble(), open.minDb, open.stepDb)) },
+        valueRange = open.minDb.toFloat()..open.maxDb.toFloat(),
+        steps = 0,
+    )
+    Row(
+        modifier = Modifier.padding(start = TEXT_INSET, end = ROW_INSET, bottom = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        FilledTonalIconButton(
+            onClick = { ask(at - press) },
+            enabled = at > open.minDb,
+            modifier = Modifier.weight(1f),
+        ) {
+            Icon(Icons.Rounded.Remove, contentDescription = stringResource(R.string.dac_volume_lower))
+        }
+        FilledTonalIconButton(
+            onClick = { ask(at + press) },
+            enabled = at < open.maxDb,
+            modifier = Modifier.weight(1f),
+        ) {
+            Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.dac_volume_raise))
+        }
+    }
+}
+
+/** How long the row holds a level the DAC has not confirmed. */
+private const val DAC_ANSWER_MS = 1_000L
+
+/** `+3.0 dB`, `0.0 dB`, `\u221223.5 dB`, with a second decimal for a DAC whose steps need one; silence is `\u2212\u221e dB`. */
+internal fun signedDb(db: Double, stepDb: Double): String {
+    if (db == Double.NEGATIVE_INFINITY) return "\u2212\u221e dB"
+    val tenths = stepDb * 10
+    val decimals = if (stepDb < 0.1 || kotlin.math.abs(tenths - kotlin.math.round(tenths)) < 1e-6) 1 else 2
+    val size = "%.${decimals}f".format(java.util.Locale.ROOT, kotlin.math.abs(db))
+    val sign = when {
+        size.all { it == '0' || it == '.' } -> ""
+        db > 0 -> "+"
+        else -> "\u2212"
+    }
+    return "$sign$size dB"
+}
+
+/** One press: the DAC's own step, or as many of them as make half a decibel where they are finer. */
+internal fun dacPressDb(stepDb: Double): Double =
+    if (stepDb <= 0.0) 0.5 else stepDb * kotlin.math.ceil(0.5 / stepDb - 1e-9).coerceAtLeast(1.0)
+
+/** The step of the DAC nearest to [db], counted from its minimum. */
+internal fun snapDb(db: Double, minDb: Double, stepDb: Double): Double =
+    if (stepDb <= 0.0) db else minDb + kotlin.math.round((db - minDb) / stepDb) * stepDb
+
+/** What the plugged-in USB DAC says it is; not on screen without one. It only tells, so nothing here is tapped. */
+@Composable
+@NonRestartableComposable
+private fun ConnectedDacSection(search: SettingsSearch) {
+    val attached = rememberUsbDacAttached()
+    val known by ConnectedDac.info.collectAsStateWithLifecycle()
+    val dac = known?.takeIf { attached } ?: return
+    val title = stringResource(R.string.connected_dac)
+    val rates = stringResource(R.string.dac_sample_rates) to dacRates(dac.sampleRatesHz)
+    val depth = stringResource(R.string.dac_bit_depth) to dacDepths(dac.bitDepths)
+    val volume = stringResource(R.string.dac_volume_control) to when (val own = dac.volume) {
+        is DacVolumeInfo.Own -> if (own.minDb != null && own.maxDb != null) {
+            stringResource(R.string.dac_volume_own_range, dacNumber(own.minDb), dacNumber(own.maxDb))
+        } else {
+            stringResource(R.string.dac_volume_own)
+        }
+        DacVolumeInfo.None -> stringResource(R.string.dac_volume_none)
+        null -> null
+    }
+    val audioClass = stringResource(R.string.dac_audio_class) to dac.audioClass
+    val usbId = stringResource(R.string.dac_usb_id) to dac.usbId
+    SearchableSettingsGroup(search, header = title, keepHeader = true) {
+        row(
+            dac.name, dac.maker, rates.first, depth.first, volume.first, audioClass.first, usbId.first,
+            "usb", "dac", "uac", "khz", "vendor", "hardware",
+        ) {
+            Column(Modifier.padding(bottom = 10.dp)) {
+                SettingsRow(
+                    icon = SfIcons.Usb,
+                    title = dac.name,
+                    subtitle = dac.maker?.takeUnless { dac.name.contains(it, ignoreCase = true) },
+                    titleMaxLines = 2,
+                )
+                for ((label, value) in listOf(rates, depth, volume, audioClass, usbId)) {
+                    if (value != null) DacFactRow(label, value)
+                }
+            }
+        }
+    }
+    // The page's next card has no header of its own to stand off by.
+    if (search.inPage) Spacer(Modifier.height(26.dp))
+}
+
+/** The value stands under its label: a DAC may name ten sample rates, and labels are long in some languages. */
+@Composable
+private fun DacFactRow(label: String, value: String) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {}
+            .padding(start = TEXT_INSET, end = ROW_INSET, top = 5.dp, bottom = 5.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+    }
+}
+
+/**
+ * The option to light for the [saved] value; [default]'s for one that is no longer offered. Every
+ * offered value lights its own, or a choice that was made looks as if it had not taken.
+ */
+internal fun <T> List<T>.shownIndex(saved: T, default: T): Int =
+    indexOf(saved).takeIf { it >= 0 } ?: indexOf(default).coerceAtLeast(0)
+
+/** `44.1, 48, 96 kHz`; null when the DAC has named none. */
+internal fun dacRates(ratesHz: List<Int>): String? = ratesHz.takeIf { it.isNotEmpty() }
+    ?.joinToString(", ", postfix = " kHz") { dacNumber(it / 1000.0) }
+
+/** `16, 24, 32-bit`; null when none is known. */
+internal fun dacDepths(bits: List<Int>): String? = bits.takeIf { it.isNotEmpty() }?.joinToString(", ", postfix = "-bit")
+
+/** One decimal at most, and none for a whole number. */
+internal fun dacNumber(value: Double): String =
+    "%.1f".format(java.util.Locale.ROOT, value).removeSuffix(".0").let { if (it == "-0") "0" else it }
+
 @Composable
 private fun UsbDacSettingsSection(
     search: SettingsSearch,
@@ -4192,7 +4425,6 @@ private fun UsbDacSettingsSection(
     usbHasHardwareVolume: Boolean,
     fixedVolumeDevice: BitPerfectOutput.FixedVolumeDevice?,
     softwareVolume: Float?,
-    softwareVolumeEnabled: Boolean,
     dacAttached: Boolean,
     reconnectOnRateChange: Boolean?,
     leadInChoice: Int?,
@@ -4235,7 +4467,9 @@ private fun UsbDacSettingsSection(
                 onClick = { AppSettings.setBitPerfectEnabled(!bitPerfectEnabled) },
             )
         }
-        if ((fixedVolumeDevice != null || outputStatus.isUsb) && !hasVerifiedUsbHardwareVolume) {
+        // Also for a DAC with its own volume while Shift's is the one in use.
+        val shiftVolume = bitPerfectMode == BitPerfectMode.USB_DIRECT && softwareVolume != null
+        if ((fixedVolumeDevice != null || outputStatus.isUsb) && (!hasVerifiedUsbHardwareVolume || shiftVolume)) {
             val level = softwareVolume
             val title = stringResource(R.string.dac_volume)
             row(title, "volume", "usb", "dac", divided = false) {
@@ -4261,8 +4495,8 @@ private fun UsbDacSettingsSection(
                         icon = SfIcons.VolumeUp,
                         title = title,
                         subtitle = stringResource(when {
-                            bitPerfectStatus.driver == BitPerfectDriver.USB_DIRECT.label &&
-                                bitPerfectStatus.active -> R.string.usb_volume_fixed
+                            bitPerfectStatus.driver == BitPerfectDriver.USB_DIRECT.label && bitPerfectStatus.active &&
+                                bitPerfectStatus.selectedVolumeMode == UsbVolumeMode.FIXED -> R.string.usb_volume_fixed
                             bitPerfectStatus.active -> R.string.usb_volume_android
                             bitPerfectMode == BitPerfectMode.USB_DIRECT -> R.string.usb_volume_waiting
                             else -> R.string.usb_volume_android
@@ -4271,16 +4505,10 @@ private fun UsbDacSettingsSection(
                 }
             }
         }
-        if (bitPerfectMode == BitPerfectMode.USB_DIRECT && fixedVolumeDevice != null && !hasVerifiedUsbHardwareVolume) {
-            val title = stringResource(R.string.usb_software_volume)
-            row(title, "volume", "usb", "dac", divided = false) {
-                SettingsSubRow(
-                    icon = SfIcons.VolumeUp,
-                    title = title,
-                    subtitle = stringResource(R.string.usb_software_volume_subtitle),
-                    checked = softwareVolumeEnabled,
-                    onCheckedChange = AppSettings::setUsbSoftwareVolume,
-                )
+        if (bitPerfectMode == BitPerfectMode.USB_DIRECT && fixedVolumeDevice != null) {
+            val title = stringResource(R.string.usb_volume_scaling)
+            row(title, stringResource(R.string.dac_volume_hardware), "volume", "usb", "dac", "uac", "scaling", "gain", "software", "hardware") {
+                VolumeScalingSettingsRow(title)
             }
         }
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -4466,7 +4694,7 @@ private fun UsbDacSettingsSection(
         }
         if (hearingFadeEnabled || search.isFiltering) {
             val triggerTitle = stringResource(R.string.usb_hearing_fade_trigger)
-            val minuteChoices = app.shift.player.playback.audio.bitperfect.usb.UsbHearingGuard.TRIGGER_MINUTES_CHOICES
+            val minuteChoices = UsbHearingGuard.TRIGGER_MINUTES_CHOICES
             row(triggerTitle, "iem", "hearing", "minutes", "timer", "delay") {
                 SettingsRow(
                     icon = SfIcons.Clock,
@@ -4474,7 +4702,7 @@ private fun UsbDacSettingsSection(
                 )
                 SegmentedControl(
                     options = minuteChoices.map { stringResource(R.string.usb_hearing_fade_minutes_value, it) },
-                    selectedIndex = minuteChoices.indexOf(hearingFadeMinutes).coerceAtLeast(3),
+                    selectedIndex = minuteChoices.shownIndex(hearingFadeMinutes, default = UsbHearingGuard.DEFAULT_TRIGGER_MINUTES),
                     onSelect = { AppSettings.setUsbHearingFadeMinutes(minuteChoices[it]) },
                     modifier = Modifier.padding(start = TEXT_INSET, end = ROW_INSET, bottom = 14.dp),
                 )
@@ -4530,7 +4758,7 @@ private fun UsbDacSettingsSection(
                     stringResource(R.string.usb_queue_balanced),
                     stringResource(R.string.usb_queue_low_cpu),
                 ),
-                selectedIndex = profiles.indexOf(queueProfile).coerceAtLeast(1),
+                selectedIndex = profiles.shownIndex(queueProfile, default = "BALANCED"),
                 onSelect = { AppSettings.setUsbQueueProfile(profiles[it]) },
                 modifier = Modifier.padding(start = TEXT_INSET, end = ROW_INSET, bottom = 14.dp),
             )

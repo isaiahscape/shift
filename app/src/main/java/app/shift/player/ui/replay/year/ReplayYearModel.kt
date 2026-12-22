@@ -45,12 +45,12 @@ enum class YearSlide {
             else -> 1_600L
         }
 
-    /** Where the card's palette is turned on the colour wheel, as the Replay story does. */
+    /** Where the card's palette is turned on the colour wheel, so that no two cards look alike. */
     val hue: Float
         get() = HUES[ordinal]
 
     private companion object {
-        // Irregular steps for the reason in storyHue: an even walk looks like a demo.
+        // Irregular steps: an even walk round the wheel looks like a colour picker's demo.
         val HUES = floatArrayOf(0f, 40f, 75f, 120f, 160f, 205f, 235f, 270f, 300f, 330f, 20f, 100f, 180f)
     }
 }
@@ -155,6 +155,18 @@ class ReplayYear(val data: ReplayYearData) {
             if (today.month == Month.DECEMBER) today.year else null
 
         /**
+         * The years the Replay page can tell on [today], the one it would
+         * rather tell first. This is the only story it has, so it is up all
+         * year; in January the year that just ended says more than a few days.
+         */
+        fun yearsOnReplayPage(today: LocalDate): List<Int> =
+            if (today.month == Month.JANUARY) listOf(today.year - 1, today.year) else listOf(today.year)
+
+        internal suspend fun read(years: List<Int>): ReplayYear? = years.firstNotNullOfOrNull { year ->
+            ListeningStats.year(year).takeUnless { it.summary.isEmpty }?.let(::ReplayYear)
+        }
+
+        /**
          * The song most played by [artist], other than any in [avoid].
          *
          * Matched on the lead name of each song's credit, the same way the
@@ -197,7 +209,10 @@ class ReplayYear(val data: ReplayYearData) {
 }
 
 /**
- * The year the button on Home offers, or null while there is none.
+ * The year Replay's button offers, or null while there is none: on Home only in
+ * December, on the Replay page always. The story keeps its year while it is up:
+ * [storyOpen] matters to the first read alone, when the app comes back to a
+ * story left open, and a new year handed to one being told would start it over.
  *
  * Read a moment after Home appears rather than with it: Home's first frame is
  * the app opening, and a dozen month files are not worth a dropped frame of it.
@@ -205,16 +220,24 @@ class ReplayYear(val data: ReplayYearData) {
  * in the background is the year that opens.
  */
 @Composable
-fun rememberReplayYear(active: Boolean): ReplayYear? {
+fun rememberReplayYear(onHome: Boolean, onReplayPage: Boolean, storyOpen: Boolean): ReplayYear? {
     var year by remember { mutableStateOf<ReplayYear?>(null) }
-    LaunchedEffect(active) {
+    // The page the story was opened from has read it already, so opening it
+    // leaves both of these as they are.
+    val active = onHome || onReplayPage || storyOpen
+    LaunchedEffect(active, onReplayPage) {
         if (!active) return@LaunchedEffect
-        val shown = ReplayYear.yearShown(LocalDate.now()) ?: run { year = null; return@LaunchedEffect }
-        delay(HOME_SETTLE_MS)
+        val today = LocalDate.now()
+        val anyTime = onReplayPage || storyOpen
+        val years = if (anyTime) ReplayYear.yearsOnReplayPage(today) else listOfNotNull(ReplayYear.yearShown(today))
+        if (years.isEmpty()) {
+            year = null
+            return@LaunchedEffect
+        }
+        if (!anyTime) delay(HOME_SETTLE_MS)
         var seenChanges = ListeningStats.changes.value
         var seenPeers = ListeningStats.peerRevision.value
-        val data = ListeningStats.year(shown)
-        year = if (data.summary.isEmpty) null else ReplayYear(data)
+        year = ReplayYear.read(years)
         merge(
             ListeningStats.changes,
             ListeningStats.peerRevision,
@@ -224,8 +247,7 @@ fun rememberReplayYear(active: Boolean): ReplayYear? {
             if (curChanges == seenChanges && curPeers == seenPeers) return@collectLatest
             seenChanges = curChanges
             seenPeers = curPeers
-            val refreshed = ListeningStats.year(shown)
-            year = if (refreshed.summary.isEmpty) null else ReplayYear(refreshed)
+            year = ReplayYear.read(years)
         }
     }
     return year

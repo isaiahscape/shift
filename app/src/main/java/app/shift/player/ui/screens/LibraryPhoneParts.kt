@@ -1,9 +1,6 @@
 package app.shift.player.ui.screens
 
 import android.content.Context
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Dns
@@ -13,34 +10,27 @@ import androidx.compose.material.icons.rounded.Lan
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.shift.player.R
 import app.shift.player.data.OfflinePlaylist
 import app.shift.player.data.model.ShelfItem
 import app.shift.player.data.settings.AppSettings
-import app.shift.player.data.settings.LocalMusicLayout
 import app.shift.player.data.sources.BrowseNode
 import app.shift.player.data.sources.SourceRegistry
 import app.shift.player.data.sources.server.ServerPages
 import app.shift.player.data.spotify.LocalPlaylist
 import app.shift.player.download.Downloads
 import app.shift.player.download.SavedCollection
-import app.shift.player.ui.components.PAGE_GUTTER
-import app.shift.player.ui.components.ReplayCardRowSkeleton
-import app.shift.player.ui.replay.ReplayCardRow
-import app.shift.player.ui.replay.ReplayHeroCard
-import app.shift.player.ui.replay.ReplayStoryPage
 
-// The phone's halves of the shared Library page: its list of folders, what
-// sits on its "On device" shelf, and the way in to Replay at its head.
+// The phone's halves of the shared Library page: its list of folders and what
+// sits on its "On device" shelf.
 
 /**
- * The phone's folders, drawn as a list under the Replay cards: the song cache when Settings has it shown, and the two remote
- * libraries it can reach.
+ * The phone's folders, drawn as a list under the Top picks: the song cache when
+ * Settings has it shown, and the remote libraries it can reach. Downloads is
+ * Library's: a row of its list, or in its menu while it is laid out in tabs.
  */
 @Composable
 fun libraryLinks(): List<LibraryLink> {
@@ -48,7 +38,6 @@ fun libraryLinks(): List<LibraryLink> {
     val smbHost by AppSettings.smbHost.collectAsStateWithLifecycle()
     val smbShare by AppSettings.smbShare.collectAsStateWithLifecycle()
     val showCacheFolder by AppSettings.showCacheFolder.collectAsStateWithLifecycle()
-    val libraryLayout by AppSettings.localMusicLayout.collectAsStateWithLifecycle()
     val sources by SourceRegistry.configs.collectAsStateWithLifecycle()
     fun link(title: String, subtitle: String, browseId: String, icon: ImageVector = deviceFolderIcon(browseId) ?: Icons.Rounded.Cloud) = LibraryLink(
         item = ShelfItem(
@@ -61,12 +50,6 @@ fun libraryLinks(): List<LibraryLink> {
         icon = icon,
     )
     return listOfNotNull(
-        // A row of Library's own list, so here only while Library is laid out in tabs.
-        link(
-            stringResource(R.string.downloads),
-            stringResource(R.string.downloaded_songs),
-            "local:downloads",
-        ).takeIf { libraryLayout == LocalMusicLayout.TABS },
         // Opt-in from Settings → Storage: what the song cache is holding from
         // addons. See [app.shift.player.playback.AudioCache.cachedSongs].
         link(
@@ -172,44 +155,3 @@ fun deviceFolderIcon(browseId: String): ImageVector? = when (browseId) {
 
 /** The Cached songs folder's page id — one of the `local:` device folders. */
 const val CACHE_FOLDER_BROWSE_ID = "local:cache"
-
-/**
- * The phone's way in to Replay: its row of headline cards, placeholders for
- * them while the history is read, and nothing at all while there is not yet
- * enough listening to deal them — Settings still opens Replay either way. The
- * year story's button sits under them while there is a year to tell.
- */
-@Composable
-fun LibraryReplayEntry(
-    cards: List<ReplayHeroCard>,
-    loading: Boolean,
-    holder: String,
-    memberSince: String?,
-    year: ReplayYearBadge?,
-    onOpenReplay: (ReplayStoryPage) -> Unit,
-) {
-    Column {
-        if (loading) {
-            ReplayCardRowSkeleton()
-        } else if (cards.isNotEmpty()) {
-            ReplayCardRow(
-                cards = cards,
-                holder = holder,
-                memberSince = memberSince,
-                onCardClick = onOpenReplay,
-                modifier = Modifier.padding(vertical = 6.dp),
-                contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
-            )
-        }
-        if (year != null) {
-            ReplayYearButton(
-                badge = year,
-                height = REPLAY_YEAR_BUTTON_HEIGHT,
-                modifier = Modifier.padding(horizontal = PAGE_GUTTER, vertical = 6.dp),
-            )
-        }
-    }
-}
-
-/** Tall enough for a thumb, as it is a button of its own here. */
-private val REPLAY_YEAR_BUTTON_HEIGHT = 44.dp

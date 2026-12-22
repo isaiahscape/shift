@@ -18,6 +18,7 @@ import android.os.Build
 import android.util.Log
 import androidx.annotation.RequiresApi
 import java.nio.ByteBuffer
+import app.shift.player.playback.AudioRouting
 
 /** How a Direct PCM track is steered to its device. */
 internal enum class DirectRouting(val requiresReportedRoute: Boolean) {
@@ -80,7 +81,7 @@ internal class DirectAudioTrackTransport private constructor(
     override val driver = BitPerfectDriver.DIRECT_PCM
     override val startHeadroomFrames: Int get() = bufferSizeFrames.toInt()
     override val deviceName: String =
-        device.productName?.toString().orEmpty().ifBlank { "Wired Hi-Res DAC" }
+        AudioRouting.shownName(device).ifBlank { "Wired Hi-Res DAC" }
 
     private val session = AudioTrackTransportSession(
         track, device, sampleRate, channelCount, outputBits,

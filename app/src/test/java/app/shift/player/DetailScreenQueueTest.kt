@@ -1,5 +1,6 @@
 package app.shift.player
 
+import app.shift.player.data.LocalGroups
 import app.shift.player.data.listentogether.PartyTrack
 import app.shift.player.data.model.PlaybackSourceType
 import app.shift.player.data.model.QueueTier
@@ -26,6 +27,9 @@ class DetailScreenQueueTest {
         // An exiting page is still drawn by AnimatedContent after it leaves the stack.
         assertEquals(SongSort.DATE_ADDED_DESC, songSortForBrowseId("VLfirst", sorts))
         assertEquals(SongSort.DEFAULT, songSortForBrowseId("VLnot-saved", sorts))
+        // An artist page has no sort button to take a saved order off again.
+        val artist = LocalGroups.artistPageId("local:all", "Band")
+        assertEquals(SongSort.DEFAULT, songSortForBrowseId(artist, mapOf(artist to SongSort.TITLE_ASC)))
     }
 
     private fun testSong(

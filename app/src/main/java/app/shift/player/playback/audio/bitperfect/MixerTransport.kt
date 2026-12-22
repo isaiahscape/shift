@@ -22,6 +22,7 @@ import java.nio.ByteBuffer
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import app.shift.player.playback.audio.bitperfect.usb.ConnectedDac
 
 /**
  * Android 14's bit-perfect mixer: the app asks AudioFlinger to open the USB
@@ -54,7 +55,7 @@ internal class MixerTransport private constructor(
 
     override val driver = BitPerfectDriver.ANDROID_MIXER
     override val startHeadroomFrames: Int get() = bufferSizeFrames.toInt()
-    override val deviceName: String = device.productName?.toString().orEmpty().ifBlank { "USB audio" }
+    override val deviceName: String = ConnectedDac.nameFor(device.productName?.toString().orEmpty()).ifBlank { "USB audio" }
 
     private val session = AudioTrackTransportSession(
         track, device, sampleRate, channelCount, outputBits, verifyMixer, restoreMixer,

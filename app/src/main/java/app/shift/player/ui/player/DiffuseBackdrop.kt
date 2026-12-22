@@ -26,6 +26,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import app.shift.player.data.settings.AppSettings
+import kotlinx.coroutines.delay
 
 /**
  * Diffuse's picture of the playing song, faded in with its first frame. Nothing
@@ -61,10 +62,18 @@ internal fun DiffuseBackdrop(modifier: Modifier) {
             ) {
                 onSurface { surface, _, _ ->
                     lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                        try {
-                            DiffuseLink.stream(context, component, surface, width, height) { live = true }
-                        } finally {
-                            live = false
+                        // Diffuse can stop by itself, or miss one start: it is asked again for as
+                        // long as this is on screen, less often while it gives nothing.
+                        var wait = RETRY_MS
+                        while (DiffuseLink.state.value == DiffuseLink.State.READY) {
+                            val played = try {
+                                DiffuseLink.stream(context, component, surface, width, height) { live = true }
+                            } finally {
+                                live = false
+                            }
+                            if (played) wait = RETRY_MS
+                            delay(wait)
+                            wait = (wait * 2).coerceAtMost(MAX_RETRY_MS)
                         }
                     }
                 }
@@ -96,6 +105,8 @@ private fun Modifier.stretchedFrom(width: Int, height: Int, alpha: () -> Float):
     }
 
 private const val ALMOST_NOTHING = 1f / 255f
+private const val RETRY_MS = 1_000L
+private const val MAX_RETRY_MS = 30_000L
 
 private val Shade = Brush.verticalGradient(
     0f to Color.Black.copy(alpha = 0.34f),

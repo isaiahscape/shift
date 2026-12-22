@@ -469,7 +469,6 @@ object AppSettings {
     /** Remembers the user's chosen USB driver across Bit-Perfect Off/On toggles. */
     val usbBitPerfectDriver = MutableStateFlow(defaultBitPerfectMode())
 
-    val usbSoftwareVolume = MutableStateFlow(false)
     val usbQueueProfile = MutableStateFlow("BALANCED")
     val usbAdaptiveQueue = MutableStateFlow(true)
     val usbSafetyPlugEnabled = MutableStateFlow(true)
@@ -664,6 +663,12 @@ object AppSettings {
     val showVinylAudioInfo = MutableStateFlow(false)
     val showPosterAudioInfo = MutableStateFlow(false)
     val showStageAudioInfo = MutableStateFlow(false)
+
+    /**
+     * Whether the audio information, where it is shown, stands under the progress
+     * bar in place of the quality badge. Stage has it at its foot either way.
+     */
+    val audioInfoUnderBar = MutableStateFlow(false)
     val playerAmoledBlack = MutableStateFlow(false)
     val stageDiffuseBackground = MutableStateFlow(false)
     val posterVisualizer = MutableStateFlow(false)
@@ -1230,7 +1235,6 @@ object AppSettings {
         wiredHiResDriver.value = runCatching {
             WiredHiResDriver.valueOf(prefs.getString(KEY_WIRED_HIRES_DRIVER, null) ?: WiredHiResDriver.AUTO.name)
         }.getOrDefault(WiredHiResDriver.AUTO)
-        usbSoftwareVolume.value = prefs.getBoolean("usb_software_volume", false)
         usbQueueProfile.value = prefs.getString(KEY_USB_QUEUE_PROFILE, "BALANCED") ?: "BALANCED"
         usbAdaptiveQueue.value = prefs.getBoolean(KEY_USB_ADAPTIVE_QUEUE, true)
         usbSafetyPlugEnabled.value = prefs.getBoolean(KEY_USB_SAFETY_PLUG_ENABLED, true)
@@ -1328,6 +1332,7 @@ object AppSettings {
         showVinylAudioInfo.value = prefs.getBoolean(KEY_SHOW_VINYL_AUDIO_INFO, legacyAudioInfoDefault)
         showPosterAudioInfo.value = prefs.getBoolean(KEY_SHOW_POSTER_AUDIO_INFO, legacyAudioInfoDefault)
         showStageAudioInfo.value = prefs.getBoolean(KEY_SHOW_STAGE_AUDIO_INFO, legacyAudioInfoDefault)
+        audioInfoUnderBar.value = prefs.getBoolean(KEY_AUDIO_INFO_UNDER_BAR, false)
         playerAmoledBlack.value = prefs.getBoolean(KEY_PLAYER_AMOLED_BLACK, false)
         stageDiffuseBackground.value = prefs.getBoolean(KEY_STAGE_DIFFUSE_BACKGROUND, false)
         posterVisualizer.value = prefs.getBoolean(KEY_POSTER_VISUALIZER, false)
@@ -2321,6 +2326,11 @@ object AppSettings {
         prefs.edit().putBoolean(key, value).apply()
     }
 
+    fun setAudioInfoUnderBar(value: Boolean) {
+        audioInfoUnderBar.value = value
+        prefs.edit().putBoolean(KEY_AUDIO_INFO_UNDER_BAR, value).apply()
+    }
+
     fun setPlayerAmoledBlack(value: Boolean) {
         playerAmoledBlack.value = value
         prefs.edit().putBoolean(KEY_PLAYER_AMOLED_BLACK, value).apply()
@@ -2474,11 +2484,6 @@ object AppSettings {
     fun setWiredHiResDriver(value: WiredHiResDriver) {
         wiredHiResDriver.value = value
         prefs.edit().putString(KEY_WIRED_HIRES_DRIVER, value.name).apply()
-    }
-
-    fun setUsbSoftwareVolume(value: Boolean) {
-        usbSoftwareVolume.value = value
-        prefs.edit().putBoolean("usb_software_volume", value).apply()
     }
 
     fun setUsbQueueProfile(value: String) {
@@ -3417,6 +3422,7 @@ object AppSettings {
     private const val KEY_SHOW_VINYL_AUDIO_INFO = "show_vinyl_audio_info"
     private const val KEY_SHOW_POSTER_AUDIO_INFO = "show_poster_audio_info"
     private const val KEY_SHOW_STAGE_AUDIO_INFO = "show_stage_audio_info"
+    private const val KEY_AUDIO_INFO_UNDER_BAR = "audio_info_under_bar"
     private const val KEY_PLAYER_AMOLED_BLACK = "player_amoled_black"
     private const val KEY_STAGE_DIFFUSE_BACKGROUND = "stage_diffuse_background"
     private const val KEY_USB_QUEUE_PROFILE = "usb_queue_profile"

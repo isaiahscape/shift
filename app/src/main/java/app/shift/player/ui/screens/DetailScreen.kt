@@ -56,6 +56,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -105,6 +106,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -135,6 +137,8 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
@@ -2387,7 +2391,9 @@ private fun DetailSearchField(
 internal fun songSortForBrowseId(
     browseId: String,
     preferences: Map<String, SongSort>,
-): SongSort = preferences[browseId] ?: SongSort.DEFAULT
+): SongSort =
+    // An artist page has no sort button, so an order picked when it had one must not stay on it.
+    if (LocalGroups.isArtist(browseId)) SongSort.DEFAULT else preferences[browseId] ?: SongSort.DEFAULT
 
 internal fun List<Song>.sortedForDetail(
     sort: SongSort,
@@ -2676,6 +2682,7 @@ private fun PageBackground(
             .coerceIn(HEADER_ART_PX, 1600)
     }
     val art = rememberHighResArtRequest(heroUrl ?: page.thumbnailUrl, maxPx = heroMaxPx)
+    val topFadePx = topFadeHeight()
 
     Box(modifier.clipToBounds()) {
         Box(
@@ -2704,6 +2711,10 @@ private fun PageBackground(
                                             0.90f to Color.Black.copy(alpha = 0.14f),
                                             1.00f to Color.Transparent,
                                         ),
+                                        blendMode = BlendMode.DstIn,
+                                    )
+                                    drawRect(
+                                        topFade(Color.Black, topFadePx, from = -listState.headerTop(size.height), comesIn = true),
                                         blendMode = BlendMode.DstIn,
                                     )
                                 }
@@ -2753,7 +2764,10 @@ private fun PageBackground(
                                 0.94f to palette.wash.copy(alpha = 0.95f),
                                 1.00f to palette.wash,
                             ),
-                        ),
+                        )
+                        .drawBehind {
+                            drawRect(topFade(palette.wash, topFadePx, from = -listState.headerTop(size.height), comesIn = false))
+                        },
                 )
             }
         }
@@ -2771,6 +2785,32 @@ private fun PageBackground(
  */
 private fun LazyListState.headerTop(artHeightPx: Float): Float =
     if (firstVisibleItemIndex == 0) -firstVisibleItemScrollOffset.toFloat() else -artHeightPx * 2f
+
+/**
+ * How far down the page a picture that starts under the status bar takes to come
+ * in: past the bar, so that the clock and its icons are on the page's own colour.
+ */
+@Composable
+private fun topFadeHeight(): Float = with(LocalDensity.current) {
+    WindowInsets.statusBars.getTop(this) + TOP_FADE_PAST_BAR.toPx()
+}
+
+/**
+ * [color] along the top [height] of the page, coming in or going out downwards.
+ * [from] is where the top of the page is on what this is drawn on, which for a
+ * picture that scrolls is how far it has scrolled.
+ */
+private fun topFade(color: Color, height: Float, from: Float, comesIn: Boolean): Brush = Brush.verticalGradient(
+    colorStops = Array(FADE_CURVE_STOPS + 1) { i ->
+        val t = i / FADE_CURVE_STOPS.toFloat()
+        val shown = smootherStep(t)
+        t to color.copy(alpha = if (comesIn) shown else 1f - shown)
+    },
+    startY = from,
+    endY = from + height,
+)
+
+private val TOP_FADE_PAST_BAR = 44.dp
 
 /** Where the blurred copy starts to show and where it has fully taken over. */
 private val SOFT_FOOT_MASK = Brush.verticalGradient(
@@ -3636,10 +3676,19 @@ private fun List<Song>.playtime(): String? {
 
 /**
  * The full-bleed sleeve's dissolve into the page, as the player banner's:
- * along smootherstep so neither end of it shows as a line. Shared by the
- * cover and the motion art drawn over it.
+ * along smootherstep so neither end of it shows as a line, and at its head
+ * under the status bar. Shared by the cover and the motion art drawn over it.
  */
-private fun Modifier.fullBleedDissolve(): Modifier = this
+@Composable
+private fun Modifier.fullBleedDissolve(): Modifier {
+    // Where the sleeve is on the screen, as the fade at its head stays under the
+    // status bar while the list carries the sleeve up. Read only when it is drawn.
+    val sleeveTop = remember { mutableFloatStateOf(0f) }
+    return onGloballyPositioned { sleeveTop.floatValue = it.positionInRoot().y }
+        .fullBleedDissolve(topFadeHeight()) { -sleeveTop.floatValue }
+}
+
+private fun Modifier.fullBleedDissolve(topFadePx: Float, pageTop: () -> Float): Modifier = this
     // The mask below erases part of what this layer drew,
     // which it can only do in a buffer of its own.
     .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
@@ -3656,6 +3705,7 @@ private fun Modifier.fullBleedDissolve(): Modifier = this
             ),
             blendMode = BlendMode.DstIn,
         )
+        drawRect(topFade(Color.Black, topFadePx, from = pageTop(), comesIn = true), blendMode = BlendMode.DstIn)
     }
 
 private val GENERIC_ARTIST_NAMES = AppleMusicParser.GENERIC_ARTIST_NAMES

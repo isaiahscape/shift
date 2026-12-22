@@ -71,15 +71,15 @@ fun LibraryScreen(
      */
     onShowAll: (HomeShelf) -> Unit,
     /**
-     * The way in to Replay at the head of the page — the row of Replay cards,
-     * their placeholders while the history is read, or nothing at all.
+     * What stands between the head of the page and its shelves: the row of Top
+     * picks, or nothing at all while there is nothing to pick from.
      */
-    replay: @Composable () -> Unit,
+    picks: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues,
     /**
      * The device's folders — downloads, the song cache, the remote libraries this
-     * build supports — drawn as a list under the Replay cards. Built by the
+     * build supports — drawn as a list under the Top picks. Built by the
      * app, since which of those exist is the platform's business.
      */
     links: List<LibraryLink>,
@@ -111,7 +111,7 @@ fun LibraryScreen(
             )
         }
         item(key = "dashboard") { dashboard() }
-        item(key = "replay") { replay() }
+        item(key = "picks") { picks() }
         if (links.isNotEmpty()) {
             item(key = "links") { LibraryLinkList(links = links, onClick = onShelfItemClick) }
         }

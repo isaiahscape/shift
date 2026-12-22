@@ -4,6 +4,7 @@ import app.shift.player.data.settings.BitPerfectMode
 import app.shift.player.playback.audio.AudioPathPlanner
 import app.shift.player.playback.audio.bitperfect.BitPerfectDriver
 import app.shift.player.playback.audio.bitperfect.UsbVolumeMode
+import app.shift.player.playback.audio.bitperfect.VolumeScaling
 
 /**
  * One output worth trying. [sampleRate] and [bits] are the wire format for
@@ -94,13 +95,17 @@ internal object OutputRoutePlanner {
     fun exhausted(plan: RoutePlan, channels: Int, previous: Boolean): Boolean =
         if (channels != 2) previous else plan.mode != BitPerfectMode.OFF && plan.candidates.isEmpty()
 
+    /**
+     * How the DAC's loudness is set under the listener's [chosen] scaling. Null when that would
+     * be full scale and they have not agreed to it: never a gain they did not ask for.
+     */
     fun volumeMode(
         hardwareAvailable: Boolean,
-        softwareEnabled: Boolean,
+        chosen: VolumeScaling?,
         fixedApproved: Boolean,
     ): UsbVolumeMode? = when {
+        VolumeScaling.resolve(chosen, hardwareAvailable) != VolumeScaling.NONE -> UsbVolumeMode.SOFTWARE
         hardwareAvailable -> UsbVolumeMode.HARDWARE
-        softwareEnabled -> UsbVolumeMode.SOFTWARE
         fixedApproved -> UsbVolumeMode.FIXED
         else -> null
     }

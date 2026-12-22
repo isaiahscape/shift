@@ -20,6 +20,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.FileOpen
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Refresh
@@ -72,6 +73,7 @@ import app.shift.player.ui.icons.ShiftIcons
 import app.shift.player.ui.screens.LocalFolderState
 import app.shift.player.ui.screens.LocalFolderTab
 import app.shift.player.ui.screens.LocalMusicDialogRequests
+import app.shift.player.ui.screens.downloadsItem
 
 // The menus behind the sort button in the top bar. Each grows out of that
 // button and goes back into it, like the one behind a song's ⋮.
@@ -174,11 +176,7 @@ internal fun SongSortMenu(
 private fun songSortRows(page: DetailPage, selected: SongSort): List<CompactSongSortSpec> {
     val isLocalRelease = page.browseId.startsWith("local:")
     val isAlbum = page.type == BrowseType.ALBUM
-    val isLocalArtist = LocalGroups.isArtist(page.browseId)
-    val isLocalAlbumArtist = LocalGroups.isAlbumArtist(page.browseId)
     val baseSpecs = when {
-        isLocalAlbumArtist -> LOCAL_ALBUM_ARTIST_SORT_SPECS
-        isLocalArtist -> LOCAL_ARTIST_SORT_SPECS
         isLocalRelease && isAlbum -> LOCAL_ALBUM_SORT_SPECS
         isLocalRelease -> LOCAL_PLAYLIST_SORT_SPECS
         isAlbum -> ONLINE_ALBUM_SORT_SPECS
@@ -259,6 +257,16 @@ internal fun FolderMenu(
                         label = stringResource(if (hub) R.string.local_switch_to_tabs else R.string.local_switch_to_hub),
                         icon = if (hub) ShiftIcons.GridView else ShiftIcons.ListView,
                         onClick = closing { AppSettings.setLocalMusicLayout(if (hub) LocalMusicLayout.TABS else LocalMusicLayout.HUB) },
+                        minHeight = ROW_HEIGHT,
+                    )
+                }
+                // A row of Library's list, which its tabs have no place for.
+                if (root && !hub) {
+                    val item = downloadsItem(context)
+                    MenuRow(
+                        label = item.title,
+                        icon = Icons.Rounded.Download,
+                        onClick = closing { item.browseId?.let { viewModel.openDetail(it, item.title, item.subtitle) } },
                         minHeight = ROW_HEIGHT,
                     )
                 }
@@ -458,29 +466,6 @@ private val SONG_SORT_FILENAME = CompactSongSortSpec(R.string.sort_filename, Son
 private val SONG_SORT_SAMPLE_RATE = CompactSongSortSpec(R.string.sort_sample_rate_label, SongSort.SAMPLE_RATE_ASC, SongSort.SAMPLE_RATE_DESC, SongSort.SAMPLE_RATE_DESC)
 
 private val ALL_SONG_SORT_SPECS = listOf(
-    SONG_SORT_TITLE,
-    SONG_SORT_ARTIST,
-    SONG_SORT_ALBUM,
-    SONG_SORT_GENRE,
-    SONG_SORT_YEAR,
-    SONG_SORT_DATE_ADDED,
-    SONG_SORT_DATE_MODIFIED,
-    SONG_SORT_DURATION,
-    SONG_SORT_FILENAME,
-    SONG_SORT_SAMPLE_RATE,
-)
-private val LOCAL_ARTIST_SORT_SPECS = listOf(
-    SONG_SORT_TITLE,
-    SONG_SORT_ALBUM,
-    SONG_SORT_GENRE,
-    SONG_SORT_YEAR,
-    SONG_SORT_DATE_ADDED,
-    SONG_SORT_DATE_MODIFIED,
-    SONG_SORT_DURATION,
-    SONG_SORT_FILENAME,
-    SONG_SORT_SAMPLE_RATE,
-)
-private val LOCAL_ALBUM_ARTIST_SORT_SPECS = listOf(
     SONG_SORT_TITLE,
     SONG_SORT_ARTIST,
     SONG_SORT_ALBUM,

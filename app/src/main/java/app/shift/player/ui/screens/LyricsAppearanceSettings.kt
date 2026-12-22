@@ -1,6 +1,5 @@
 package app.shift.player.ui.screens
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -33,16 +32,14 @@ import kotlin.math.roundToInt
  * Vinyl, and Stage (modeled on windiffuse's overlay settings).
  */
 @Composable
-internal fun LyricsAppearanceSettings(modifier: Modifier = Modifier) {
+internal fun LyricsAppearanceSettings() {
     val config by AppSettings.winDiffuseLyrics.collectAsStateWithLifecycle()
     val globalOffset by AppSettings.lyricsOffsetMs.collectAsStateWithLifecycle()
     val update = AppSettings::setWinDiffuseLyrics
 
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        SettingsGroup {
+    // The cards bring their own margins and the room between them.
+    Column(Modifier.fillMaxWidth()) {
+        SettingsGroup(topSpacing = 0.dp) {
             SliderRow(
                 icon = Icons.Rounded.FormatSize,
                 title = stringResource(R.string.wd_lyrics_size),

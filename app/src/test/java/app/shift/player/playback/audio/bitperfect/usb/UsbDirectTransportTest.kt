@@ -1,7 +1,11 @@
 package app.shift.player.playback.audio.bitperfect.usb
 
 import app.shift.player.playback.audio.bitperfect.FailureKind
+import app.shift.player.playback.audio.bitperfect.BitPerfectPcm
 import app.shift.player.playback.audio.bitperfect.TransportState
+import app.shift.player.playback.audio.bitperfect.UsbVolumeMode
+import app.shift.player.playback.audio.bitperfect.VolumeKind
+import app.shift.player.playback.audio.bitperfect.VolumeScaling
 import app.shift.player.playback.audio.bitperfect.WriteResult
 import dev.usbdac.BitPerfectState
 import dev.usbdac.DacErrorCode
@@ -23,6 +27,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.nio.ByteBuffer
@@ -33,6 +38,7 @@ class UsbDirectTransportTest {
         override val range: VolumeRange = VolumeRange(minDb = -60.0, maxDb = 0.0, resDb = 0.5),
         initialDb: Double = -20.0,
         override val originalDb: Double? = -10.0,
+        private val log: MutableList<String> = mutableListOf(),
     ) : DacVolumePort {
         private val _state = MutableStateFlow(VolumeState(initialDb, 0.5, false))
         override val state: StateFlow<VolumeState> = _state
@@ -41,6 +47,7 @@ class UsbDirectTransportTest {
 
         override fun setDb(db: Double) {
             lastSetDb = db
+            log += "db"
             _state.value = VolumeState(db, 0.5, false)
         }
 
@@ -95,7 +102,18 @@ class UsbDirectTransportTest {
         val output: FakePcmOutput = FakePcmOutput(),
         var reconfigureError: DacException? = null,
         var openError: DacException? = null,
+        val log: MutableList<String> = mutableListOf(),
     ) : DacSessionPort {
+        /** Every gain asked for, in order, over all the streams this session opened. */
+        val gains = mutableListOf<Float>()
+        var gainError: DacException? = null
+
+        private fun setGain(gain: Float) {
+            gainError?.let { throw it }
+            gains += gain
+            log += "gain"
+        }
+
         val stateFlow = MutableStateFlow(StreamState.BUFFERING)
         val eventsFlow = MutableSharedFlow<DacEvent>(replay = 1, extraBufferCapacity = 8)
         override val events: Flow<DacEvent> = eventsFlow
@@ -113,7 +131,7 @@ class UsbDirectTransportTest {
             openError?.let { throw it }
             val req = candidates.first()
             val fmt = fakeStreamFormat(req.sampleRate, req.channels, req.bitDepth)
-            return OpenedStream(output, stateFlow, fmt, ::emptyStats) {}
+            return OpenedStream(output, stateFlow, fmt, ::emptyStats, ::setGain)
         }
 
         override fun reconfigure(
@@ -123,7 +141,9 @@ class UsbDirectTransportTest {
         ): OpenedStream {
             reconfigureError?.let { throw it }
             val req = candidates.first()
-            return OpenedStream(output, stateFlow, fakeStreamFormat(req.sampleRate, req.channels, req.bitDepth), ::emptyStats) {}
+            return OpenedStream(
+                output, stateFlow, fakeStreamFormat(req.sampleRate, req.channels, req.bitDepth), ::emptyStats, ::setGain,
+            )
         }
 
         override fun close(restoreOriginal: Boolean) {
@@ -190,6 +210,103 @@ class UsbDirectTransportTest {
         session.stateFlow.value = StreamState.DRAINED
         assertEquals(TransportState.DRAINED, transport.healthCheck().state)
         transport.close()
+    }
+
+    private fun open(session: FakeSession, scaling: VolumeScaling?, saved: Float? = null, agreed: Boolean = false) =
+        UsbDirectTransport.openWithSession(
+            session = session,
+            requests = listOf(StreamRequest.pcm(48_000, 2, 24)),
+            allowFixedVolume = agreed,
+            scaling = scaling,
+            savedLevel = { saved },
+        )
+
+    @Test
+    fun noScalingOnlySendsVolumeCommands() {
+        for (choice in listOf(VolumeScaling.NONE, null)) {
+            val volume = FakeVolume()
+            val session = FakeSession(volume = volume)
+            val transport = open(session, choice, saved = 0.5f)
+            assertEquals(UsbVolumeMode.HARDWARE, transport.selectedVolumeMode)
+            assertEquals(-30.0, volume.lastSetDb!!, 1e-6)
+            transport.setVolume(-12.0)
+            transport.softwareLevel = 0.2f
+            transport.setSystemGain(0.1)
+            assertEquals(-12.0, volume.lastSetDb!!, 1e-6)
+            assertTrue("no gain, not even 1.0", session.gains.isEmpty())
+            assertEquals(1f, transport.appliedGain)
+            transport.close()
+        }
+    }
+
+    @Test
+    fun noScalingWithoutADacVolumeIsAFixedLevelWithNoGain() {
+        val session = FakeSession(volume = null)
+        val transport = open(session, VolumeScaling.NONE, saved = 0.2f, agreed = true)
+        assertEquals(UsbVolumeMode.FIXED, transport.selectedVolumeMode)
+        assertTrue(session.gains.isEmpty())
+        assertEquals(1f, transport.appliedGain)
+        transport.close()
+        assertTrue("full scale has to be agreed to", UsbDirectTransport.needsHardwareVolume(VolumeScaling.NONE, false))
+        assertFalse(UsbDirectTransport.needsHardwareVolume(VolumeScaling.NONE, true))
+        assertFalse(UsbDirectTransport.needsHardwareVolume(null, false))
+    }
+
+    @Test
+    fun aDacWithoutAVolumeStartsOnShiftsOwnWhenNothingIsChosen() {
+        val session = FakeSession(volume = null)
+        val transport = open(session, null)
+        assertEquals(VolumeScaling.APP, transport.scaling)
+        assertEquals(listOf(BitPerfectPcm.softwareGain(0.4f).toFloat()), session.gains)
+        transport.close()
+    }
+
+    @Test
+    fun theGainIsInPlaceBeforeTheDacIsOpenedFully() {
+        for (choice in listOf(VolumeScaling.APP, VolumeScaling.SYSTEM)) {
+            val log = mutableListOf<String>()
+            val volume = FakeVolume(log = log)
+            val session = FakeSession(volume = volume, log = log)
+            val asked = mutableListOf<VolumeKind>()
+            val transport = UsbDirectTransport.openWithSession(
+                session = session,
+                requests = listOf(StreamRequest.pcm(48_000, 2, 24)),
+                scaling = choice,
+                savedLevel = { asked += it; 0.5f },
+            )
+            assertEquals(listOf("gain", "db"), log)
+            assertEquals(0.0, volume.lastSetDb!!, 1e-6)
+            assertEquals(UsbVolumeMode.SOFTWARE, transport.selectedVolumeMode)
+            assertNull("the DAC's volume is not the control", transport.volume)
+            assertTrue(transport.hasHardwareVolume)
+            val kind = if (choice == VolumeScaling.APP) VolumeKind.DIRECT_SOFTWARE else VolumeKind.DIRECT_SYSTEM
+            assertEquals(listOf(kind), asked)
+            transport.close()
+            assertEquals("the DAC gets its own level back", true, session.lastRestoreOriginal)
+        }
+    }
+
+    @Test
+    fun systemIsSilentUntilThePhonesVolumeIsRead() {
+        val session = FakeSession()
+        val transport = open(session, VolumeScaling.SYSTEM, saved = 0.9f)
+        assertEquals(listOf(0f), session.gains)
+        transport.softwareLevel = 1f
+        assertEquals("only the phone sets it", listOf(0f), session.gains)
+        transport.setSystemGain(0.25)
+        assertEquals(0.25f, session.gains.last())
+        transport.close()
+    }
+
+    @Test
+    fun aGainThatFailsNeverOpensTheDacFully() {
+        val volume = FakeVolume()
+        val session = FakeSession(volume = volume)
+        session.gainError = DacException(DacErrorCode.INVALID_STATE, "no gain")
+        assertTrue(runCatching { open(session, VolumeScaling.APP) }.isFailure)
+        assertNull(volume.lastSetDb)
+        assertTrue(session.closed)
+        assertEquals(true, session.lastRestoreOriginal)
     }
 
     @Test

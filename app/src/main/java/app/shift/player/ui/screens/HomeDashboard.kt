@@ -74,6 +74,7 @@ import app.shift.player.playback.AudioOutputStatus
 import app.shift.player.playback.audio.bitperfect.BitPerfectOutput
 import app.shift.player.playback.audio.bitperfect.DacVolume
 import app.shift.player.playback.audio.bitperfect.MixerTransport
+import app.shift.player.playback.audio.bitperfect.usb.ConnectedDac
 import app.shift.player.playback.audio.bitperfect.usb.UsbDirectDevices
 import app.shift.player.ui.MainViewModel
 import app.shift.player.ui.components.LIST_CARD_OUTER
@@ -133,11 +134,14 @@ internal fun homeShortcuts(hidden: Set<String>): List<LocalFolderTab> = SHORTCUT
  * are asked as well. Headphones in a socket are no USB DAC and don't count.
  */
 @Composable
-private fun rememberUsbDacAttached(): Boolean {
+internal fun rememberUsbDacAttached(): Boolean {
     val context = LocalContext.current.applicationContext
     var attached by remember { mutableStateOf(usbDacAttached(context)) }
     DisposableEffect(context) {
-        val look = { attached = usbDacAttached(context) }
+        val look = {
+            attached = usbDacAttached(context)
+            ConnectedDac.refresh(context)
+        }
         val devices = object : AudioDeviceCallback() {
             override fun onAudioDevicesAdded(added: Array<out AudioDeviceInfo>) = look()
             override fun onAudioDevicesRemoved(removed: Array<out AudioDeviceInfo>) = look()
@@ -300,7 +304,8 @@ private fun DacCard(mode: BitPerfectMode, onOpenSettings: () -> Unit, modifier: 
         animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "dacArrow",
     )
-    val dacName = status.deviceName.takeIf { status.active } ?: output.deviceName.takeIf { output.isUsb }
+    val dac by ConnectedDac.info.collectAsStateWithLifecycle()
+    val dacName = dac?.name ?: status.deviceName.takeIf { status.active } ?: output.deviceName.takeIf { output.isUsb }
     val scheme = MaterialTheme.colorScheme
     Column(
         modifier = modifier

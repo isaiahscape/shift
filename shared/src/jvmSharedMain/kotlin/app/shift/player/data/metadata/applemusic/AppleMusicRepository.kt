@@ -20,6 +20,9 @@ import java.util.Locale
 object AppleMusicRepository {
 
     private const val TOP_SONGS = 10
+
+    /** Well under what one lookup takes, and what fits an address. */
+    private const val IDS_PER_LOOKUP = 100
     private const val DAY_MS = 24 * 60 * 60 * 1000L
     private const val INFO_TTL_MS = 7 * DAY_MS
     private const val ARTIST_ID_TTL_MS = 30 * DAY_MS
@@ -55,6 +58,11 @@ object AppleMusicRepository {
             val top = async { topSongs(artist.id, storefront) }
             AmArtistData(artist, info.await(), top.await().orEmpty())
         }.takeIf { it.hasContent }
+    }
+
+    /** Only the artist's photo, for Home: without the top songs the artist's page needs. */
+    suspend fun artistPhoto(name: String, storefront: String): String? = withContext(Dispatchers.IO) {
+        resolveArtist(name, storefront)?.let { artistInfo(it.id, storefront)?.imageUrl }
     }
 
     /** What memory already holds for [name], for the page's first frame. */
@@ -94,6 +102,22 @@ object AppleMusicRepository {
         return cache.fetch(topKey(artistId, storefront), ListSerializer(AmSong.serializer()), TOP_SONGS_TTL_MS) {
             api.topSongs(artistId, storefront, TOP_SONGS).takeIf { it.isNotEmpty() }
         }
+    }
+
+    /**
+     * What [songs] are called in [storefront], by id: for a library named in the
+     * original language, where the listener's own store has translations.
+     */
+    suspend fun namesIn(storefront: String, songs: List<AmSong>): Map<String, AmSongName> = withContext(Dispatchers.IO) {
+        val ids = songs.mapNotNull { it.id }.distinct().sorted()
+        val api = client
+        if (ids.isEmpty() || api == null) return@withContext emptyMap()
+        cache.fetch("names|${ids.joinToString(",")}|$storefront", ListSerializer(AmSongName.serializer()), INFO_TTL_MS) {
+            ids.chunked(IDS_PER_LOOKUP)
+                .flatMap { api.songs(it, storefront) }
+                .mapNotNull { song -> song.id?.let { AmSongName(it, song.title, song.artist) } }
+                .takeIf { it.isNotEmpty() }
+        }.orEmpty().associateBy { it.id }
     }
 
     // ── Album ────────────────────────────────────────────────────────────────
@@ -184,8 +208,9 @@ object AppleMusicRepository {
     private fun norm(value: String) = AppleMusicParser.normalize(value)
     private fun artistKey(name: String, sf: String) = "artist|${norm(name)}|$sf"
     private fun infoKey(id: String, sf: String) = "artist-info|$id|$sf"
-    private fun topKey(id: String, sf: String) = "top-songs|$id|$sf"
+    // "2": kept since songs carry their id.
+    private fun topKey(id: String, sf: String) = "top-songs2|$id|$sf"
     private fun albumKey(album: String, artist: String, sf: String) = "album|${norm(artist)}|${norm(album)}|$sf"
     private fun pageKey(id: String, sf: String) = "album-page|$id|$sf"
-    private fun tracksKey(id: String, sf: String) = "album-tracks|$id|$sf"
+    private fun tracksKey(id: String, sf: String) = "album-tracks2|$id|$sf"
 }

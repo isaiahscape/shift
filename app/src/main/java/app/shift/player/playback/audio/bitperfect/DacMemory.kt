@@ -34,7 +34,7 @@ internal data class DacId(val read: List<String>, val write: List<String>) {
  * The volume controls a USB DAC can be played through, each remembered apart:
  * their scales differ, so one level does not sound the same on another.
  */
-internal enum class VolumeKind { DIRECT_HARDWARE, DIRECT_SOFTWARE, ANDROID_MEDIA }
+internal enum class VolumeKind { DIRECT_HARDWARE, DIRECT_SOFTWARE, DIRECT_SYSTEM, ANDROID_MEDIA }
 
 /**
  * Which volume memory is in use, and which was before. Only the one in use
@@ -137,6 +137,7 @@ internal class DacMemory(private val store: Store, private val stamp: String) {
     private fun prefix(kind: VolumeKind) = when (kind) {
         VolumeKind.DIRECT_HARDWARE -> "vol_hw:"
         VolumeKind.DIRECT_SOFTWARE -> "vol_sw:"
+        VolumeKind.DIRECT_SYSTEM -> "vol_sys:"
         VolumeKind.ANDROID_MEDIA -> MEDIA_LEVEL
     }
 
@@ -201,6 +202,12 @@ internal class DacMemory(private val store: Store, private val stamp: String) {
     fun saveReconnectOnRateChange(id: DacId, reconnect: Boolean) =
         save(id, RATE, if (reconnect) RECONNECT else KEEP)
 
+    /** Who sets this DAC's loudness on Direct USB; null while the listener has not chosen. */
+    fun volumeScaling(id: DacId): VolumeScaling? =
+        first(id, SCALING)?.let { name -> VolumeScaling.entries.firstOrNull { it.name == name } }
+
+    fun saveVolumeScaling(id: DacId, scaling: VolumeScaling) = save(id, SCALING, scaling.name)
+
     fun clear() = store.clear()
 
     private fun failures(id: DacId): List<String> {
@@ -253,6 +260,7 @@ internal class DacMemory(private val store: Store, private val stamp: String) {
 
         private const val LEAD_IN = "lead:"
         private const val RATE = "rate:"
+        private const val SCALING = "scaling:"
         private const val RECONNECT = "reconnect"
         private const val KEEP = "keep"
         private const val OLD_VOLUME = "vol:"

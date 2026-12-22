@@ -37,7 +37,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.draw.alpha
 import kotlinx.coroutines.delay
 import kotlin.math.abs
@@ -131,7 +130,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -485,30 +483,24 @@ private const val ARTWORK_DRAG_SHRINK_SCALE = 0.94f
 private val ArtworkScaleEasing = CubicBezierEasing(0.215f, 0.61f, 0.355f, 1f)
 private const val ARTWORK_SCALE_DURATION_MS = 250
 
+/** Where the open player's sleeve and credits row stand in the box above the controls. */
+internal class OpenSleeve(val artSize: Dp, val artTop: Dp, val titleTop: Dp)
+
 /**
- * How far a tall screen is allowed to push the transport from the blocks either
- * side of it.
- *
- * The spare height has to land somewhere, and above and below the play button is
- * where it reads as room rather than as a hole. Past this it stops reading as one
- * group of controls, so the rest goes back to the artwork block.
+ * The credits stand at the foot of the box, straight above the controls, so the two
+ * read as one group on a tall screen too. The sleeve is square, bounded by the width
+ * or by the height the credits leave, and centred in whatever is over: spare height
+ * goes to the artwork, never into the controls.
  */
-private val CONTROL_GAP_SPREAD_MAX = 24.dp
-/**
- * The spread [NowPlayingScreen] settled on the last time it was laid out.
- *
- * It follows from the window, so it is very nearly the same answer on every open
- * — and the player is torn down with its sheet, so without this the first frame
- * of each open would show the unspread gaps and then step to the real ones. Only
- * a head start: the frame after re-derives it either way. A plain var because
- * that is all it is, a cache of a measurement, not state anything observes.
- */
-private var lastControlSpread: Dp = 0.dp
+internal fun openSleeve(boxWidth: Dp, boxHeight: Dp, artTitleGap: Dp, creditsHeight: Dp): OpenSleeve {
+    val art = minOf(boxWidth, boxHeight - artTitleGap - creditsHeight).coerceAtLeast(0.dp)
+    val titleTop = maxOf(boxHeight - creditsHeight, art + artTitleGap)
+    return OpenSleeve(artSize = art, artTop = (titleTop - artTitleGap - art) / 2, titleTop = titleTop)
+}
 
 /**
  * Whether the full-bleed banner had settled the last time the player was open
- * — the same kind of head start as [lastControlSpread], for the same reason:
- * the player is torn down with its sheet, and without this every open would
+ * — a head start: the player is torn down with its sheet, and without this every open would
  * start on the card and then grow it out into the banner it was a moment ago.
  */
 private var lastHeroSettled = false
@@ -1153,7 +1145,7 @@ private fun rememberNowPlayingPrefs(args: NowPlayingArgs): NowPlayingPrefs {
         artTitleGap = if (compactPortrait) 8.dp else ART_TITLE_GAP,
         deckBottomPadding = if (compactPortrait) 6.dp else 18.dp,
         transportTopGap = if (compactPortrait) 4.dp else 8.dp,
-        transportBottomGap = if (compactPortrait) 6.dp else 12.dp,
+        transportBottomGap = 2.dp,
         volumeBottomGap = if (compactPortrait) 3.dp else 6.dp,
         portraitHeaderHeight = portraitHeaderHeight,
         fullBleedArt = args.previewFullBleedArtwork ?: savedFullBleed,
@@ -1602,10 +1594,8 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
             (queueOpen || queueDragging || queueSlide.floatValue > 0.001f)
         if (queueOwnsCollapse) queueSlide.floatValue else animatedCollapse.value
     }
-    val collapseAtRest by remember { derivedStateOf { p() == 0f } }
     val collapsePastSettling by remember { derivedStateOf { p() >= 0.01f } }
     val collapsePastHalf by remember { derivedStateOf { p() >= 0.5f } }
-    val collapseAlmostDone by remember { derivedStateOf { p() >= 0.999f } }
     val collapseDone by remember { derivedStateOf { p() >= 1f } }
     val queueShowing by remember { derivedStateOf { queueSlide.floatValue > 0.01f } }
 
@@ -2405,7 +2395,7 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                     volume = if (hideVolumeBar) null else {
                         { VolumeRow({ volume.level.value }, onVolumeChange, onVolumeChangeFinished) }
                     },
-                    quality = { PlaybackQualityLabel(reserveSpace = true) },
+                    quality = { PlaybackQualityLabel(reserveSpace = true, layout = layout) },
                     actions = playerActions,
                     landscape = sideways,
                     onToggleRotate = onToggleRotate,
@@ -2439,6 +2429,7 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                                 repeatMode = repeatMode,
                                 onToggleShuffle = onToggleShuffle,
                                 onCycleRepeat = onCycleRepeat,
+                                layout = layout,
                             )
                         }
                     },
@@ -2636,8 +2627,6 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                     mainPane = { compact ->
                         LandscapeMainPane(
                             compact = compact,
-                            caption = if (hideSongStatus) null else playbackOriginText(song, playedBy),
-                            onOpenCaption = openPlaybackOrigin,
                             credits = {
                                 LandscapeCredits(
                                     song = song,
@@ -2676,11 +2665,11 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                                         ?.let { it.start..it.end },
                                     onScrub = onScrub,
                                     onScrubFinished = onScrubFinished,
+                                    pillLabel = true,
                                 ) {
                                     PlaybackQualityLabel(
-                                        modifier = Modifier
-                                            .align(Alignment.Center)
-                                            .padding(horizontal = 8.dp),
+                                        modifier = Modifier.align(Alignment.Center),
+                                        layout = NowPlayingLayout.DEFAULT,
                                     )
                                 }
                             },
@@ -2849,10 +2838,8 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                             },
                         contentAlignment = Alignment.Center,
                     ) {
-                        // While the origin caption is present the handle belongs at
-                        // the top of the strip. As lyrics or the queue replace the
-                        // album-cover player, it glides into the now-empty strip's
-                        // vertical centre alongside the caption's fade.
+                        // At the top of the strip over the album cover; as lyrics or
+                        // the queue replace it, it glides into the strip's vertical centre.
                         Box(
                             Modifier
                                 .align(Alignment.TopCenter)
@@ -2869,23 +2856,6 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                                 .additiveChrome(LocalPlayerChrome.current)
                                 .background(chromeWhite(0.70f)),
                         )
-                        // [p] is the shared album-to-panel transition. Keeping this in
-                        // composition until its final frame gives the caption a real
-                        // fade on both entry and exit, but removes its click target
-                        // entirely once lyrics or the queue owns the player.
-                        if (!hideSongStatus) {
-                            WhileShown({ !collapseAlmostDone }) {
-                                PlaybackOriginCaption(
-                                    text = playbackOriginText(song, playedBy),
-                                    onClick = openPlaybackOrigin,
-                                    textAlign = TextAlign.Center,
-                                    contentPadding = PaddingValues(start = PLAYER_GUTTER, end = PLAYER_GUTTER, bottom = 1.dp),
-                                    modifier = Modifier
-                                        .align(Alignment.BottomCenter)
-                                        .graphicsLayer { alpha = 1f - p() },
-                                )
-                            }
-                        }
                     }
 
                     // The queue measures against this host, not the shrinking space
@@ -2927,12 +2897,6 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                     // ---- Top and centre: artwork, then the credits ----
                     // Everything that changes between the artwork and the queue lives
                     // in this one weighted box, so the controls below it never move.
-                    // Height the artwork block below turns out not to need, spent by the
-                    // controls at the foot of the screen. Filled in from inside the box,
-                    // where the sleeve's real size is known; see [lastControlSpread].
-                    var controlSpread by remember(compactPortrait) {
-                        mutableStateOf(if (compactPortrait) 0.dp else lastControlSpread)
-                    }
                     BoxWithConstraints(
                         modifier = Modifier
                             .weight(1f)
@@ -2941,118 +2905,19 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                             .padding(top = ART_BOX_TOP_PAD, bottom = deckBottomPadding)
                             .then(if (compactPortrait && !heroMode) Modifier.clipToBounds() else Modifier),
                     ) {
-                        // The height this box would have if the controls at the foot of
-                        // the screen were at their natural size. They aren't: they are
-                        // holding [controlSpread] of extra gap, which came out of here,
-                        // so adding it back cancels the only thing down there that
-                        // depends on what is decided up here.
-                        //
-                        // The sleeve and the slack below are both worked out from this
-                        // rather than from the box as it actually stands, and that is
-                        // what keeps the hand-off from creeping. Measured off the real
-                        // height, granting the gaps 20dp came back as a box 20dp
-                        // shorter and read as a *further* 20dp going spare — so any
-                        // moment the controls were briefly shorter than usual (a track
-                        // change, where the lyric strip drops back to its loading line,
-                        // or coming back from the lyrics panel, where the strip is
-                        // rebuilt from scratch) was pocketed for good. The gaps
-                        // ratcheted open a little at a time and the sleeve paid for it.
-                        val roomy = maxHeight + controlSpread
-                        // The sleeve is square, so it is bounded by whichever of the
-                        // two axes runs out first: the player's width on a phone, or —
-                        // on a tablet, where there is width to spare — the height left
-                        // over once the credits row and the gap above it have had
-                        // theirs. Sizing it off the width alone is what pushed the
-                        // credits down across the scrubber on anything but a phone.
-                        val wantArt = minOf(maxWidth, roomy - artTitleGap - portraitHeaderHeight)
-                        // Held to what the box has actually got, for the single frame it
-                        // takes the gaps below to catch up with a change in their own
-                        // height: a sleeve a few dp under for one frame is a better
-                        // failure than a credits row overhanging the lyric strip.
-                        val fullArt = minOf(wantArt, maxHeight - artTitleGap - portraitHeaderHeight)
-                            .coerceAtLeast(0.dp)
-                        // What's left over once the sleeve, the gap and the credits have
-                        // had theirs. A few dp on a phone; the better part of a
-                        // centimetre on anything taller, and since the group is centred,
-                        // half of it used to land between the credits and the lyric strip
-                        // as one wide hole in the middle of the controls.
-                        val slack = (roomy - wantArt - artTitleGap - portraitHeaderHeight)
-                            .coerceAtLeast(0.dp)
-                        // Handed to the two gaps around the transport row instead, which
-                        // is where a tall screen should be doing its breathing.
-                        //
-                        // Assigned, not added to: [slack] is stated in terms the spread
-                        // cannot move, so this is the whole answer in one step, and it
-                        // gives the room back just as readily when the controls grow
-                        // into it again.
-                        //
-                        // The settled spread is retained while either panel is up. It is
-                        // part of the controls' footprint, not part of the artwork, and
-                        // removing it only for lyrics made the half-player jump shorter
-                        // at the exact moment the sleeve started collapsing.
-                        //
-                        // Granted in whole even pixels, and only when it actually moves.
-                        // This is a measurement feeding the layout it was measured from,
-                        // and [roomy] cancels that by adding the grant back — but only if
-                        // this pass's [maxHeight] already reflects the grant about to be
-                        // written, which needs the Column above to have re-measured the
-                        // controls at that grant already. It doesn't always have: on some
-                        // aspect ratios
-                        // the cancellation lands a pass late, the grant overshoots, the
-                        // next pass corrects past it the other way, and the two chase
-                        // each other through the same handful of values forever instead
-                        // of settling — a full-amplitude standing oscillation, not the
-                        // single-pixel shiver this rounding alone was built to absorb.
-                        // See [granted] below for the fix.
-                        // Do not feed transitional artwork measurements back into the controls.
-                        // The settled player's spread is retained throughout the return animation.
-                        // The panels asked about first, so a collapse on its way in
-                        // — whose sleeve leaves rest on its first frame — isn't
-                        // listened for here at all.
-                        if (!compactPortrait && !lyricsOpen && !queueOpen && !queueDragging &&
-                            collapseAtRest
-                        ) {
-                            val target = with(density) {
-                                val half = slack
-                                    .coerceAtMost(CONTROL_GAP_SPREAD_MAX * 2)
-                                    .toPx()
-                                    .div(2f)
-                                    .roundToInt()
-                                (half * 2).toDp()
-                            }
-                            // Stepped towards [target] rather than jumped there in one
-                            // grant, so a late cancellation (see above) decays instead of
-                            // standing: still one pass to settle when the cancellation
-                            // does land on time, and a fast-converging approach rather
-                            // than a full-amplitude swing on the passes where it doesn't.
-                            val granted = with(density) {
-                                val steppedPx = (controlSpread.toPx() +
-                                    (target.toPx() - controlSpread.toPx()) * 0.4f)
-                                    .roundToInt()
-                                steppedPx.toDp()
-                            }
-                            if (granted != controlSpread) {
-                                SideEffect {
-                                    controlSpread = granted
-                                    lastControlSpread = granted
-                                }
-                            }
-                        }
-                        // Artwork and the title row travel together as one block, so
-                        // the pair sits centred while the queue is closed — in whatever
-                        // the controls couldn't take, which on all but the tallest
-                        // screens is nothing.
-                        val groupTop = (maxHeight - fullArt - artTitleGap - portraitHeaderHeight)
-                            .coerceAtLeast(0.dp) / 2
+                        // Artwork and the title row travel together as the queue or the
+                        // lyrics open; see [openSleeve] for where they rest.
+                        val rest = openSleeve(maxWidth, maxHeight, artTitleGap, portraitHeaderHeight)
+                        val fullArt = rest.artSize
                         // Functions of the collapse, called at placement and measure
                         // — see [p]. Composition never reads them.
                         fun artSize(): Dp = lerp(fullArt, THUMB_SIZE, p())
-                        fun artTop(): Dp = lerp(groupTop, 0.dp, p())
+                        fun artTop(): Dp = lerp(rest.artTop, 0.dp, p())
                         // Expanded and height-bound, the sleeve is narrower than the
                         // player and has to be centred in it; collapsed, it belongs
                         // hard against the left edge with the credits beside it.
                         fun artStart(): Dp = lerp((maxWidth - fullArt) / 2, 0.dp, p())
-                        fun regularTitleTop(): Dp = lerp(groupTop + fullArt + artTitleGap, 0.dp, p())
+                        fun regularTitleTop(): Dp = lerp(rest.titleTop, 0.dp, p())
                         fun titleStart(): Dp = lerp(0.dp, THUMB_SIZE + 12.dp, p())
 
                         // How far down the *screen* the sleeve's bottom edge sits, which
@@ -3061,7 +2926,7 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                         // screen's top and this box's own top is fixed padding, so it
                         // can simply be added back up rather than measured.
                         val bannerBottom = statusBarTop + topStrip + ART_BOX_TOP_PAD +
-                            groupTop + fullArt + artTitleGap / 2
+                            rest.titleTop - artTitleGap / 2
                         // Frozen while lyrics are up. The controls now retain their full
                         // footprint across the transition, so this answer is identical
                         // on both sides; avoiding writes during the panel keeps the
@@ -3069,7 +2934,7 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                         // exempt so a player composed with lyrics already open still
                         // receives an anchor.
                         //
-                        // Guarded, like the spread above: this runs on every pass, and a
+                        // Guarded: this runs on every pass, and a
                         // state write from inside a layout is a recomposition asked for
                         // from inside a layout. Writing the same answer back costs a
                         // comparison here and a whole frame if it is left to the snapshot
@@ -3481,7 +3346,8 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                                         .padding(horizontal = 10.dp, vertical = 8.dp)
                                         .graphicsLayer {
                                             alpha = 1f - p() * 2f
-                                            val drop = BANNER_FOOT_DROP.toPx() * bannerShown()
+                                            // The banner runs on to the credits; the card stops short of them.
+                                            val drop = (BANNER_FOOT_DROP + rest.artTop).toPx() * bannerShown()
                                             // With the banner behind it, the cover does not shrink
                                             // when paused, only the card slot this line sits in
                                             // does: so the line is held where it is drawn paused,
@@ -3982,11 +3848,11 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                             ?.let { it.start..it.end },
                         onScrub = onScrub,
                         onScrubFinished = onScrubFinished,
+                        pillLabel = true,
                     ) {
                         PlaybackQualityLabel(
-                            modifier = Modifier
-                                .align(Alignment.Center)
-                                .padding(horizontal = 8.dp),
+                            modifier = Modifier.align(Alignment.Center),
+                            layout = NowPlayingLayout.DEFAULT,
                         )
                     }
 
@@ -4010,12 +3876,11 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                         // The transport rides midway between the two blocks it
                         // separates: the scrubber above it, and the volume bar and
                         // toggle row below, which sit close enough together to read
-                        // as one. Both of its own gaps take half the spread, so on a
-                        // tall screen it holds the centre rather than drifting up
-                        // under the seek bar.
-                        Spacer(Modifier.height(transportTopGap + controlSpread / 2))
+                        // as one. The bottom gap is the smaller: the volume slider has
+                        // room of its own above its drawn track.
+                        Spacer(Modifier.height(transportTopGap))
                         transport()
-                        Spacer(Modifier.height(transportBottomGap + controlSpread / 2))
+                        Spacer(Modifier.height(transportBottomGap))
                         VolumeRow(
                             value = { volume.level.value },
                             onValueChange = onVolumeChange,
@@ -4029,11 +3894,11 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                         // between the scrubber and the bottom row instead. The run is
                         // exactly as tall as with the bar, so the half-player's height
                         // never depends on the setting — only where the transport sits.
-                        // The scrubber draws its times 9dp above their slot, which
+                        // The scrubber draws its times a little above their slot, which
                         // leaves that much more visible room above; half of it moves
                         // from the top gap to the bottom one.
-                        val run = transportTopGap + transportBottomGap + volumeBottomGap + controlSpread + VOLUME_ROW_HEIGHT
-                        val lift = SCRUBBER_LABEL_LIFT / 2
+                        val run = transportTopGap + transportBottomGap + volumeBottomGap + VOLUME_ROW_HEIGHT
+                        val lift = SCRUBBER_PILL_LIFT / 2
                         Spacer(Modifier.height(run / 2 - lift))
                         transport()
                         Spacer(Modifier.height(run / 2 + lift))

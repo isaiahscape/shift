@@ -43,6 +43,18 @@ class DacVolumeTest {
     }
 
     @Test
+    fun aFixedLevelShowsFullAndCannotBeMoved() {
+        DacVolume.onFixed()
+        DacVolume.set(0.2f)
+        assertFalse(DacVolume.step(-1))
+        assertEquals(1f, DacVolume.level.value!!, 0f)
+        // The next output starts afresh.
+        DacVolume.onSnapshot(snapshot(-40.0))
+        assertFalse(DacVolume.fixed)
+        assertEquals(0.5f, DacVolume.level.value!!, 1e-6f)
+    }
+
+    @Test
     fun noDacMeansNoLevel() {
         DacVolume.onSnapshot(UsbVolume.Snapshot(available = false))
         assertNull(DacVolume.level.value)

@@ -64,6 +64,10 @@ class AppleMusicClient internal constructor(
         AppleMusicParser.parseSongs(lookup(albumId, storefront, entity = "song", limit = TRACK_LOOKUP_LIMIT) ?: return emptyList())
             .sortedWith(compareBy({ it.discNumber ?: 1 }, { it.trackNumber ?: Int.MAX_VALUE }))
 
+    /** The songs with these [ids], as [storefront] names them. */
+    suspend fun songs(ids: List<String>, storefront: String): List<AmSong> =
+        AppleMusicParser.parseSongs(lookup(ids.joinToString(","), storefront, entity = "song", limit = ids.size) ?: return emptyList())
+
     /** The artist's page HTML, or null on 404. */
     suspend fun artistPage(artistId: String, storefront: String): String? =
         getText(musicBase.newBuilder().addPathSegment(storefront).addPathSegment("artist").addPathSegment("-").addPathSegment(artistId).build(), HTML_CAP_BYTES)

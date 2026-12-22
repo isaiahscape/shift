@@ -192,6 +192,9 @@ internal fun PlaybackOriginCaption(
 /** How far [PlayerScrubber] draws its times above the slot they are laid out in. */
 internal val SCRUBBER_LABEL_LIFT = 9.dp
 
+/** The same where the label between the times is a pill, which needs room under the bar. */
+internal val SCRUBBER_PILL_LIFT = 2.dp
+
 /**
  * The seek bar, with elapsed and remaining either side under it and
  * [centerLabel] — the quality badge — between them.
@@ -209,6 +212,8 @@ internal fun PlayerScrubber(
     transitionWindow: ClosedFloatingPointRange<Float>?,
     onScrub: (Float) -> Unit,
     onScrubFinished: () -> Unit,
+    /** [centerLabel] is a pill: it gets room under the bar and is kept clear of the two times. */
+    pillLabel: Boolean = false,
     centerLabel: @Composable BoxScope.() -> Unit = {},
 ) {
     val shown = shown()
@@ -236,7 +241,7 @@ internal fun PlayerScrubber(
                 .fillMaxWidth()
                 // The slider's touch target extends well past the drawn bar,
                 // so pull the labels back up under it.
-                .offset(y = -SCRUBBER_LABEL_LIFT),
+                .offset(y = if (pillLabel) -SCRUBBER_PILL_LIFT else -SCRUBBER_LABEL_LIFT),
         ) {
             // Drawn like the artist line: the same accent ink, added the same way.
             val timeColor = LocalPlayerAccent.current.copy(alpha = 0.65f)
@@ -266,7 +271,12 @@ internal fun PlayerScrubber(
                 modifier = Modifier
                     .fillMaxWidth()
                     .align(Alignment.Center)
-                    .graphicsLayer { alpha = 1f - mixPulse.cover },
+                    .graphicsLayer {
+                        alpha = 1f - mixPulse.cover
+                        // A buffer to fade through would cut the pill off at the times' height.
+                        compositingStrategy = CompositingStrategy.ModulateAlpha
+                    }
+                    .padding(horizontal = if (pillLabel) rememberTimeRoom(durationMs) else 0.dp),
             ) {
                 centerLabel()
             }
@@ -275,6 +285,19 @@ internal fun PlayerScrubber(
                 MixingLabel(mixPulse, Modifier.align(Alignment.Center))
             }
         }
+    }
+}
+
+/** What the wider of the two times can take beside a pill, at the listener's text size, with a gap. */
+@Composable
+private fun rememberTimeRoom(durationMs: Long): Dp {
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.labelMedium
+    val density = LocalDensity.current
+    return remember(durationMs, style, density, measurer) {
+        // Every digit as wide as any, so the pill holds still as the time runs.
+        val widest = "-" + formatTime(durationMs).replace(Regex("\\d"), "0")
+        with(density) { measurer.measure(widest, style, softWrap = false, maxLines = 1).size.width.toDp() } + 6.dp
     }
 }
 
@@ -320,14 +343,39 @@ private const val MIXING_LABEL_REST = 0.5f
  */
 private const val BADGE_SIZE_BUMP = 0.5f
 
-/** The quality badge between the timestamps — "Lossless", "Hi-Res". */
+/**
+ * Whether the measured format takes the quality badge's place under the progress
+ * bar: asked for, shown in this layout at all, and known. Dolby Atmos keeps its
+ * badge, which says more than the codec's name does.
+ */
+internal fun infoReplacesBadge(underBar: Boolean, infoShown: Boolean, stats: NerdStats.Snapshot?): Boolean =
+    underBar && infoShown && stats != null && !stats.isDolbyAtmos
+
+/**
+ * The quality badge between the timestamps — "Lossless", "Hi-Res" — or the whole
+ * format, where the listener has moved it here for [layout]. Stage always has the
+ * badge: its format stands at its foot.
+ */
 @Composable
 internal fun PlaybackQualityLabel(
     modifier: Modifier = Modifier,
     reserveSpace: Boolean = false,
+    layout: app.shift.player.data.settings.NowPlayingLayout,
 ) {
     val nerdStats by NerdStats.current.collectAsStateWithLifecycle()
-    val badge: @Composable (Modifier) -> Unit = { placement -> QualityBadge(nerdStats, placement) }
+    val format = formatUnderBar(layout, nerdStats)
+    if (layout == app.shift.player.data.settings.NowPlayingLayout.DEFAULT) {
+        QualityPill(nerdStats, format, modifier)
+        return
+    }
+    val badge: @Composable (Modifier) -> Unit = { placement ->
+        if (format == null) {
+            QualityBadge(nerdStats, placement)
+        } else {
+            // On the scrubber's line it has the two times to keep clear of.
+            FormatLabel(format, if (reserveSpace) placement else placement.padding(horizontal = TIMES_ROOM))
+        }
+    }
     if (reserveSpace) {
         val lossless = painterResource(Res.drawable.ic_lossless).intrinsicSize.height
         val atmos = painterResource(Res.drawable.ic_dolby_atmos).intrinsicSize.height
@@ -350,6 +398,86 @@ internal fun PlaybackQualityLabel(
     }
 }
 
+/** The line that stands under the bar in [layout] in the badge's place, or null for the badge. */
+@Composable
+private fun formatUnderBar(layout: app.shift.player.data.settings.NowPlayingLayout, stats: NerdStats.Snapshot?): String? {
+    val underBar by PlayerSettings.audioInfoUnderBar.collectAsStateWithLifecycle()
+    val infoShown by remember(layout) { PlayerSettings.showAudioInfoFor(layout) }.collectAsStateWithLifecycle()
+    val here = layout != app.shift.player.data.settings.NowPlayingLayout.STAGE
+    return if (here && infoReplacesBadge(underBar, infoShown, stats)) stats?.describe() else null
+}
+
+@Composable
+private fun FormatLabel(text: String, modifier: Modifier) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelMedium.copy(
+            fontWeight = FontWeight.Medium,
+            fontSize = (MaterialTheme.typography.labelMedium.fontSize.value + BADGE_SIZE_BUMP).sp,
+        ),
+        color = chromeWhite(0.7f),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        textAlign = TextAlign.Center,
+        modifier = modifier.additiveChrome(LocalPlayerChrome.current),
+    )
+}
+
+/**
+ * The default layout's quality badge: a pill of the same glass as the discs beside the
+ * title. It says "Lossless", or the whole [format] where that is shown under the bar,
+ * with the lossless wave ahead of it when the stream is. Nothing for a lossy stream
+ * without its format shown.
+ */
+@Composable
+private fun QualityPill(stats: NerdStats.Snapshot?, format: String?, modifier: Modifier) {
+    if (stats == null || (format == null && !stats.isLossless && !stats.isDolbyAtmos)) return
+    val chrome = LocalPlayerChrome.current
+    Box(
+        modifier = modifier
+            // Laid out at its text's height and drawn past it: the controls stand still
+            // whether or not a song has a pill.
+            .layout { measurable, constraints ->
+                val inset = PILL_INSET.roundToPx()
+                val placeable = measurable.measure(constraints)
+                layout(placeable.width, (placeable.height - inset * 2).coerceAtLeast(0)) {
+                    placeable.place(0, -inset)
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(Modifier.matchParentSize().vibrantChrome(chrome).background(discFill(chrome), CircleShape))
+        Box(Modifier.matchParentSize().glassRim(CircleShape))
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = PILL_INSET),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (format == null) {
+                QualityBadge(stats)
+            } else {
+                if (stats.isLossless) {
+                    Icon(
+                        painter = painterResource(Res.drawable.ic_lossless),
+                        contentDescription = stringResource(
+                            if (stats.isHiRes) Res.string.hi_res_lossless else Res.string.lossless,
+                        ),
+                        tint = chromeWhite(0.7f),
+                        modifier = Modifier.additiveChrome(chrome),
+                    )
+                    Spacer(Modifier.width(5.dp))
+                }
+                FormatLabel(format, Modifier.weight(1f, fill = false))
+            }
+        }
+    }
+}
+
+/** How far the pill reaches above and below its text. */
+private val PILL_INSET = 3.dp
+
+/** As much as a time past an hour takes, on top of the badge's own margin. */
+private val TIMES_ROOM = 42.dp
+
 /**
  * Stats for nerds, on the foot of the sleeve: the measured stream, and under
  * it what Automix's analysis is doing. Nothing at all while the setting is off.
@@ -363,7 +491,10 @@ internal fun SleeveNerdStats(
     bestPart: @Composable () -> Unit = {},
 ) {
     val showNerdStats by PlayerSettings.showNerdStats.collectAsStateWithLifecycle()
-    val showAudioInfo by remember(layout) { PlayerSettings.showAudioInfoFor(layout) }.collectAsStateWithLifecycle()
+    val infoShown by remember(layout) { PlayerSettings.showAudioInfoFor(layout) }.collectAsStateWithLifecycle()
+    val underBar by PlayerSettings.audioInfoUnderBar.collectAsStateWithLifecycle()
+    // Under the bar instead: see [PlaybackQualityLabel].
+    val showAudioInfo = infoShown && (!underBar || layout == app.shift.player.data.settings.NowPlayingLayout.STAGE)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier,

@@ -34,12 +34,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,6 +60,7 @@ import app.shift.player.data.LocalLibraryIndex
 import app.shift.player.data.model.ROW_ART_PX
 import app.shift.player.data.model.Song
 import app.shift.player.data.model.artworkAt
+import app.shift.player.data.settings.AppSettings
 import app.shift.player.data.stats.ArtistFacts
 import app.shift.player.data.stats.ReplayPeriod
 import app.shift.player.data.stats.ReplaySummary
@@ -72,8 +70,11 @@ import app.shift.player.ui.components.PAGE_GUTTER
 import app.shift.player.ui.icons.ShiftIcons
 import app.shift.player.ui.player.MeshGradientBackground
 import app.shift.player.ui.player.rememberArtworkColors
+import app.shift.player.ui.screens.ReplayYearBadge
+import app.shift.player.ui.screens.ReplayYearButton
 import app.shift.player.ui.theme.AccentRed
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Whether the Replay page is being shown in dark mode (vs light). */
@@ -87,9 +88,8 @@ private fun isDarkMode(): Boolean =
  *
  * ## Two ways in to the same numbers
  *
- * The headline cards also live on the Library page, where each one opens this
- * page at its matching chart. They remain here as Replay's own visual summary;
- * the ranked lists below answer the follow-up questions those cards provoke.
+ * The headline cards sum the page up, and each leads down to its own part of
+ * it: the ranked lists answer the follow-up questions those cards provoke.
  *
  * ## Why the page is washed in the top song's colours
  *
@@ -105,7 +105,8 @@ fun ReplayScreen(
     /** The signed-in account name embossed on the Replay cards. */
     holder: String,
     onPeriodChange: (ReplayPeriod) -> Unit,
-    onOpenStory: (ReplayStoryPage) -> Unit,
+    /** The year whose story the page offers, or null while there is none to tell. */
+    year: ReplayYearBadge?,
     onPlaySong: (Song) -> Unit,
     /**
      * Opens the page Local Music has for an artist, found by name. Only called
@@ -118,7 +119,6 @@ fun ReplayScreen(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
-    landingPage: ReplayStoryPage = ReplayStoryPage.INTRO,
 ) {
     val context = LocalContext.current
     val summary = state.summary
@@ -130,26 +130,8 @@ fun ReplayScreen(
     val topAlbums = stringResource(R.string.top_albums)
     val topGenres = stringResource(R.string.top_genres)
 
-    // Library cards open this same page, but category cards should land on the
-    // corresponding chart rather than making the user find it again. Wait for
-    // a loaded summary because the loading/empty layouts do not contain these
-    // keyed sections yet.
-    //
-    // Once only per opening, though. Back from an artist or album opened off
-    // this page composes it again, and landing a second time threw away
-    // wherever it had been scrolled to. Saveable, so it outlives that trip —
-    // the page's state is kept while it is on the back stack.
-    var landed by rememberSaveable(landingPage, state.period) { mutableStateOf(false) }
-    LaunchedEffect(landingPage, state.period, summary == null) {
-        if (landed) return@LaunchedEffect
-        val target = when {
-            landingPage == ReplayStoryPage.INTRO || landingPage == ReplayStoryPage.MINUTES -> 0
-            summary == null || summary.isEmpty -> 0
-            else -> replayChartIndex(summary, landingPage)
-        }
-        listState.scrollToItem(target)
-        if (summary != null) landed = true
-    }
+    val scope = rememberCoroutineScope()
+    val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
 
     Box(modifier.fillMaxSize()) {
         MeshGradientBackground(palette = palette, trackKey = leadArtwork, animated = false)
@@ -198,12 +180,22 @@ fun ReplayScreen(
                             cards = summary.cards(context),
                             holder = holder,
                             memberSince = state.memberSince,
-                            onCardClick = onOpenStory,
+                            onCardClick = { section ->
+                                val index = replaySectionIndex(summary, section, hasYear = year != null)
+                                scope.launch {
+                                    if (reduceAnimation) listState.scrollToItem(index) else listState.animateScrollToItem(index)
+                                }
+                            },
                         )
                     }
-                    item("open") {
-                        ReplayActionRow(ShiftIcons.Play, stringResource(R.string.play_your_replay), dark) {
-                            onOpenStory(ReplayStoryPage.INTRO)
+                    // Always the year, whichever tab is picked: it is the one story there is.
+                    if (year != null) {
+                        item("year") {
+                            ReplayYearButton(
+                                badge = year,
+                                height = YEAR_BUTTON_HEIGHT,
+                                modifier = Modifier.padding(horizontal = PAGE_GUTTER + 4.dp, vertical = 18.dp),
+                            )
                         }
                     }
 
@@ -353,9 +345,8 @@ private fun PeriodPicker(selected: ReplayPeriod, onSelect: (ReplayPeriod) -> Uni
 /**
  * The wallet of cards, wherever it is drawn.
  *
- * It lives on the Library page rather than here — see [ReplayScreen]'s note on
- * where each half of Replay belongs — but it is defined alongside the page it
- * summarises, because the two have to keep saying the same thing.
+ * Defined alongside the page it summarises, because the two have to keep
+ * saying the same thing.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -363,7 +354,7 @@ internal fun ReplayCardRow(
     cards: List<ReplayHeroCard>,
     holder: String,
     memberSince: String?,
-    onCardClick: (ReplayStoryPage) -> Unit,
+    onCardClick: (ReplaySection) -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(horizontal = PAGE_GUTTER + 4.dp),
 ) {
@@ -383,7 +374,7 @@ internal fun ReplayCardRow(
                 artworkUrl = card.artworkUrl,
                 holder = holder,
                 memberSince = memberSince,
-                onClick = { onCardClick(card.page) },
+                onClick = { onCardClick(card.section) },
                 modifier = Modifier.width(300.dp),
             )
         }
@@ -391,29 +382,30 @@ internal fun ReplayCardRow(
 }
 
 /**
- * Lazy-list index of a chart title after the heading, card row and Replay action.
- * Each preceding chart contributes its title, visible rows and trailing gap.
+ * Where [section] starts in the page's list: after the heading, the cards and,
+ * where there is one, the year's button. Each chart before it adds its title,
+ * its rows and the gap under it.
  */
-private fun replayChartIndex(summary: ReplaySummary, page: ReplayStoryPage): Int {
-    val songs = summary.songRows(CHART_LENGTH)
-    val artists = summary.artistRows(CHART_LENGTH)
-    fun span(rows: List<ReplayRow>): Int = if (rows.isEmpty()) 0 else rows.size + 2
-
-    return when (page) {
-        ReplayStoryPage.SONGS -> 3
-        ReplayStoryPage.ARTISTS -> 3 + span(songs)
-        ReplayStoryPage.ALBUMS -> 3 + span(songs) + span(artists)
-        else -> 0
+internal fun replaySectionIndex(summary: ReplaySummary, section: ReplaySection, hasYear: Boolean): Int {
+    fun span(rows: List<*>): Int = if (rows.isEmpty()) 0 else rows.size.coerceAtMost(CHART_LENGTH) + 2
+    val songs = if (hasYear) 3 else 2
+    val artists = songs + span(summary.songs)
+    val albums = artists + span(summary.artists)
+    val genres = albums + span(summary.albums)
+    return when (section) {
+        ReplaySection.SONGS -> songs
+        ReplaySection.ARTISTS -> artists
+        ReplaySection.ALBUMS -> albums
+        ReplaySection.HABITS -> genres +
+            if (summary.genres.isEmpty() && ArtistFacts.genresAvailable) 1 else span(summary.genres)
     }
 }
 
 /**
- * The two things this page can do, drawn the same way.
+ * Sends the Replay, from the foot of the page.
  *
- * They sit at either end of it and are the same kind of act — open the Replay,
- * send the Replay — so they have no business looking unalike. The share button
- * used to be a filled red slab, which on a page with no destructive control on
- * it was the loudest thing there and read like one.
+ * It used to be a filled red slab, which on a page with no destructive control
+ * on it was the loudest thing there and read like one.
  */
 @Composable
 private fun ReplayActionRow(icon: ImageVector, label: String, dark: Boolean, onClick: () -> Unit) {
@@ -677,6 +669,9 @@ private fun EmptyReplay(period: ReplayPeriod, dark: Boolean) {
         )
     }
 }
+
+/** As on Home: tall enough for a thumb. */
+private val YEAR_BUTTON_HEIGHT = 44.dp
 
 /**
  * How far down each chart the page goes.

@@ -83,6 +83,25 @@ class AppleMusicParserTest {
         )
         assertEquals(1, songs.size)
         assertEquals(200_000L, songs[0].durationMs)
+        assertNull(songs[0].id)
+        val listed = AppleMusicParser.parseSongs("""{"results":[{"wrapperType":"track","trackId":6804610345,"trackName":"One"}]}""")
+        assertEquals("6804610345", listed.single().id)
+    }
+
+    @Test
+    fun `the store to ask for original titles goes by how the files are named`() {
+        fun store(vararg titles: String, genre: String? = null) = AppleMusicParser.originalStorefront(titles.toList(), genre)
+        assertNull(store("Odd Dice", "Beyoncé", "99 Problems", "...", ""))
+        assertEquals("jp", store("Odd Dice", "青のすみか (Cover)"))
+        assertEquals("jp", store("反照は背理"))
+        assertEquals("kr", store("좋은 날"))
+        assertEquals("ru", store("Группа крови"))
+        assertEquals("th", store("รักแรกพบ"))
+        assertEquals("il", store("שיר"))
+        // Characters alone could be either: Apple's genre tells.
+        assertEquals("tw", store("千里之外", genre = "Mandopop"))
+        assertEquals("tw", store("千里之外"))
+        assertEquals("jp", store("起死開戦", genre = "Anime"))
     }
 
     @Test

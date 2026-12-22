@@ -158,8 +158,35 @@ object AppleMusicParser {
             durationMs = (result["trackTimeMillis"] as? JsonPrimitive)?.longOrNull,
             trackNumber = (result["trackNumber"] as? JsonPrimitive)?.intOrNull,
             discNumber = (result["discNumber"] as? JsonPrimitive)?.intOrNull,
+            id = result.id("trackId"),
         )
     }
+
+    /**
+     * The store whose titles are written the way [titles] are, for files named
+     * in the original language while the listener's own store translates: the
+     * country decides what a song is called there. Null when they are all in
+     * Latin letters, which every store has.
+     *
+     * Characters alone don't tell Japanese from Chinese; [genre] does then, as
+     * Apple files the first under genres of its own.
+     */
+    fun originalStorefront(titles: List<String>, genre: String? = null): String? {
+        val scripts = titles.flatMapTo(HashSet()) { title ->
+            title.filter(Char::isLetter).map { Character.UnicodeScript.of(it.code) }
+        }
+        return when {
+            Character.UnicodeScript.HIRAGANA in scripts || Character.UnicodeScript.KATAKANA in scripts -> "jp"
+            Character.UnicodeScript.HANGUL in scripts -> "kr"
+            Character.UnicodeScript.HAN in scripts -> if (genre?.lowercase(Locale.ROOT) in JAPANESE_GENRES) "jp" else "tw"
+            Character.UnicodeScript.THAI in scripts -> "th"
+            Character.UnicodeScript.CYRILLIC in scripts -> "ru"
+            Character.UnicodeScript.HEBREW in scripts -> "il"
+            else -> null
+        }
+    }
+
+    private val JAPANESE_GENRES = setOf("j-pop", "anime", "kayokyoku", "enka", "vocaloid", "visual kei")
 
     /**
      * The label from an iTunes copyright line: "℗ 2016 X under exclusive

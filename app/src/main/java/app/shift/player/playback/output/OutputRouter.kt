@@ -197,7 +197,7 @@ internal class OutputRouter(
             sampleRateHz = sampleRate,
             channelCount = channels,
             routeKind = routeKind,
-            deviceName = activeDevice?.productName?.toString()?.ifBlank { null } ?: "System default",
+            deviceName = activeDevice?.let(AudioRouting::shownName)?.ifBlank { null } ?: "System default",
             advertisedEncodings = advertisedEncodings,
             advertisedSampleRates = advertisedSampleRates,
             requestedMode = AppSettings.outputPcmMode.value,

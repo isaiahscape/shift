@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import app.shift.player.data.model.ROW_ART_PX
 import app.shift.player.data.model.Song
 import app.shift.player.data.model.artworkAt
+import app.shift.player.data.settings.NowPlayingLayout
 import app.shift.player.sharedui.resources.*
 import app.shift.player.ui.components.menuAnchor
 import app.shift.player.ui.graphics.rememberCompactArtworkRequest
@@ -183,6 +184,8 @@ internal fun LyricsDeck(
     repeatMode: Int,
     onToggleShuffle: () -> Unit,
     onCycleRepeat: () -> Unit,
+    /** The player these lyrics belong to, whose choice of label its progress bar keeps. */
+    layout: NowPlayingLayout,
 ) {
     Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 10.dp)) {
         PlayerScrubber(
@@ -193,7 +196,7 @@ internal fun LyricsDeck(
             onScrub = onScrub,
             onScrubFinished = onScrubFinished,
         ) {
-            PlaybackQualityLabel(Modifier.align(Alignment.Center).padding(horizontal = 8.dp))
+            PlaybackQualityLabel(Modifier.align(Alignment.Center).padding(horizontal = 8.dp), layout = layout)
         }
         Spacer(Modifier.height(4.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
