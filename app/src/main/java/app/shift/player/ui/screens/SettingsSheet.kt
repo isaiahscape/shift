@@ -195,6 +195,7 @@ import app.shift.player.playback.audio.bitperfect.UsbVolumeMode
 import app.shift.player.playback.audio.bitperfect.VolumeScaling
 import app.shift.player.playback.audio.bitperfect.usb.ConnectedDac
 import app.shift.player.playback.audio.bitperfect.usb.DacVolumeInfo
+import app.shift.player.playback.audio.bitperfect.usb.UsbHearingGuard
 import app.shift.player.data.settings.AutomixPerformanceMode
 import app.shift.player.R
 import app.shift.player.data.settings.AudioQuality
@@ -4328,6 +4329,13 @@ private fun DacFactRow(label: String, value: String) {
     }
 }
 
+/**
+ * The option to light for the [saved] value; [default]'s for one that is no longer offered. Every
+ * offered value lights its own, or a choice that was made looks as if it had not taken.
+ */
+internal fun <T> List<T>.shownIndex(saved: T, default: T): Int =
+    indexOf(saved).takeIf { it >= 0 } ?: indexOf(default).coerceAtLeast(0)
+
 /** `44.1, 48, 96 kHz`; null when the DAC has named none. */
 internal fun dacRates(ratesHz: List<Int>): String? = ratesHz.takeIf { it.isNotEmpty() }
     ?.joinToString(", ", postfix = " kHz") { dacNumber(it / 1000.0) }
@@ -4621,7 +4629,7 @@ private fun UsbDacSettingsSection(
         }
         if (hearingFadeEnabled || search.isFiltering) {
             val triggerTitle = stringResource(R.string.usb_hearing_fade_trigger)
-            val minuteChoices = app.shift.player.playback.audio.bitperfect.usb.UsbHearingGuard.TRIGGER_MINUTES_CHOICES
+            val minuteChoices = UsbHearingGuard.TRIGGER_MINUTES_CHOICES
             row(triggerTitle, "iem", "hearing", "minutes", "timer", "delay") {
                 SettingsRow(
                     icon = SfIcons.Clock,
@@ -4629,7 +4637,7 @@ private fun UsbDacSettingsSection(
                 )
                 SegmentedControl(
                     options = minuteChoices.map { stringResource(R.string.usb_hearing_fade_minutes_value, it) },
-                    selectedIndex = minuteChoices.indexOf(hearingFadeMinutes).coerceAtLeast(3),
+                    selectedIndex = minuteChoices.shownIndex(hearingFadeMinutes, default = UsbHearingGuard.DEFAULT_TRIGGER_MINUTES),
                     onSelect = { AppSettings.setUsbHearingFadeMinutes(minuteChoices[it]) },
                     modifier = Modifier.padding(start = TEXT_INSET, end = ROW_INSET, bottom = 14.dp),
                 )
@@ -4685,7 +4693,7 @@ private fun UsbDacSettingsSection(
                     stringResource(R.string.usb_queue_balanced),
                     stringResource(R.string.usb_queue_low_cpu),
                 ),
-                selectedIndex = profiles.indexOf(queueProfile).coerceAtLeast(1),
+                selectedIndex = profiles.shownIndex(queueProfile, default = "BALANCED"),
                 onSelect = { AppSettings.setUsbQueueProfile(profiles[it]) },
                 modifier = Modifier.padding(start = TEXT_INSET, end = ROW_INSET, bottom = 14.dp),
             )
