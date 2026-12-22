@@ -89,6 +89,7 @@ Shift plays **your own music**: local files on your phone or DAP, SMB and WebDAV
 ### Listen Together & On-Demand Add-Ons
 - **Listen Together *(Experimental)*** — Stay in sync through a party server you choose **or** opt-in **peer-to-peer (iroh)** rooms using invite links and optional direct host audio streaming (including local, Jellyfin, and Plex tracks).
 - **Lean base APK** — Heavy optional engines (**Automix** and **iroh** P2P networking) download on demand as add-on packs inside both Release and Preview builds.
+- **Diffuse plugin *(optional)*** — Install the free, separate [Diffuse](https://github.com/isaiahscape/diffuse/releases) app and the cover's colors flow behind your lyrics and the Stage player (**Settings → Appearance → Fluid lyrics background**).
 
 ## Download
 
