@@ -97,7 +97,8 @@ internal class UsbHealth {
         return "usbdac health: underruns=$underruns, lost=$lost, timeouts=$timeouts, " +
             "fbLocked=${stats.feedbackLocked}, effRate=$rate, maxGapUs=${stats.maxWorkerGapUs}, " +
             "buffer=${stats.bufferMs}/${stats.bufferTargetMs}ms, " +
-            "busEmpty=${if (busEmpty) "yes" else "no"} loopGapUs=${stats.maxWorkerLoopGapUs} queueUs=$queueUs" +
+            "busEmpty=${if (busEmpty) "yes" else "no"} loopGapUs=${stats.maxWorkerLoopGapUs} queueUs=$queueUs " +
+            "late10=${stats.workerGapOver10ms} late50=${stats.workerGapOver50ms}" +
             if (dry) ", ${cause(usbLost)}" else ""
     }
 

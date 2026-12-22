@@ -234,6 +234,8 @@ internal class UsbDirectTransport private constructor(
             if (!playing) {
                 progressWatchdog.reset(clockNs())
                 feed.reset()
+                // Only a real session has the library's thread behind it.
+                if (ownsLease) UsbThreadHint.start(UsbDirectDevices.applicationContext(), android.os.Process.myTid())
             }
             playing = true
             quiesced = false
@@ -246,6 +248,7 @@ internal class UsbDirectTransport private constructor(
     override fun pause() {
         val active = stream
         if (active != null) SilentKeepAlive.pause()
+        if (ownsLease && playing) UsbThreadHint.stop()
         playing = false
         drainDeadlineNs = 0L
         if (active != null && !closed && !parked && readFailure() == null) {
@@ -311,6 +314,7 @@ internal class UsbDirectTransport private constructor(
         }
         // The end of the music leaves nothing more to write.
         if (playing && finalFrame == null) feed.onTick(nowNs)
+        if (ownsLease && playing) UsbThreadHint.tick(nowNs)
         val rawPlayed = runCatching { active.output.playedFrames }.getOrDefault(lastFrames)
         val confirmed = rawPlayed.coerceIn(lastFrames, acceptedFrames)
         val advanced = confirmed > lastFrames
@@ -370,6 +374,7 @@ internal class UsbDirectTransport private constructor(
         val stats = runCatching { active.stats() }.getOrNull() ?: return
         val line = health.next(stats, nowNs, force) { usbLost -> feed.cause(stats.bufferTargetMs, usbLost) }
         feed.roll()
+        if (ownsLease) UsbThreadHint.onLateness(maxOf(stats.maxWorkerLoopGapUs, LATE_US) + stats.workerGapOver10ms)
         if (line != null) AppDiagnostics.recordUsb("$line at ${sampleRate}Hz/$validBits-bit")
     }
 
@@ -384,6 +389,7 @@ internal class UsbDirectTransport private constructor(
         maybeRecordStats(active, clockNs(), force = true)
         return runCatching {
             active.output.close()
+            if (ownsLease) UsbThreadHint.stop()
             stream = null
             parked = true
             playing = false
@@ -461,6 +467,7 @@ internal class UsbDirectTransport private constructor(
         stream = null
         closingStream?.let { maybeRecordStats(it, clockNs(), force = true) }
         SilentKeepAlive.release()
+        if (ownsLease) UsbThreadHint.stop()
         val closedAt = if (ownsLease) releases.begin(usbDeviceId) else 0L
         val handback = FutureTask { finishClose(closingStream, closedAt) }
         Thread(handback, "Shift-USB-Handback").apply { isDaemon = true }.start()
@@ -534,6 +541,9 @@ internal class UsbDirectTransport private constructor(
          * takes effect that much later, and another player's DACs drifted off at about 96 ms.
          */
         private const val DEEP_BUS_QUEUE_MS = 32
+
+        /** The USB thread comes by every 1 to 2 ms; this long away is late. */
+        private const val LATE_US = 8_000L
         private const val HANDBACK_TIMEOUT_MS = 850L
         private const val RECONFIGURE_DRAIN_TIMEOUT_MS = 5_000L
         private const val STATS_POLL_INTERVAL_NS = 500_000_000L
