@@ -320,14 +320,35 @@ private const val MIXING_LABEL_REST = 0.5f
  */
 private const val BADGE_SIZE_BUMP = 0.5f
 
-/** The quality badge between the timestamps — "Lossless", "Hi-Res". */
+/**
+ * Whether the measured format takes the quality badge's place under the progress
+ * bar: asked for, shown in this layout at all, and known. Dolby Atmos keeps its
+ * badge, which says more than the codec's name does.
+ */
+internal fun infoReplacesBadge(underBar: Boolean, infoShown: Boolean, stats: NerdStats.Snapshot?): Boolean =
+    underBar && infoShown && stats != null && !stats.isDolbyAtmos
+
+/**
+ * The quality badge between the timestamps — "Lossless", "Hi-Res" — or the whole
+ * format, where the listener has moved it here for [layout]. Stage always has the
+ * badge: its format stands at its foot.
+ */
 @Composable
 internal fun PlaybackQualityLabel(
     modifier: Modifier = Modifier,
     reserveSpace: Boolean = false,
+    layout: app.shift.player.data.settings.NowPlayingLayout,
 ) {
     val nerdStats by NerdStats.current.collectAsStateWithLifecycle()
-    val badge: @Composable (Modifier) -> Unit = { placement -> QualityBadge(nerdStats, placement) }
+    val format = formatUnderBar(layout, nerdStats)
+    val badge: @Composable (Modifier) -> Unit = { placement ->
+        if (format == null) {
+            QualityBadge(nerdStats, placement)
+        } else {
+            // On the scrubber's line it has the two times to keep clear of.
+            FormatLabel(format, if (reserveSpace) placement else placement.padding(horizontal = TIMES_ROOM))
+        }
+    }
     if (reserveSpace) {
         val lossless = painterResource(Res.drawable.ic_lossless).intrinsicSize.height
         val atmos = painterResource(Res.drawable.ic_dolby_atmos).intrinsicSize.height
@@ -350,6 +371,34 @@ internal fun PlaybackQualityLabel(
     }
 }
 
+/** The line that stands under the bar in [layout] in the badge's place, or null for the badge. */
+@Composable
+private fun formatUnderBar(layout: app.shift.player.data.settings.NowPlayingLayout, stats: NerdStats.Snapshot?): String? {
+    val underBar by PlayerSettings.audioInfoUnderBar.collectAsStateWithLifecycle()
+    val infoShown by remember(layout) { PlayerSettings.showAudioInfoFor(layout) }.collectAsStateWithLifecycle()
+    val here = layout != app.shift.player.data.settings.NowPlayingLayout.STAGE
+    return if (here && infoReplacesBadge(underBar, infoShown, stats)) stats?.describe() else null
+}
+
+@Composable
+private fun FormatLabel(text: String, modifier: Modifier) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelMedium.copy(
+            fontWeight = FontWeight.Medium,
+            fontSize = (MaterialTheme.typography.labelMedium.fontSize.value + BADGE_SIZE_BUMP).sp,
+        ),
+        color = chromeWhite(0.7f),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        textAlign = TextAlign.Center,
+        modifier = modifier.additiveChrome(LocalPlayerChrome.current),
+    )
+}
+
+/** As much as a time past an hour takes, on top of the badge's own margin. */
+private val TIMES_ROOM = 42.dp
+
 /**
  * Stats for nerds, on the foot of the sleeve: the measured stream, and under
  * it what Automix's analysis is doing. Nothing at all while the setting is off.
@@ -363,7 +412,10 @@ internal fun SleeveNerdStats(
     bestPart: @Composable () -> Unit = {},
 ) {
     val showNerdStats by PlayerSettings.showNerdStats.collectAsStateWithLifecycle()
-    val showAudioInfo by remember(layout) { PlayerSettings.showAudioInfoFor(layout) }.collectAsStateWithLifecycle()
+    val infoShown by remember(layout) { PlayerSettings.showAudioInfoFor(layout) }.collectAsStateWithLifecycle()
+    val underBar by PlayerSettings.audioInfoUnderBar.collectAsStateWithLifecycle()
+    // Under the bar instead: see [PlaybackQualityLabel].
+    val showAudioInfo = infoShown && (!underBar || layout == app.shift.player.data.settings.NowPlayingLayout.STAGE)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier,

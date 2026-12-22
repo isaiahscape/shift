@@ -106,6 +106,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -136,6 +137,8 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
@@ -3677,9 +3680,15 @@ private fun List<Song>.playtime(): String? {
  * under the status bar. Shared by the cover and the motion art drawn over it.
  */
 @Composable
-private fun Modifier.fullBleedDissolve(): Modifier = fullBleedDissolve(topFadeHeight())
+private fun Modifier.fullBleedDissolve(): Modifier {
+    // Where the sleeve is on the screen, as the fade at its head stays under the
+    // status bar while the list carries the sleeve up. Read only when it is drawn.
+    val sleeveTop = remember { mutableFloatStateOf(0f) }
+    return onGloballyPositioned { sleeveTop.floatValue = it.positionInRoot().y }
+        .fullBleedDissolve(topFadeHeight()) { -sleeveTop.floatValue }
+}
 
-private fun Modifier.fullBleedDissolve(topFadePx: Float): Modifier = this
+private fun Modifier.fullBleedDissolve(topFadePx: Float, pageTop: () -> Float): Modifier = this
     // The mask below erases part of what this layer drew,
     // which it can only do in a buffer of its own.
     .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
@@ -3696,7 +3705,7 @@ private fun Modifier.fullBleedDissolve(topFadePx: Float): Modifier = this
             ),
             blendMode = BlendMode.DstIn,
         )
-        drawRect(topFade(Color.Black, topFadePx, from = 0f, comesIn = true), blendMode = BlendMode.DstIn)
+        drawRect(topFade(Color.Black, topFadePx, from = pageTop(), comesIn = true), blendMode = BlendMode.DstIn)
     }
 
 private val GENERIC_ARTIST_NAMES = AppleMusicParser.GENERIC_ARTIST_NAMES

@@ -1784,6 +1784,8 @@
     <string name="bit_perfect_reason_unknown">The DAC could not confirm unchanged audio</string>
     <string name="show_audio_info">Audio information</string>
     <string name="show_audio_info_subtitle">Show codec, bit depth, sample rate, bitrate, and channels in Now Playing</string>
+    <string name="audio_info_under_bar">Afficher sous la barre de progression</string>
+    <string name="audio_info_under_bar_subtitle">À la place de l\'étiquette « Sans perte »</string>
     <string name="player_amoled_black">AMOLED black background</string>
     <string name="player_amoled_black_subtitle">Use pure black behind Now Playing while keeping cover fades</string>
     <string name="usb_dac_settings">Audio et matériel</string>

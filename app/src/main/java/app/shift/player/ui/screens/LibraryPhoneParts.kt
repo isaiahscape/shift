@@ -17,7 +17,6 @@ import app.shift.player.R
 import app.shift.player.data.OfflinePlaylist
 import app.shift.player.data.model.ShelfItem
 import app.shift.player.data.settings.AppSettings
-import app.shift.player.data.settings.LocalMusicLayout
 import app.shift.player.data.sources.BrowseNode
 import app.shift.player.data.sources.SourceRegistry
 import app.shift.player.data.sources.server.ServerPages
@@ -25,12 +24,13 @@ import app.shift.player.data.spotify.LocalPlaylist
 import app.shift.player.download.Downloads
 import app.shift.player.download.SavedCollection
 
-// The phone's halves of the shared Library page: its list of folders, what
-// sits on its "On device" shelf, and the way in to Replay at its head.
+// The phone's halves of the shared Library page: its list of folders and what
+// sits on its "On device" shelf.
 
 /**
- * The phone's folders, drawn as a list under the Replay cards: the song cache when Settings has it shown, and the two remote
- * libraries it can reach.
+ * The phone's folders, drawn as a list under the Top picks: the song cache when
+ * Settings has it shown, and the remote libraries it can reach. Downloads is
+ * Library's: a row of its list, or in its menu while it is laid out in tabs.
  */
 @Composable
 fun libraryLinks(): List<LibraryLink> {
@@ -38,7 +38,6 @@ fun libraryLinks(): List<LibraryLink> {
     val smbHost by AppSettings.smbHost.collectAsStateWithLifecycle()
     val smbShare by AppSettings.smbShare.collectAsStateWithLifecycle()
     val showCacheFolder by AppSettings.showCacheFolder.collectAsStateWithLifecycle()
-    val libraryLayout by AppSettings.localMusicLayout.collectAsStateWithLifecycle()
     val sources by SourceRegistry.configs.collectAsStateWithLifecycle()
     fun link(title: String, subtitle: String, browseId: String, icon: ImageVector = deviceFolderIcon(browseId) ?: Icons.Rounded.Cloud) = LibraryLink(
         item = ShelfItem(
@@ -51,12 +50,6 @@ fun libraryLinks(): List<LibraryLink> {
         icon = icon,
     )
     return listOfNotNull(
-        // A row of Library's own list, so here only while Library is laid out in tabs.
-        link(
-            stringResource(R.string.downloads),
-            stringResource(R.string.downloaded_songs),
-            "local:downloads",
-        ).takeIf { libraryLayout == LocalMusicLayout.TABS },
         // Opt-in from Settings → Storage: what the song cache is holding from
         // addons. See [app.shift.player.playback.AudioCache.cachedSongs].
         link(

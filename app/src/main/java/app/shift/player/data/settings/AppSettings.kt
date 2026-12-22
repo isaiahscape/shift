@@ -663,6 +663,12 @@ object AppSettings {
     val showVinylAudioInfo = MutableStateFlow(false)
     val showPosterAudioInfo = MutableStateFlow(false)
     val showStageAudioInfo = MutableStateFlow(false)
+
+    /**
+     * Whether the audio information, where it is shown, stands under the progress
+     * bar in place of the quality badge. Stage has it at its foot either way.
+     */
+    val audioInfoUnderBar = MutableStateFlow(false)
     val playerAmoledBlack = MutableStateFlow(false)
     val stageDiffuseBackground = MutableStateFlow(false)
     val posterVisualizer = MutableStateFlow(false)
@@ -1326,6 +1332,7 @@ object AppSettings {
         showVinylAudioInfo.value = prefs.getBoolean(KEY_SHOW_VINYL_AUDIO_INFO, legacyAudioInfoDefault)
         showPosterAudioInfo.value = prefs.getBoolean(KEY_SHOW_POSTER_AUDIO_INFO, legacyAudioInfoDefault)
         showStageAudioInfo.value = prefs.getBoolean(KEY_SHOW_STAGE_AUDIO_INFO, legacyAudioInfoDefault)
+        audioInfoUnderBar.value = prefs.getBoolean(KEY_AUDIO_INFO_UNDER_BAR, false)
         playerAmoledBlack.value = prefs.getBoolean(KEY_PLAYER_AMOLED_BLACK, false)
         stageDiffuseBackground.value = prefs.getBoolean(KEY_STAGE_DIFFUSE_BACKGROUND, false)
         posterVisualizer.value = prefs.getBoolean(KEY_POSTER_VISUALIZER, false)
@@ -2317,6 +2324,11 @@ object AppSettings {
             }
         }
         prefs.edit().putBoolean(key, value).apply()
+    }
+
+    fun setAudioInfoUnderBar(value: Boolean) {
+        audioInfoUnderBar.value = value
+        prefs.edit().putBoolean(KEY_AUDIO_INFO_UNDER_BAR, value).apply()
     }
 
     fun setPlayerAmoledBlack(value: Boolean) {
@@ -3410,6 +3422,7 @@ object AppSettings {
     private const val KEY_SHOW_VINYL_AUDIO_INFO = "show_vinyl_audio_info"
     private const val KEY_SHOW_POSTER_AUDIO_INFO = "show_poster_audio_info"
     private const val KEY_SHOW_STAGE_AUDIO_INFO = "show_stage_audio_info"
+    private const val KEY_AUDIO_INFO_UNDER_BAR = "audio_info_under_bar"
     private const val KEY_PLAYER_AMOLED_BLACK = "player_amoled_black"
     private const val KEY_STAGE_DIFFUSE_BACKGROUND = "stage_diffuse_background"
     private const val KEY_USB_QUEUE_PROFILE = "usb_queue_profile"

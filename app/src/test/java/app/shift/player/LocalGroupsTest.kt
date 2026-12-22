@@ -655,4 +655,50 @@ class LocalGroupsTest {
         val featAlbumArtists = LocalGroups.artistsOf("local:all", untaggedWithFeatures, albumArtists = true)
         assertEquals(listOf("Tyler, The Creator"), featAlbumArtists.map { it.title })
     }
+
+    private fun track(folder: String, title: String, artist: String = "Nanahira", album: String = "rond de lumière") = Song(
+        videoId = "$folder/$title",
+        title = title,
+        artist = artist,
+        thumbnailUrl = "art://$folder/$title",
+        albumName = album,
+        localPath = "/storage/emulated/0/Music/$folder/$title.flac",
+    )
+
+    private fun albumSizes(tracks: List<Song>) =
+        LocalGroups.albumsOf("local:all", tracks, emptyList()).map { it.songs.size }.sorted()
+
+    @Test
+    fun anAlbumWithAFolderForEachSongIsOneAlbum() {
+        val tracks = (1..12).map { track("Song $it", "Track $it") }
+        val album = LocalGroups.albumsOf("local:all", tracks, emptyList()).single()
+        assertEquals("rond de lumière", album.title)
+        assertEquals("Nanahira", album.subtitle)
+        assertEquals(12, album.songs.size)
+        // Its page finds the same songs again, in whatever order the library is read.
+        assertEquals(12, LocalGroups.songsOf(album.browseId, tracks, useCachedGroup = false).size)
+        assertEquals(album.browseId, LocalGroups.albumsOf("local:all", tracks.reversed(), emptyList()).single().browseId)
+    }
+
+    @Test
+    fun aSecondCopyOfAnAlbumStaysAnAlbumOfItsOwn() {
+        val copies = listOf("FLAC", "MP3").flatMap { folder -> (1..3).map { track(folder, "Track $it") } }
+        assertEquals(listOf(3, 3), albumSizes(copies))
+        // One song twice, a folder each: the second is no part of the first's album.
+        assertEquals(listOf(1, 2), albumSizes(listOf(track("A", "One"), track("B", "Two"), track("C", "One"))))
+    }
+
+    @Test
+    fun foldersWithMoreOfAnAlbumInThemStayApart() {
+        val years = listOf("Blue", "Green").flatMap { folder -> (1..3).map { track(folder, "$folder $it", "Weezer", "Weezer") } }
+        assertEquals(listOf(3, 3), albumSizes(years))
+    }
+
+    @Test
+    fun oneSongAlbumsOfOneNameAreToldApartByTheirArtist() {
+        val artists = listOf(track("A", "One", "Queen", "Greatest Hits"), track("B", "Two", "Bon Jovi", "Greatest Hits"))
+        assertEquals(listOf(1, 1), albumSizes(artists))
+        val nobody = listOf(track("A", "One", "<unknown>", "Music"), track("B", "Two", "<unknown>", "Music"))
+        assertEquals(listOf(1, 1), albumSizes(nobody))
+    }
 }

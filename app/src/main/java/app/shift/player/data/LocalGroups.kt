@@ -711,6 +711,7 @@ object LocalGroups {
      * - Only when the same flat `(albumTitle, albumRoot)` contains 2+ distinct explicit non-VA
      *   `ALBUMARTIST` tags (e.g. `Greatest Hits` by Queen and `Greatest Hits` by Bon Jovi in one
      *   flat folder) are they split by explicit album artist.
+     * - An album with a folder for each song is one album still: see [joinScatteredAlbums].
      */
     private fun releaseKeysFor(songs: List<Song>): java.util.IdentityHashMap<Song, String> {
         val explicitArtistsByFolderAlbum = HashMap<String, MutableSet<String>>()
@@ -743,8 +744,42 @@ object LocalGroups {
             }
             keys[song] = listOf(titleLower, discriminator, root).joinToString("") { "${it.length}:$it" }
         }
+        joinScatteredAlbums(songs, keys)
         return keys
     }
+
+    /**
+     * Gives an album whose songs each have a folder of their own one key in
+     * [keys], as songs fetched one at a time often do: it was as many albums as
+     * it had songs.
+     *
+     * Only folders down to a single song are joined, under the same title and the
+     * same credit. A folder with more of an album in it is a release somebody
+     * keeps apart, and a song that is there twice is a second copy: both stay as
+     * they are.
+     */
+    private fun joinScatteredAlbums(songs: List<Song>, keys: java.util.IdentityHashMap<Song, String>) {
+        val songsByKey = HashMap<String, Int>()
+        songs.forEach { songsByKey.merge(keys.getValue(it), 1, Int::plus) }
+        val scattered = songs
+            .filter { songsByKey[keys.getValue(it)] == 1 && !it.albumName.isNullOrBlank() }
+            .groupBy { it.albumName.orEmpty().trim().lowercase(Locale.ROOT) }
+            .values
+            .filter { it.size > 1 }
+            .flatMap { sameTitle -> sameTitle.groupBy { resolvedAlbumCredit(listOf(it)).lowercase(Locale.ROOT) }.entries }
+        for ((credit, parts) in scattered) {
+            if (parts.size < 2 || credit in UNKNOWN_CREDITS) continue
+            // By key, so that the same folders make the same album whatever order the songs are in.
+            parts.sortedBy { keys.getValue(it) }
+                .distinctBy { it.title.trim().lowercase(Locale.ROOT) }
+                .let { joined ->
+                    val key = keys.getValue(joined.first())
+                    joined.forEach { keys[it] = key }
+                }
+        }
+    }
+
+    private val UNKNOWN_CREDITS = setOf("", "<unknown>", "unknown", "unknown artist")
 
     /**
      * Computes each song's effective Album Artist across [songs]:

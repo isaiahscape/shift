@@ -1783,6 +1783,8 @@
     <string name="bit_perfect_reason_unknown">The DAC could not confirm unchanged audio</string>
     <string name="show_audio_info">Audio information</string>
     <string name="show_audio_info_subtitle">Show codec, bit depth, sample rate, bitrate, and channels in Now Playing</string>
+    <string name="audio_info_under_bar">प्रोग्रेस बार के नीचे दिखाएं</string>
+    <string name="audio_info_under_bar_subtitle">‘लॉसलेस’ लेबल की जगह</string>
     <string name="player_amoled_black">AMOLED black background</string>
     <string name="player_amoled_black_subtitle">Use pure black behind Now Playing while keeping cover fades</string>
     <string name="usb_dac_settings">ऑडियो और हार्डवेयर</string>

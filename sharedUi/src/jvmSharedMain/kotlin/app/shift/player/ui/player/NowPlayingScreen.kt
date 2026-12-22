@@ -2405,7 +2405,7 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                     volume = if (hideVolumeBar) null else {
                         { VolumeRow({ volume.level.value }, onVolumeChange, onVolumeChangeFinished) }
                     },
-                    quality = { PlaybackQualityLabel(reserveSpace = true) },
+                    quality = { PlaybackQualityLabel(reserveSpace = true, layout = layout) },
                     actions = playerActions,
                     landscape = sideways,
                     onToggleRotate = onToggleRotate,
@@ -2439,6 +2439,7 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                                 repeatMode = repeatMode,
                                 onToggleShuffle = onToggleShuffle,
                                 onCycleRepeat = onCycleRepeat,
+                                layout = layout,
                             )
                         }
                     },
@@ -2681,6 +2682,7 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                                         modifier = Modifier
                                             .align(Alignment.Center)
                                             .padding(horizontal = 8.dp),
+                                        layout = NowPlayingLayout.DEFAULT,
                                     )
                                 }
                             },
@@ -3987,6 +3989,7 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                             modifier = Modifier
                                 .align(Alignment.Center)
                                 .padding(horizontal = 8.dp),
+                            layout = NowPlayingLayout.DEFAULT,
                         )
                     }
 

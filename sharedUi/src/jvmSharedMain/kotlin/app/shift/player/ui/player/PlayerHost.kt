@@ -253,6 +253,8 @@ interface PlayerSettingsSource {
     val hideVolumeBar: StateFlow<Boolean>
     fun hideVolumeBarFor(layout: NowPlayingLayout): StateFlow<Boolean> = hideVolumeBar
     fun showAudioInfoFor(layout: NowPlayingLayout): StateFlow<Boolean> = DefaultFalse
+    /** Whether the audio information stands under the progress bar, in the quality badge's place. */
+    val audioInfoUnderBar: StateFlow<Boolean> get() = DefaultFalse
     val playerAmoledBlack: StateFlow<Boolean> get() = DefaultFalse
     val stageDiffuseBackground: StateFlow<Boolean> get() = DefaultFalse
     /** Hide the device status bar while the player is up. Always false where there is none. */

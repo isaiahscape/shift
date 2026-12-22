@@ -1796,7 +1796,7 @@ private fun AppearanceSettings(
                     )
                 }
                 val audioInfoLabel = stringResource(R.string.show_audio_info)
-                row(audioInfoLabel, skin, "flac", "bitrate", "sample rate", "bit depth", "channels") {
+                row(audioInfoLabel, skin, stringResource(R.string.audio_info_under_bar), "flac", "bitrate", "sample rate", "bit depth", "channels", "lossless") {
                     SettingsRow(
                         icon = SfIcons.GraphicEq,
                         title = audioInfoLabel,
@@ -2327,6 +2327,19 @@ private fun SettingsGroupScope.barTabRows() {
     row(folders, "folders", "tab", "bar", "navigation", "bottom bar") {
         BarTabSettingsRow(folders, SfIcons.Folder, AppSettings.barFoldersTab, AppSettings::setBarFoldersTab)
     }
+}
+
+/** Where the audio information stands, under its own switch; its state collected here, not in the page. */
+@Composable
+private fun AudioInfoUnderBarRow() {
+    val on by AppSettings.audioInfoUnderBar.collectAsStateWithLifecycle()
+    SettingsRow(
+        icon = SfIcons.Tune,
+        title = stringResource(R.string.audio_info_under_bar),
+        subtitle = stringResource(R.string.audio_info_under_bar_subtitle),
+        trailing = { ExpressiveSwitch(checked = on, onCheckedChange = AppSettings::setAudioInfoUnderBar) },
+        onClick = { AppSettings.setAudioInfoUnderBar(!on) },
+    )
 }
 
 /** One of the floating bar's optional tabs, as a switch; its state collected here, not in the page. */
@@ -3969,6 +3982,8 @@ fun SettingsChoicePage(
                                 trailing = { ExpressiveSwitch(checked = audioInfoShown, onCheckedChange = setAudioInfoShown) },
                                 onClick = { setAudioInfoShown(!audioInfoShown) },
                             )
+                            // Stage has it at its foot, with no bar's label to take the place of.
+                            if (audioInfoShown && skin != NowPlayingLayout.STAGE) AudioInfoUnderBarRow()
                             SettingsRow(
                                 icon = SfIcons.Appearance,
                                 title = stringResource(R.string.player_amoled_black),
@@ -4072,7 +4087,7 @@ fun SettingsChoicePage(
                 )
             }
             SettingsChoiceKind.LYRICS_APPEARANCE -> {
-                LyricsAppearanceSettings(Modifier.fillMaxWidth().padding(ROW_INSET))
+                LyricsAppearanceSettings()
             }
             SettingsChoiceKind.MOTION_ART_WIFI, SettingsChoiceKind.MOTION_ART_CELLULAR ->
                 MotionArtQualityChoice(wifi = choice == SettingsChoiceKind.MOTION_ART_WIFI, onChosen = onChosen)
