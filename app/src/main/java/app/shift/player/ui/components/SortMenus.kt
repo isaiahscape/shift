@@ -174,11 +174,7 @@ internal fun SongSortMenu(
 private fun songSortRows(page: DetailPage, selected: SongSort): List<CompactSongSortSpec> {
     val isLocalRelease = page.browseId.startsWith("local:")
     val isAlbum = page.type == BrowseType.ALBUM
-    val isLocalArtist = LocalGroups.isArtist(page.browseId)
-    val isLocalAlbumArtist = LocalGroups.isAlbumArtist(page.browseId)
     val baseSpecs = when {
-        isLocalAlbumArtist -> LOCAL_ALBUM_ARTIST_SORT_SPECS
-        isLocalArtist -> LOCAL_ARTIST_SORT_SPECS
         isLocalRelease && isAlbum -> LOCAL_ALBUM_SORT_SPECS
         isLocalRelease -> LOCAL_PLAYLIST_SORT_SPECS
         isAlbum -> ONLINE_ALBUM_SORT_SPECS
@@ -458,29 +454,6 @@ private val SONG_SORT_FILENAME = CompactSongSortSpec(R.string.sort_filename, Son
 private val SONG_SORT_SAMPLE_RATE = CompactSongSortSpec(R.string.sort_sample_rate_label, SongSort.SAMPLE_RATE_ASC, SongSort.SAMPLE_RATE_DESC, SongSort.SAMPLE_RATE_DESC)
 
 private val ALL_SONG_SORT_SPECS = listOf(
-    SONG_SORT_TITLE,
-    SONG_SORT_ARTIST,
-    SONG_SORT_ALBUM,
-    SONG_SORT_GENRE,
-    SONG_SORT_YEAR,
-    SONG_SORT_DATE_ADDED,
-    SONG_SORT_DATE_MODIFIED,
-    SONG_SORT_DURATION,
-    SONG_SORT_FILENAME,
-    SONG_SORT_SAMPLE_RATE,
-)
-private val LOCAL_ARTIST_SORT_SPECS = listOf(
-    SONG_SORT_TITLE,
-    SONG_SORT_ALBUM,
-    SONG_SORT_GENRE,
-    SONG_SORT_YEAR,
-    SONG_SORT_DATE_ADDED,
-    SONG_SORT_DATE_MODIFIED,
-    SONG_SORT_DURATION,
-    SONG_SORT_FILENAME,
-    SONG_SORT_SAMPLE_RATE,
-)
-private val LOCAL_ALBUM_ARTIST_SORT_SPECS = listOf(
     SONG_SORT_TITLE,
     SONG_SORT_ARTIST,
     SONG_SORT_ALBUM,

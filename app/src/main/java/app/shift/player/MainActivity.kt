@@ -2657,19 +2657,22 @@ private fun ShiftApp(
                                         )
                                     }
                                 }
-                                IconButton(
-                                    modifier = Modifier.menuAnchor(),
-                                    onClick = { if (isLocalDetail) folderMenuOpen = true else songSortMenuOpen = true },
-                                ) {
-                                    Icon(
-                                        Icons.Rounded.Sort,
-                                        contentDescription = stringResource(
-                                            if (isLocalDetail) R.string.sort_music else R.string.sort_songs,
-                                        ),
-                                        tint = MaterialTheme.colorScheme.onSurface,
-                                    )
+                                // An artist page has search alone.
+                                if (!isLocalArtistDetail) {
+                                    IconButton(
+                                        modifier = Modifier.menuAnchor(),
+                                        onClick = { if (isLocalDetail) folderMenuOpen = true else songSortMenuOpen = true },
+                                    ) {
+                                        Icon(
+                                            Icons.Rounded.Sort,
+                                            contentDescription = stringResource(
+                                                if (isLocalDetail) R.string.sort_music else R.string.sort_songs,
+                                            ),
+                                            tint = MaterialTheme.colorScheme.onSurface,
+                                        )
+                                    }
                                 }
-                                if ((isReleaseDetail || isLocalArtistDetail) && detail != null && releaseSongs.isNotEmpty()) {
+                                if (isReleaseDetail && detail != null && releaseSongs.isNotEmpty()) {
                                     // The page's own tracks, in the order the page
                                     // shows them, so the sheet has them already and
                                     // Play, Shuffle and Open are the buttons beside
