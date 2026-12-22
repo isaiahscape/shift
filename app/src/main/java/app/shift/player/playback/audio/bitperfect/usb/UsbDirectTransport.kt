@@ -27,7 +27,6 @@ import dev.usbdac.DacConfig
 import dev.usbdac.DacErrorCode
 import dev.usbdac.DacEvent
 import dev.usbdac.DacException
-import dev.usbdac.DacStreamStats
 import dev.usbdac.HandBack
 import dev.usbdac.QuirkPolicy
 import dev.usbdac.StartupVolume
@@ -40,7 +39,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import java.nio.ByteBuffer
-import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.FutureTask
@@ -114,9 +112,8 @@ internal class UsbDirectTransport private constructor(
     private var finalFrame: Long? = null
     private var drainDeadlineNs = 0L
     private var lastStatsPollNs = 0L
-    private var reportedUnderruns = false
-    private var reportedLostFrames = false
-    private var lastHealthLine: String? = null
+    private val feed = UsbFeedWatch()
+    private val health = UsbHealth()
 
     private val eventScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -224,6 +221,7 @@ internal class UsbDirectTransport private constructor(
         if (acceptedFrames == lastFrames) progressWatchdog.reset(clockNs())
         acceptedFrames += frames
         quiesced = false
+        if (playing) feed.onWrite(clockNs())
         return WriteResult.Accepted(frames)
     }
 
@@ -233,7 +231,10 @@ internal class UsbDirectTransport private constructor(
         try {
             active.output.play()
             SilentKeepAlive.start(keepAliveSpeaker)
-            if (!playing) progressWatchdog.reset(clockNs())
+            if (!playing) {
+                progressWatchdog.reset(clockNs())
+                feed.reset()
+            }
             playing = true
             quiesced = false
         } catch (error: DacException) {
@@ -277,6 +278,7 @@ internal class UsbDirectTransport private constructor(
         drainDeadlineNs = 0L
         verifier.reset()
         progressWatchdog.reset(clockNs())
+        feed.reset()
     }
 
     override fun requestDrain(finalFrame: Long) {
@@ -307,6 +309,8 @@ internal class UsbDirectTransport private constructor(
                 failureReason = readFailure(),
             )
         }
+        // The end of the music leaves nothing more to write.
+        if (playing && finalFrame == null) feed.onTick(nowNs)
         val rawPlayed = runCatching { active.output.playedFrames }.getOrDefault(lastFrames)
         val confirmed = rawPlayed.coerceIn(lastFrames, acceptedFrames)
         val advanced = confirmed > lastFrames
@@ -364,19 +368,9 @@ internal class UsbDirectTransport private constructor(
         if (!force && lastStatsPollNs != 0L && nowNs - lastStatsPollNs < STATS_POLL_INTERVAL_NS) return
         lastStatsPollNs = nowNs
         val stats = runCatching { active.stats() }.getOrNull() ?: return
-        val line = UsbHealth.line(stats) ?: return
-        if (line != lastHealthLine) {
-            lastHealthLine = line
-            AppDiagnostics.recordUsb(line)
-        }
-        if (!reportedUnderruns && stats.underruns > 0) {
-            reportedUnderruns = true
-            AppDiagnostics.recordUsb("USB underruns: ${stats.underruns} at ${sampleRate}Hz/${validBits}-bit")
-        }
-        if (!reportedLostFrames && stats.lostFrames > 0) {
-            reportedLostFrames = true
-            AppDiagnostics.recordUsb("USB lost frames: ${stats.lostFrames} at ${sampleRate}Hz/${validBits}-bit")
-        }
+        val line = health.next(stats, nowNs, force) { usbLost -> feed.cause(stats.bufferTargetMs, usbLost) }
+        feed.roll()
+        if (line != null) AppDiagnostics.recordUsb("$line at ${sampleRate}Hz/$validBits-bit")
     }
 
     /**
@@ -467,8 +461,7 @@ internal class UsbDirectTransport private constructor(
         stream = null
         closingStream?.let { maybeRecordStats(it, clockNs(), force = true) }
         SilentKeepAlive.release()
-        val closedAt = System.nanoTime() / 1_000_000L
-        if (ownsLease) closingSince[usbDeviceId] = closedAt
+        val closedAt = if (ownsLease) releases.begin(usbDeviceId) else 0L
         val handback = FutureTask { finishClose(closingStream, closedAt) }
         Thread(handback, "Shift-USB-Handback").apply { isDaemon = true }.start()
         try {
@@ -507,7 +500,7 @@ internal class UsbDirectTransport private constructor(
                 }
         } finally {
             if (ownsLease) {
-                closingSince.remove(usbDeviceId, closedAt)
+                releases.end(usbDeviceId, closedAt)
                 leasedDevices.remove(usbDeviceId)
             }
         }
@@ -531,13 +524,16 @@ internal class UsbDirectTransport private constructor(
 
     companion object {
         private const val MAX_WRITE = 256 * 1024
+
+        /** Music kept ready ahead of the DAC, whoever sets the volume. */
+        internal const val RESERVE_MS = 250
         private const val HANDBACK_TIMEOUT_MS = 850L
         private const val RECONFIGURE_DRAIN_TIMEOUT_MS = 5_000L
         private const val STATS_POLL_INTERVAL_NS = 500_000_000L
         private const val DETACHED_MESSAGE = "USB device disconnected"
 
         private val leasedDevices = ConcurrentHashMap.newKeySet<Int>()
-        private val closingSince = ConcurrentHashMap<Int, Long>()
+        private val releases = UsbReleases(android.os.SystemClock::elapsedRealtime)
         private val openRetrySince = ConcurrentHashMap<Int, Long>()
 
         /** How long an open waits for a release in progress before the DAC counts as busy. */
@@ -612,7 +608,10 @@ internal class UsbDirectTransport private constructor(
                 requireHardwareVolume = requireHardwareVolume,
                 startupVolume = StartupVolume.Attenuate(),
                 handBack = HandBack.RESTORE_ORIGINAL,
-                bufferTargetMs = 250,
+                bufferTargetMs = RESERVE_MS,
+                // The library keeps only 100 ms while it scales the samples, so a volume change is heard
+                // sooner. A pause of the player's thread is then heard too.
+                processingBufferTargetMs = RESERVE_MS,
                 cancelInFlightOnFlush = AppSettings.usbCancelInFlightOnFlush.value,
                 padded24Bit = if (AppSettings.usbPadded24Bit.value) true else null,
                 adaptiveQueue = AppSettings.usbAdaptiveQueue.value,
@@ -655,7 +654,7 @@ internal class UsbDirectTransport private constructor(
         ): UsbDirectTransport {
             val deviceId = device.deviceId
             if (!leasedDevices.add(deviceId)) {
-                throw busyFailure(closingSince[deviceId], android.os.SystemClock.elapsedRealtime())
+                throw releases.busyFailure(deviceId)
             }
             val manager = context.getSystemService(UsbManager::class.java)
             val raw = try {
@@ -717,6 +716,7 @@ internal class UsbDirectTransport private constructor(
                 throw error
             }
 
+            session.capabilities?.let { ConnectedDac.onOpened(context, deviceId, DacFacts.of(it)) }
             val requests = candidates.map { it.toStreamRequest() }
             val (openedStream, started) = try {
                 val opened = session.open(requests)
@@ -743,7 +743,7 @@ internal class UsbDirectTransport private constructor(
                 stream = openedStream,
                 rawDescriptors = raw,
                 usbDeviceId = deviceId,
-                deviceName = device.productName?.takeIf { it.isNotBlank() } ?: session.productName,
+                deviceName = ConnectedDac.nameOf(device) ?: session.productName,
                 currentPlan = matchedPlan,
                 volumePort = session.volume,
                 scaling = started.scaling,
@@ -953,20 +953,5 @@ internal class UsbDirectTransport private constructor(
             } ?: return plans
             return listOf(wider) + (plans - wider)
         }
-    }
-}
-
-/** Thin diagnostic formatter over `usbdac`'s [DacStreamStats]. */
-internal object UsbHealth {
-    fun line(stats: DacStreamStats): String? {
-        if (stats.underruns == 0L && stats.lostFrames == 0L && stats.urbTimeouts == 0L) return null
-        val rate = if (stats.effectiveRateHz.isFinite() && stats.effectiveRateHz > 0.0) {
-            "%.1fHz".format(Locale.ROOT, stats.effectiveRateHz)
-        } else {
-            "n/a"
-        }
-        return "usbdac health: underruns=${stats.underruns}, lost=${stats.lostFrames}, " +
-            "timeouts=${stats.urbTimeouts}, fbLocked=${stats.feedbackLocked}, " +
-            "effRate=$rate, maxGapUs=${stats.maxWorkerGapUs}"
     }
 }

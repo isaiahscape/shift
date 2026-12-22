@@ -7,6 +7,7 @@ import android.media.AudioManager
 import android.os.Build
 import app.shift.player.playback.audio.OutputArrivals
 import app.shift.player.playback.audio.bitperfect.BitPerfectOutput
+import app.shift.player.playback.audio.bitperfect.usb.ConnectedDac
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -375,6 +376,13 @@ object AudioRouting {
         "bose home", "beosound", "beoplay a", "boombox",
     )
 
+    /** What Android calls [info], or for a USB DAC what the DAC calls itself. */
+    internal fun shownName(info: AudioDeviceInfo): String {
+        val name = info.productName?.toString()?.trim().orEmpty()
+        val isDac = info.type == AudioDeviceInfo.TYPE_USB_DEVICE || info.type == AudioDeviceInfo.TYPE_USB_HEADSET
+        return if (isDac) ConnectedDac.nameFor(name) else name
+    }
+
     /**
      * `productName` is the phone's model for the built-in speaker and for wired
      * headphones — "SM-S911B" is not what anybody calls the thing in their ears
@@ -382,6 +390,6 @@ object AudioRouting {
      */
     private fun nameOf(info: AudioDeviceInfo, kind: Kind): String = when (kind) {
         Kind.PHONE, Kind.WIRED -> ""
-        else -> info.productName?.toString()?.trim().orEmpty()
+        else -> shownName(info)
     }
 }

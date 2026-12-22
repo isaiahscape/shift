@@ -63,7 +63,7 @@ internal object UsbDirectDevices {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var pendingPrompt: Runnable? = null
 
-    /** A DAC was attached, detached or granted: whatever is playing should decide again. */
+    /** A DAC was attached, detached, granted or refused: whatever is playing should decide again. */
     @Volatile var onChanged: (() -> Unit)? = null
 
     /** Told when a device goes away, so an open stream on it stops at once. */
@@ -89,6 +89,10 @@ internal object UsbDirectDevices {
     /** How long to wait before asking about a DAC plugged in [sinceAttachMs] ago, or null when that was not seen. */
     internal fun promptDelay(sinceAttachMs: Long?): Long =
         if (sinceAttachMs == null) PROMPT_GRACE_MS else maxOf(PROMPT_GRACE_MS, ATTACH_SETTLE_MS - sinceAttachMs)
+
+    /** Whether access is being asked for, or is about to be. */
+    val awaitingAnswer: Boolean
+        @Synchronized get() = requestedDeviceId != null || pendingPrompt != null
 
     private fun cancelPendingPromptLocked() {
         pendingPrompt?.let { mainHandler.removeCallbacks(it) }
@@ -137,7 +141,8 @@ internal object UsbDirectDevices {
                         if (granted) declined.remove(device.deviceId) else declined.add(device.deviceId)
                     }
                     Log.i(TAG, "USB permission for ${device.productName}: $granted")
-                    if (granted) onChanged?.invoke()
+                    // A refusal too: a song waiting for the answer goes on through Android's output.
+                    onChanged?.invoke()
                 }
             }
         }

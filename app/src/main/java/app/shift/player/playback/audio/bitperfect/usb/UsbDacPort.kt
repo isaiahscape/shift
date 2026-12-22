@@ -2,6 +2,7 @@ package app.shift.player.playback.audio.bitperfect.usb
 
 import android.content.Context
 import android.hardware.usb.UsbDevice
+import dev.usbdac.DacCapabilities
 import dev.usbdac.DacConfig
 import dev.usbdac.DacErrorCode
 import dev.usbdac.DacEvent
@@ -29,6 +30,9 @@ internal interface DacSessionPort {
     val productName: String
     val volume: DacVolumePort?
     val events: Flow<DacEvent>
+
+    /** What the DAC said it can do when it was opened. */
+    val capabilities: DacCapabilities? get() = null
 
     /** Negotiates the first accepted request in [candidates] and opens a stream on it. */
     fun open(candidates: List<StreamRequest>): OpenedStream
@@ -84,6 +88,9 @@ private class RealDacSessionPort(private val session: DacSession) : DacSessionPo
 
     override val events: Flow<DacEvent>
         get() = session.events
+
+    override val capabilities: DacCapabilities
+        get() = session.capabilities
 
     override fun open(candidates: List<StreamRequest>): OpenedStream {
         var lastUnsupported: DacException? = null

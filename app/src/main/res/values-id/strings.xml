@@ -1199,6 +1199,15 @@
     <string name="usb_volume_scaling_none_subtitle">Suara tidak diubah. DAC mengatur volume, atau memutar di level tetap.</string>
     <string name="usb_volume_scaling_system_subtitle">Mengikuti volume ponsel. Shift menyesuaikan suara.</string>
     <string name="usb_volume_scaling_app_subtitle">Memakai volume Shift sendiri. Shift menyesuaikan suara.</string>
+    <string name="connected_dac">DAC yang terhubung</string>
+    <string name="dac_sample_rates">Sample rate</string>
+    <string name="dac_bit_depth">Bit depth</string>
+    <string name="dac_volume_control">Kontrol volume</string>
+    <string name="dac_volume_own">Di DAC</string>
+    <string name="dac_volume_own_range">Di DAC, %1$s hingga %2$s dB</string>
+    <string name="dac_volume_none">Tidak di DAC</string>
+    <string name="dac_audio_class">USB Audio Class</string>
+    <string name="dac_usb_id">USB ID</string>
     <string name="bit_perfect_standard_output">Output audio standar</string>
     <string name="local_album_artists">Artis album</string>
     <string name="local_recently_added">Baru ditambahkan</string>

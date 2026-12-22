@@ -1221,6 +1221,15 @@
     <string name="usb_volume_scaling_none_subtitle">צליל ללא שינוי. ה-DAC קובע את העוצמה, או מנגן ברמה קבועה.</string>
     <string name="usb_volume_scaling_system_subtitle">עוקב אחרי עוצמת הטלפון. Shift מתאימה את הצליל.</string>
     <string name="usb_volume_scaling_app_subtitle">משתמש בעוצמה של Shift. Shift מתאימה את הצליל.</string>
+    <string name="connected_dac">ה-DAC המחובר</string>
+    <string name="dac_sample_rates">קצבי דגימה</string>
+    <string name="dac_bit_depth">עומק סיביות</string>
+    <string name="dac_volume_control">בקרת עוצמת קול</string>
+    <string name="dac_volume_own">ב-DAC</string>
+    <string name="dac_volume_own_range">ב-DAC, \u2066%1$s\u2069 עד \u2066%2$s\u2069 dB</string>
+    <string name="dac_volume_none">לא ב-DAC</string>
+    <string name="dac_audio_class">USB Audio Class</string>
+    <string name="dac_usb_id">USB ID</string>
     <string name="bit_perfect_standard_output">פלט שמע רגיל</string>
     <string name="local_album_artists">אמני אלבומים</string>
     <string name="local_recently_added">נוספו לאחרונה</string>

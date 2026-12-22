@@ -1177,6 +1177,15 @@
     <string name="usb_volume_scaling_none_subtitle">เสียงไม่ถูกเปลี่ยน DAC เป็นผู้ตั้งระดับเสียง หรือเล่นที่ระดับคงที่</string>
     <string name="usb_volume_scaling_system_subtitle">ทำตามระดับเสียงของโทรศัพท์ Shift จะปรับเสียง</string>
     <string name="usb_volume_scaling_app_subtitle">ใช้ระดับเสียงของ Shift Shift จะปรับเสียง</string>
+    <string name="connected_dac">DAC ที่เชื่อมต่อ</string>
+    <string name="dac_sample_rates">อัตราการสุ่มตัวอย่าง</string>
+    <string name="dac_bit_depth">ความลึกบิต</string>
+    <string name="dac_volume_control">การควบคุมระดับเสียง</string>
+    <string name="dac_volume_own">อยู่ที่ DAC</string>
+    <string name="dac_volume_own_range">อยู่ที่ DAC, %1$s ถึง %2$s dB</string>
+    <string name="dac_volume_none">ไม่ได้อยู่ที่ DAC</string>
+    <string name="dac_audio_class">USB Audio Class</string>
+    <string name="dac_usb_id">USB ID</string>
     <string name="bit_perfect_standard_output">เอาต์พุตเสียงมาตรฐาน</string>
     <string name="local_album_artists">ศิลปินอัลบั้ม</string>
     <string name="local_recently_added">เพิ่มล่าสุด</string>

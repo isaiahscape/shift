@@ -46,7 +46,7 @@ A unit takes what it needs through its constructor or a small `Host` interface t
 
 ## Output changes
 
-Every trigger goes `OutputTriggers` -> `requestOutputReconfiguration` -> `OutputCoordinator` -> reroute (`OutputRouter`) or rebuild (`PlayerRebuilder`). To add a trigger: report it from `OutputTriggers`, put the decision in `OutputTriggerPolicy` with a test, and never set a preferred device outside `OutputRouter`.
+Every trigger goes `OutputTriggers` -> `requestOutputReconfiguration` -> `OutputCoordinator` -> reroute (`OutputRouter`) or rebuild (`PlayerRebuilder`). The events of one USB plug are first made into one change by `UsbPlugSettle`. To add a trigger: report it from `OutputTriggers`, put the decision in `OutputTriggerPolicy` with a test, and never set a preferred device outside `OutputRouter`.
 
 ## Threads
 

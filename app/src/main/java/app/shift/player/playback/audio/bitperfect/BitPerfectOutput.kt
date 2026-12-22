@@ -39,6 +39,7 @@ import app.shift.player.playback.audio.bitperfect.route.UsbArrival
 import app.shift.player.playback.audio.bitperfect.route.UsbDirectSnapshot
 import app.shift.player.playback.audio.bitperfect.route.WiredSnapshot
 import app.shift.player.playback.audio.bitperfect.usb.UsbDescriptors
+import app.shift.player.playback.audio.bitperfect.usb.ConnectedDac
 import app.shift.player.playback.audio.bitperfect.usb.UsbDirectDevices
 import app.shift.player.playback.audio.bitperfect.usb.UsbDirectTransport
 import app.shift.player.playback.audio.bitperfect.usb.UsbHearingGuard
@@ -215,6 +216,7 @@ internal object BitPerfectOutput {
         _dacAttached.value = UsbDirectDevices.manager(context)?.let(UsbDirectDevices::audioDevice) != null ||
             audio?.let(MixerTransport::usbDevice) != null ||
             audio?.let(ExclusiveTransport::wiredHiResDevice) != null
+        ConnectedDac.refresh(context)
     }
 
     /** Fed by the session player; read by the sinks. */
@@ -692,7 +694,7 @@ internal object BitPerfectOutput {
         }
         val key = deviceKey(device)
         val approved = isFixedVolumeApproved(context, device)
-        val info = FixedVolumeDevice(key, device.productName?.takeIf(String::isNotBlank) ?: "USB DAC", approved)
+        val info = FixedVolumeDevice(key, ConnectedDac.nameOf(device) ?: "USB DAC", approved)
         _fixedVolumeDevice.value = info
         if (approved || _fixedVolumeApprovalRequest.value?.key != key) {
             _fixedVolumeApprovalRequest.value = null
@@ -777,6 +779,9 @@ internal object BitPerfectOutput {
         val key = "usb_hw_vol_${deviceKey(device)}"
         return if (prefs.contains(key)) prefs.getBoolean(key, false) else null
     }
+
+    /** The same for showing, by a caller that holds no lock here. */
+    fun ownVolumeKnown(context: Context, device: UsbDevice): Boolean? = hardwareVolumeKnown(context, device)
 
     private fun refreshVolumeScaling(context: Context, device: UsbDevice?) {
         _volumeScaling.value = device?.let {
@@ -905,7 +910,7 @@ internal object BitPerfectOutput {
      */
     private val openLock = Any()
     private var owner: Any? = null
-    private var openingRequester: Any? = null
+    @Volatile private var openingRequester: Any? = null
     private var openCancelledByRelease = false
     @Volatile private var active: BitPerfectTransport? = null
 
@@ -916,6 +921,9 @@ internal object BitPerfectOutput {
             )
         }
     }
+
+    /** Whether an exclusive output is being opened right now. */
+    val isOpening: Boolean get() = openingRequester != null
 
     val hasActiveDirectUsb: Boolean get() = active is UsbDirectTransport || parked != null
 
@@ -1625,6 +1633,23 @@ internal object BitPerfectOutput {
         return AndroidWarmup.sinceChange(handback.sinceReleaseMs, usbArrival.seenAtMs?.let { now - it })
     }
 
+    /** Whether Android lists the DAC as an output. */
+    fun androidListsDac(context: Context): Boolean =
+        context.getSystemService(AudioManager::class.java)?.let(MixerTransport::usbDevice) != null
+
+    /** Whether Android offers an output on the DAC that only new players can take: its bit-perfect mixer or Direct PCM. */
+    fun androidOffersExclusive(context: Context): Boolean {
+        val audio = context.getSystemService(AudioManager::class.java) ?: return false
+        val usb = MixerTransport.usbDevice(audio) ?: return false
+        return (Build.VERSION.SDK_INT >= 34 && !MixerTransport.bitPerfectProfiles(audio, usb).isNullOrEmpty()) ||
+            (Build.VERSION.SDK_INT >= 29 && mediaTargetsUsb(audio) && offersDirectPcm())
+    }
+
+    @androidx.annotation.RequiresApi(29)
+    private fun offersDirectPcm(): Boolean = DirectAudioTrackTransport.candidateDepths().any { depth ->
+        DirectAudioTrackTransport.supports(48_000, 2, depth) || DirectAudioTrackTransport.supports(44_100, 2, depth)
+    }
+
     private fun usbAttachedNow(context: Context) =
         UsbDirectDevices.manager(context)?.let(UsbDirectDevices::audioDevice) != null
 
@@ -1638,12 +1663,7 @@ internal object BitPerfectOutput {
         if (!mediaTargetsUsb(audio)) return false
         val hasMixer = Build.VERSION.SDK_INT >= 34 &&
             !MixerTransport.bitPerfectProfiles(audio, usbAudio).isNullOrEmpty()
-        if (hasMixer) return false
-        val hasDirect = DirectAudioTrackTransport.candidateDepths().any { depth ->
-            DirectAudioTrackTransport.supports(48_000, 2, depth) ||
-                DirectAudioTrackTransport.supports(44_100, 2, depth)
-        }
-        return !hasDirect
+        return !hasMixer && !offersDirectPcm()
     }
 
     private fun recordAndroidSupportFact(context: Context, audio: AudioManager?, plan: RoutePlan) {
@@ -1668,7 +1688,8 @@ internal object BitPerfectOutput {
             mode = plan.mode,
             usbAttached = deviceId != null,
             planHasOutput = plan.candidates.isNotEmpty(),
-            sinceChangeMs = androidWarmupSince(),
+            // After a plug the song plays on through Android instead ([app.shift.player.playback.output.UsbPlugSettle]).
+            sinceChangeMs = handback.sinceReleaseMs,
             knownUnsupported = usbArrival.isAndroidUnsupported(deviceId),
         )
     }

@@ -1198,6 +1198,15 @@
     <string name="usb_volume_scaling_none_subtitle">音訊不作改動，由 DAC 設定音量，或以固定音量播放。</string>
     <string name="usb_volume_scaling_system_subtitle">跟隨手機音量，Shift 調整聲音。</string>
     <string name="usb_volume_scaling_app_subtitle">使用 Shift 自己的音量，Shift 調整聲音。</string>
+    <string name="connected_dac">已連接的 DAC</string>
+    <string name="dac_sample_rates">取樣率</string>
+    <string name="dac_bit_depth">位元深度</string>
+    <string name="dac_volume_control">音量控制</string>
+    <string name="dac_volume_own">在 DAC 上</string>
+    <string name="dac_volume_own_range">在 DAC 上，%1$s 至 %2$s dB</string>
+    <string name="dac_volume_none">不在 DAC 上</string>
+    <string name="dac_audio_class">USB Audio Class</string>
+    <string name="dac_usb_id">USB ID</string>
     <string name="bit_perfect_standard_output">標準音訊輸出</string>
     <string name="local_album_artists">專輯演出者</string>
     <string name="local_recently_added">最近新增</string>

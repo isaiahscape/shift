@@ -159,6 +159,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
@@ -191,6 +192,8 @@ import app.shift.player.playback.audio.bitperfect.BitPerfectOutput
 import app.shift.player.playback.audio.bitperfect.DacMemory
 import app.shift.player.playback.audio.bitperfect.UsbVolumeMode
 import app.shift.player.playback.audio.bitperfect.VolumeScaling
+import app.shift.player.playback.audio.bitperfect.usb.ConnectedDac
+import app.shift.player.playback.audio.bitperfect.usb.DacVolumeInfo
 import app.shift.player.data.settings.AutomixPerformanceMode
 import app.shift.player.R
 import app.shift.player.data.settings.AudioQuality
@@ -585,6 +588,7 @@ fun SettingsScreen(
         }
 
         if (shows(SettingsCategory.USB_DAC)) {
+            ConnectedDacSection(search)
             UsbDacSettingsSection(
                 search = search,
                 context = context,
@@ -4220,6 +4224,82 @@ private fun VolumeScalingSettingsRow(title: String) {
         modifier = Modifier.padding(start = TEXT_INSET, end = ROW_INSET, bottom = 14.dp),
     )
 }
+
+/** What the plugged-in USB DAC says it is; not on screen without one. It only tells, so nothing here is tapped. */
+@Composable
+@NonRestartableComposable
+private fun ConnectedDacSection(search: SettingsSearch) {
+    val attached = rememberUsbDacAttached()
+    val known by ConnectedDac.info.collectAsStateWithLifecycle()
+    val dac = known?.takeIf { attached } ?: return
+    val title = stringResource(R.string.connected_dac)
+    val rates = stringResource(R.string.dac_sample_rates) to dacRates(dac.sampleRatesHz)
+    val depth = stringResource(R.string.dac_bit_depth) to dacDepths(dac.bitDepths)
+    val volume = stringResource(R.string.dac_volume_control) to when (val own = dac.volume) {
+        is DacVolumeInfo.Own -> if (own.minDb != null && own.maxDb != null) {
+            stringResource(R.string.dac_volume_own_range, dacNumber(own.minDb), dacNumber(own.maxDb))
+        } else {
+            stringResource(R.string.dac_volume_own)
+        }
+        DacVolumeInfo.None -> stringResource(R.string.dac_volume_none)
+        null -> null
+    }
+    val audioClass = stringResource(R.string.dac_audio_class) to dac.audioClass
+    val usbId = stringResource(R.string.dac_usb_id) to dac.usbId
+    SearchableSettingsGroup(search, header = title, keepHeader = true) {
+        row(
+            dac.name, dac.maker, rates.first, depth.first, volume.first, audioClass.first, usbId.first,
+            "usb", "dac", "uac", "khz", "vendor", "hardware",
+        ) {
+            Column(Modifier.padding(bottom = 10.dp)) {
+                SettingsRow(
+                    icon = SfIcons.Usb,
+                    title = dac.name,
+                    subtitle = dac.maker?.takeUnless { dac.name.contains(it, ignoreCase = true) },
+                    titleMaxLines = 2,
+                )
+                for ((label, value) in listOf(rates, depth, volume, audioClass, usbId)) {
+                    if (value != null) DacFactRow(label, value)
+                }
+            }
+        }
+    }
+    // The page's next card has no header of its own to stand off by.
+    if (search.inPage) Spacer(Modifier.height(26.dp))
+}
+
+/** The value stands under its label: a DAC may name ten sample rates, and labels are long in some languages. */
+@Composable
+private fun DacFactRow(label: String, value: String) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {}
+            .padding(start = TEXT_INSET, end = ROW_INSET, top = 5.dp, bottom = 5.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+    }
+}
+
+/** `44.1, 48, 96 kHz`; null when the DAC has named none. */
+internal fun dacRates(ratesHz: List<Int>): String? = ratesHz.takeIf { it.isNotEmpty() }
+    ?.joinToString(", ", postfix = " kHz") { dacNumber(it / 1000.0) }
+
+/** `16, 24, 32-bit`; null when none is known. */
+internal fun dacDepths(bits: List<Int>): String? = bits.takeIf { it.isNotEmpty() }?.joinToString(", ", postfix = "-bit")
+
+/** One decimal at most, and none for a whole number. */
+internal fun dacNumber(value: Double): String =
+    "%.1f".format(java.util.Locale.ROOT, value).removeSuffix(".0").let { if (it == "-0") "0" else it }
 
 @Composable
 private fun UsbDacSettingsSection(

@@ -1246,6 +1246,15 @@
     <string name="usb_volume_scaling_none_subtitle">Звук не меняется. ЦАП задаёт громкость или играет на фиксированном уровне.</string>
     <string name="usb_volume_scaling_system_subtitle">Следует за громкостью телефона. Shift меняет звук.</string>
     <string name="usb_volume_scaling_app_subtitle">Использует громкость Shift. Shift меняет звук.</string>
+    <string name="connected_dac">Подключённый ЦАП</string>
+    <string name="dac_sample_rates">Частоты дискретизации</string>
+    <string name="dac_bit_depth">Разрядность</string>
+    <string name="dac_volume_control">Управление громкостью</string>
+    <string name="dac_volume_own">На ЦАП</string>
+    <string name="dac_volume_own_range">На ЦАП, от %1$s до %2$s дБ</string>
+    <string name="dac_volume_none">Не на ЦАП</string>
+    <string name="dac_audio_class">USB Audio Class</string>
+    <string name="dac_usb_id">USB ID</string>
     <string name="bit_perfect_standard_output">Стандартный аудиовыход</string>
     <string name="local_album_artists">Исполнители альбомов</string>
     <string name="local_recently_added">Недавно добавленные</string>

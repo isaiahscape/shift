@@ -90,7 +90,7 @@ Shift's volume applies to Direct USB and to the Android bit-perfect mixer, which
 
 - With nothing chosen, a DAC with its own volume gets No scaling and any other gets App. That includes a DAC whose volume turns out not to work.
 - No scaling is never swapped for a gain. Without a usable DAC volume it means full scale, which is asked about first ("Play at full scale?") and goes to Android's outputs until agreed. The agreement ends when another choice is made. Approvals from before this setting are ignored: they were given Shift's volume, not full scale.
-- With System or App a DAC that has its own volume is opened fully (0 dB at most), but only after the gain is in place on the paused stream; if the gain fails it stays low and the open fails. A retune sets the gain before the stream is used. The DAC's own level is put back on close. The wider wire format is tried first, so turning 16-bit music down keeps its detail.
+- With System or App a DAC that has its own volume is opened fully (0 dB at most), but only after the gain is in place on the paused stream; if the gain fails it stays low and the open fails. A retune sets the gain before the stream is used. The DAC's own level is put back on close. The wider wire format is tried first, so turning 16-bit music down keeps its detail. The reserve stays at 250 ms, as without scaling (the library's own default is 100 ms), so a volume change is heard up to that much later.
 - System starts at the level saved for that DAC, else 40% (or the safe start volume), and turns the phone down to it when it is louder, because the phone then shows another output's volume, usually the speaker's. For 3 s after opening, and after any output comes or goes, a rise of more than one step is taken for Android changing outputs and turned down again. A phone that refuses is played at the start level until it has come down once. The phone is not turned back up afterwards.
 - The long-session fade moves the volume in use: the DAC's, Shift's, or the phone's a step at a time. At a fixed level there is nothing to move, and the start cap does not apply either.
 
@@ -128,9 +128,10 @@ Route and output texts stay positive; an ordinary fallback uses the existing lab
 
 The exported log (`AppDiagnostics.report`) carries a separate USB ring of 64 lines ("Recent USB events", each prefixed `+<seconds since start>s`), the same ring saved by the previous run ("USB events from the previous run", `noBackupFilesDir/usb-events.txt`, 16 KB cap), and an "Output snapshot" built at export (opens per driver, open failures per code, last open, last passed-over note). Preview builds add ` build <CI run number>` to the header.
 
-- Written only when something goes wrong, in release and Preview alike. A clean playback writes nothing, and the file is written only when a line is recorded.
+- Written only when something goes wrong, in release and Preview alike. A clean playback writes nothing, and the file is written only when a line is recorded. The one exception is a plug: `plug: attaches=N listed=+Nms allowed=+Nms change=+Nms by=rebuild|route`, once per plug, counted from its first attach.
 - The first issue after an open carries that open's context (`path=retune|fresh|retry`, `usb=VVVV:PPPP`, setup) and, once per DAC per process, its layout (`UsbDescriptors.Device.summary()`). Vendor and product ids only: no names, no serials.
 - Lines: open failure per driver with the native stage and per-candidate attempts (`<reason> | c<i>:<rate>/<bits>/alt<n>=<reason>@<stage>;...`), why Direct USB was passed over, stream faults with their kind, native self-heals (`UsbHealth`: recoveries, reason, took, clock ready, rate check, layout shift, reprogrammed, plus `detail=<urb|pkt|short_out|submit>`, `slots=<active>/<ceiling>`, and `glitches=<N>` when a fault or step-down occurred), underruns (20+), ring caps, feedback reads far from the rate set, a played-speed check against wall time, slow start (over 1.5 s), time limit hits, the handback limit, and why output fell back to normal.
+- Direct USB health is one line when underruns, lost frames or timeouts go up, at most one per 5 s. An underrun says why the reserve ran dry: `cause=player_thread` (the player's thread was held up), `no_music` (it came by with nothing to write), `usb` (transfers were lost) or `unknown`, with both gaps in milliseconds (`UsbFeedWatch`).
 - Labels are fixed codes and numbers. Exception messages are never copied; native text is passed through `OutputDiagnostics.sanitize`.
 - Not visible in the log: what a DAC does after it accepts the clock, a DAC that reports the right rate but plays another, and events from before a build with this logging.
 
@@ -158,6 +159,18 @@ The exported log (`AppDiagnostics.report`) carries a separate USB ring of 64 lin
 - A wait that ends writes one line: `Android offered the DAC's outputs after waiting N ms` or `Android offered no output for the DAC after waiting N ms`.
 - This is a hypothesis built from the build 146 log of one phone (the plan was made 100 ms after the release) and Android's documented attach wait; the delay after a libusb release is not documented. The two lines above show whether it helped.
 - **Build 151 proof (SDK 37, DAC `2fc6:f0b9`):** Even after waiting 2.2–2.45 s post-release, Android still reported `mixer bitperfect 0 of 36 | probe 16=no 24=no 32=no`, proving that phone genuinely lacks both Android bit-perfect mixer and Direct PCM. To avoid repeating a 2.5 s silence stall on every `USB_DIRECT` → `USB_ANDROID` switch on such devices, `UsbArrival` caches `unsupportedDeviceId` for the current USB attachment (cleared on unplug or if Android later offers an exclusive output); subsequent switches still wait for `normalOutputPending` (~100–300 ms) so audio lands on the USB DAC rather than the phone speaker.
+
+### One change per plug
+
+- A plug is several events: the USB attach, Android listing the output, the answer to the access dialog, and all of them again for a DAC that drops off and comes back. Each used to ask for new players, so a playing song stopped several times. `UsbPlugSettle` (driven by `OutputTriggers`) makes one change of them, 1.2 s after the last attach at the earliest. Meanwhile the song plays on through Android, which moves it to the DAC by itself.
+- New players are built only for an output they are needed for: Direct USB with access, or Android's bit-perfect mixer or Direct PCM. If Android offers neither within 2.5 s, only the route is applied. While the access dialog is up nothing changes, however long it takes.
+- A plug no longer makes a stream wait in silence for Android's outputs (above): only a release by Direct USB does. A song that starts within a plug plays at once and is moved when the plug settles.
+- With an exclusive output already playing, plugs and removals are handled as before.
+- Found by reading the code. The number of rebuilds and the length of the gaps were not measured on a DAC.
+
+### What the DAC is called
+
+`ConnectedDac` reads what the attached DAC says it is, for showing only: the output picker, the player's caption, Audio Pipeline, Home and the Connected DAC card in Settings. `DacId`, `deviceKey` and `DeviceProfiles` keep the raw names, or saved volumes would be lost. With two DACs attached Android's own names stay. The serial number is never shown.
 
 ### Findings of the code audits (build 147)
 

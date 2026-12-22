@@ -1148,6 +1148,15 @@
     <string name="usb_volume_scaling_none_subtitle">Ses değişmez. DAC ses düzeyini ayarlar veya sabit bir düzeyde çalar.</string>
     <string name="usb_volume_scaling_system_subtitle">Telefonun ses düzeyini izler. Shift sesi ayarlar.</string>
     <string name="usb_volume_scaling_app_subtitle">Shift\'in kendi ses düzeyini kullanır. Shift sesi ayarlar.</string>
+    <string name="connected_dac">Bağlı DAC</string>
+    <string name="dac_sample_rates">Örnekleme Oranları</string>
+    <string name="dac_bit_depth">Bit Derinliği</string>
+    <string name="dac_volume_control">Ses düzeyi kontrolü</string>
+    <string name="dac_volume_own">DAC üzerinde</string>
+    <string name="dac_volume_own_range">DAC üzerinde, %1$s ile %2$s dB arası</string>
+    <string name="dac_volume_none">DAC üzerinde değil</string>
+    <string name="dac_audio_class">USB Audio Class</string>
+    <string name="dac_usb_id">USB ID</string>
     <string name="bit_perfect_standard_output">Standart ses çıkışı</string>
     <string name="local_album_artists">Albüm sanatçıları</string>
     <string name="local_recently_added">Son eklenenler</string>

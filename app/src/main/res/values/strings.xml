@@ -1063,6 +1063,15 @@
     <string name="usb_volume_scaling_none_subtitle">Untouched sound. The DAC sets the volume, or plays at a fixed level.</string>
     <string name="usb_volume_scaling_system_subtitle">Follows your phone\'s volume. Shift adjusts the sound.</string>
     <string name="usb_volume_scaling_app_subtitle">Uses Shift\'s own volume. Shift adjusts the sound.</string>
+    <string name="connected_dac">Connected DAC</string>
+    <string name="dac_sample_rates">Sample rates</string>
+    <string name="dac_bit_depth">Bit depth</string>
+    <string name="dac_volume_control">Volume control</string>
+    <string name="dac_volume_own">On the DAC</string>
+    <string name="dac_volume_own_range">On the DAC, %1$s to %2$s dB</string>
+    <string name="dac_volume_none">Not on the DAC</string>
+    <string name="dac_audio_class">USB Audio Class</string>
+    <string name="dac_usb_id">USB ID</string>
     <string name="local_refresh_index">Refresh music library</string>
     <string name="local_scan_running">Updating music library…</string>
     <string name="local_scan_unavailable">Music source unavailable · Retry</string>

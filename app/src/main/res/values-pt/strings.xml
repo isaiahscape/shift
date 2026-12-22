@@ -1221,6 +1221,15 @@
     <string name="usb_volume_scaling_none_subtitle">Som sem alterações. O DAC define o volume ou toca em nível fixo.</string>
     <string name="usb_volume_scaling_system_subtitle">Segue o volume do telefone. O Shift ajusta o som.</string>
     <string name="usb_volume_scaling_app_subtitle">Usa o volume do próprio Shift. O Shift ajusta o som.</string>
+    <string name="connected_dac">DAC conectado</string>
+    <string name="dac_sample_rates">Taxas de amostragem</string>
+    <string name="dac_bit_depth">Profundidade de bits</string>
+    <string name="dac_volume_control">Controle de volume</string>
+    <string name="dac_volume_own">No DAC</string>
+    <string name="dac_volume_own_range">No DAC, de %1$s a %2$s dB</string>
+    <string name="dac_volume_none">Não no DAC</string>
+    <string name="dac_audio_class">USB Audio Class</string>
+    <string name="dac_usb_id">ID USB</string>
     <string name="bit_perfect_standard_output">Saída de áudio padrão</string>
     <string name="local_album_artists">Artistas dos álbuns</string>
     <string name="local_recently_added">Adicionados recentemente</string>
