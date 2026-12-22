@@ -123,9 +123,9 @@ class UsbFeedWatchTest {
         try {
             AppSettings.usbAdaptiveQueue.value = true
             AppSettings.usbQueueProfile.value = "BALANCED"
-            assertEquals(64 to 16, queue())
+            assertEquals(32 to 16, queue())
             AppSettings.usbQueueProfile.value = "LOW_CPU"
-            assertEquals(64 to 8, queue())
+            assertEquals(32 to 8, queue())
             AppSettings.usbQueueProfile.value = "LOW_LATENCY"
             assertEquals(8 to 8, queue())
             AppSettings.usbQueueProfile.value = "BALANCED"
