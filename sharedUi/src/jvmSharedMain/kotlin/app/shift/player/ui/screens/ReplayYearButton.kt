@@ -22,6 +22,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,12 +36,14 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.shift.player.ui.player.PlayerSettings
@@ -117,57 +120,60 @@ fun ReplayYearButton(badge: ReplayYearBadge, height: Dp, modifier: Modifier = Mo
     val fontSize = with(LocalDensity.current) { (height * 0.5f).toSp() }
     val style = TextStyle(fontSize = fontSize, fontWeight = FontWeight.W900, color = Color.White, lineHeight = fontSize)
 
-    Row(
-        modifier = modifier
-            .graphicsLayer {
-                scaleX = press
-                scaleY = press
-            }
-            .height(height)
-            .clip(RoundedCornerShape(height / 2))
-            .background(fill)
-            .clickable(interactionSource = interaction, indication = null, role = Role.Button) {
-                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                badge.onOpen()
-            }
-            .semantics { contentDescription = badge.contentDescription }
-            .clipToBounds()
-            .padding(start = height * 0.42f, end = height * 0.3f),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Start,
-    ) {
-        glyphs.forEachIndexed { index, char ->
-            // Odd glyphs (counting from one) come from above, even from below.
-            val from = if (index % 2 == 0) -1f else 1f
-            Text(
-                text = char.toString(),
-                style = style,
-                maxLines = 1,
-                modifier = Modifier.graphicsLayer {
-                    val span = size.height + 4.dp.toPx()
-                    val p = window(rollIn.value, index * GLYPH_STAGGER, GLYPH_MS)
-                    val q = window(rollOut.value, index * OUT_STAGGER, OUT_MS)
-                    translationY = from * span * (1f - backOut(p)) - from * span * q * q
-                },
-            )
-        }
-        Spacer(Modifier.width(height * 0.16f))
-        Box(
-            Modifier.graphicsLayer {
-                val p = window(rollIn.value, glyphs.length * GLYPH_STAGGER + GLYPH_MS / 2, PLAY_MS)
-                val q = window(rollOut.value, 0f, OUT_MS)
-                val s = (0.6f + 0.4f * backOut(p)) * (1f - q)
-                scaleX = s
-                scaleY = s
-                alpha = min(1f, p * 2f) * (1f - q)
-            },
+    // A name, one letter to a glyph: it reads this way round in every language.
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Row(
+            modifier = modifier
+                .graphicsLayer {
+                    scaleX = press
+                    scaleY = press
+                }
+                .height(height)
+                .clip(RoundedCornerShape(height / 2))
+                .background(fill)
+                .clickable(interactionSource = interaction, indication = null, role = Role.Button) {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    badge.onOpen()
+                }
+                .semantics { contentDescription = badge.contentDescription }
+                .clipToBounds()
+                .padding(start = height * 0.42f, end = height * 0.3f),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Start,
         ) {
-            Icon(
-                imageVector = Icons.Rounded.PlayArrow,
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(height * 0.62f),
-            )
+            glyphs.forEachIndexed { index, char ->
+                // Odd glyphs (counting from one) come from above, even from below.
+                val from = if (index % 2 == 0) -1f else 1f
+                Text(
+                    text = char.toString(),
+                    style = style,
+                    maxLines = 1,
+                    modifier = Modifier.graphicsLayer {
+                        val span = size.height + 4.dp.toPx()
+                        val p = window(rollIn.value, index * GLYPH_STAGGER, GLYPH_MS)
+                        val q = window(rollOut.value, index * OUT_STAGGER, OUT_MS)
+                        translationY = from * span * (1f - backOut(p)) - from * span * q * q
+                    },
+                )
+            }
+            Spacer(Modifier.width(height * 0.16f))
+            Box(
+                Modifier.graphicsLayer {
+                    val p = window(rollIn.value, glyphs.length * GLYPH_STAGGER + GLYPH_MS / 2, PLAY_MS)
+                    val q = window(rollOut.value, 0f, OUT_MS)
+                    val s = (0.6f + 0.4f * backOut(p)) * (1f - q)
+                    scaleX = s
+                    scaleY = s
+                    alpha = min(1f, p * 2f) * (1f - q)
+                },
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.PlayArrow,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(height * 0.62f),
+                )
+            }
         }
     }
 }

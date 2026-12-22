@@ -121,7 +121,9 @@ class TopPicksTest {
 
     @Test
     fun `a mix is its artist and others of the same genre`() {
-        val mix = maker(rock.take(3), rock + jazz).mix("Rock 1")!!
+        // Three of each of the others: five more artists are needed to fill it.
+        val more = (6..8).flatMap { a -> (1..4).map { file("r$a-$it", "Rock $a", "Rock") } }
+        val mix = maker(rock.take(3), rock + more + jazz).mix("Rock 1")!!
         assertEquals(25, mix.songs.size)
         assertEquals("Rock 1", mix.songs.first().artist)
         assertEquals(10, mix.songs.count { it.artist == "Rock 1" })

@@ -1,6 +1,10 @@
 package app.shift.player.ui.screens
 
 import androidx.compose.ui.unit.dp
+import app.shift.player.data.model.Song
+import app.shift.player.data.picks.PickArtist
+import app.shift.player.data.picks.PickMix
+import app.shift.player.data.picks.TopPicks
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -26,6 +30,19 @@ class HomeTopPicksTest {
     @Test
     fun `a tablet's card is held to its largest size`() {
         assertEquals(420f, pickCardSize(800.dp, 1280.dp).width.value, 0.5f)
+    }
+
+    @Test
+    fun `your mixes wears the cover of an artist no other card shows`() {
+        fun by(artist: String) = Song("id-$artist", "Song", artist, null)
+        val picks = TopPicks(
+            mixes = listOf("Most", "New", "Third").map { PickMix(it, listOf(by(it))) },
+            onRepeat = listOf(by("most & Guest")),
+            recent = listOf(by("New")),
+            artist = PickArtist("Most", "id", null),
+        )
+        assertEquals("Third", picks.mixOnCard().artist)
+        assertEquals("Most", picks.copy(mixes = picks.mixes.take(1)).mixOnCard().artist)
     }
 
     @Test

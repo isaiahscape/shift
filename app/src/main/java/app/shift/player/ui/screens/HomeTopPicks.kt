@@ -77,6 +77,7 @@ import app.shift.player.data.model.Song
 import app.shift.player.data.model.artworkAt
 import app.shift.player.data.picks.PickMix
 import app.shift.player.data.picks.TopPicks
+import app.shift.player.data.picks.artistKey
 import app.shift.player.data.settings.AppSettings
 import app.shift.player.data.settings.LocalMusicScanMode
 import app.shift.player.ui.MainViewModel
@@ -90,6 +91,7 @@ import app.shift.player.ui.navigation.AppRoute
 import app.shift.player.ui.replay.year.ReplayYear
 import coil3.compose.AsyncImage
 import java.time.LocalDate
+import java.util.Locale
 
 /**
  * Home's Top picks: a row of large cards made from what is listened to on this
@@ -161,7 +163,7 @@ private fun pickCards(picks: TopPicks?, viewModel: MainViewModel): List<PickCard
                         icon = Icons.AutoMirrored.Rounded.QueueMusic,
                         title = yourMixes,
                         label = picks.mixes.take(NAMED).joinToString { it.artist },
-                        artworkUrl = LocalGroups.bestCover(picks.mixes.first().songs),
+                        artworkUrl = LocalGroups.bestCover(picks.mixOnCard().songs),
                         onClick = {
                             val items = picks.mixes.map { it.shelfItem(context.getString(R.string.artist_mix, it.artist)) }
                             viewModel.navigator.push(AppRoute.LibraryShowAll(HomeShelf(yourMixes, items)))
@@ -200,6 +202,19 @@ private fun pickCards(picks: TopPicks?, viewModel: MainViewModel): List<PickCard
 
 private fun Song.credit(): String = listOf(title, artist).filter { it.isNotBlank() }.joinToString(" · ")
 
+/**
+ * The mix whose cover Your mixes wears. The artist played most leads it, and is
+ * often on every other card too, so it is the first by someone who isn't.
+ */
+internal fun TopPicks.mixOnCard(): PickMix {
+    val shown = setOfNotNull(
+        artist?.name?.lowercase(Locale.ROOT),
+        onRepeat.firstOrNull()?.let(::artistKey),
+        recent.firstOrNull()?.let(::artistKey),
+    )
+    return mixes.firstOrNull { it.artist.lowercase(Locale.ROOT) !in shown } ?: mixes.first()
+}
+
 /** A mix as a card of the grid Your mixes opens: named by its artist, with who else is on it. */
 private fun PickMix.shelfItem(title: String) = ShelfItem(
     title = title,
@@ -228,7 +243,7 @@ private fun PickRow(cards: List<PickCard>, size: DpSize, rowWidth: Dp) {
         state = row,
         contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
         horizontalArrangement = Arrangement.spacedBy(CARD_GAP),
-        // One card at a time, each stopping where the first did. Where several
+        // Every card comes to rest where the first one does. Where several
         // fit there is nothing to line up, and the last would be pulled back.
         flingBehavior = if (size.width * 2 + CARD_GAP > rowWidth - PAGE_GUTTER * 2) {
             rememberSnapFlingBehavior(lazyListState = row, snapPosition = SnapPosition.Start)
