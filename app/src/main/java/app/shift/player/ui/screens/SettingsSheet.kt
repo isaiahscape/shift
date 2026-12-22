@@ -1110,7 +1110,10 @@ fun SettingsScreen(
                 SettingsRow(
                     icon = SfIcons.VisibilityOff,
                     title = hideSongStatusTitle,
-                    subtitle = stringResource(R.string.hide_song_status_subtitle),
+                    // The default layout and Stage never show it.
+                    subtitle = nowPlayingLayoutLabel(NowPlayingLayout.VINYL) + ", " +
+                        nowPlayingLayoutLabel(NowPlayingLayout.POSTER) + " · " +
+                        stringResource(R.string.hide_song_status_subtitle),
                     trailing = {
                         ExpressiveSwitch(
                             checked = hideSongStatus,

@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -368,9 +367,6 @@ internal fun LandscapeArtwork(
 @Composable
 internal fun LandscapeMainPane(
     compact: Boolean,
-    /** "Playing from …", or null where Settings hides it. */
-    caption: String?,
-    onOpenCaption: () -> Unit,
     credits: @Composable () -> Unit,
     /** The one-line lyric over the scrubber; null where synced lyrics are off. */
     lyricStrip: (@Composable () -> Unit)?,
@@ -386,15 +382,6 @@ internal fun LandscapeMainPane(
             .fillMaxWidth()
             .verticalScroll(rememberScrollState()),
     ) {
-        if (caption != null) {
-            PlaybackOriginCaption(
-                text = caption,
-                onClick = onOpenCaption,
-                textAlign = TextAlign.Start,
-                contentPadding = PaddingValues(vertical = 2.dp),
-            )
-            Spacer(Modifier.height(if (compact) 4.dp else 8.dp))
-        }
         credits()
         Spacer(Modifier.height(if (compact) 2.dp else 10.dp))
         lyricStrip?.invoke()
