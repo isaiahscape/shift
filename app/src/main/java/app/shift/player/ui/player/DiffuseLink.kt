@@ -19,6 +19,8 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -50,6 +52,8 @@ internal object DiffuseLink {
     private const val READY = 3
     private const val FAILED = 4
     private const val FIRST_FRAME_MS = 8_000L
+    private const val PREFS = "diffuse_link"
+    private const val KEY_ANSWERED = "answered_install"
 
     private val current = MutableStateFlow(State.MISSING)
     val state: StateFlow<State> = current.asStateFlow()
@@ -58,16 +62,34 @@ internal object DiffuseLink {
     @Volatile
     private var refusedInstall: Long? = null
 
+    /**
+     * One picture at a time, which is all Diffuse draws: a second START ends the first without a
+     * word to it. Stage's two panes both want one while they change places, so the next waits for
+     * the one leaving instead of taking it away and leaving it to wait for an answer.
+     */
+    private val turn = Mutex()
+
     /** Looks for Diffuse again: it may have come, gone or been updated since. */
     fun refresh(context: Context): ComponentName? {
         val found = find(context)
-        current.value = when {
-            found == null -> State.MISSING
-            refusedInstall != null && refusedInstall == installedAt(context, found) -> State.REFUSED
-            else -> State.READY
-        }
+        current.value = stateOf(found?.let { installedAt(context, it) }, refusedInstall)
         return found?.takeIf { current.value == State.READY }
     }
+
+    internal fun stateOf(install: Long?, refused: Long?): State = when (install) {
+        null -> State.MISSING
+        refused -> State.REFUSED
+        else -> State.READY
+    }
+
+    /**
+     * Whether no first frame means that [install] does not know this app: it said nothing at all,
+     * and never has answered. One that has only missed this time, starting up on a busy phone.
+     */
+    internal fun refuses(started: Boolean?, install: Long, answered: Long?): Boolean =
+        started == null && install != answered
+
+    private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     private fun find(context: Context): ComponentName? = PACKAGES.firstNotNullOfOrNull { name ->
         val component = ComponentName(name, SERVICE)
@@ -89,7 +111,8 @@ internal object DiffuseLink {
 
     /**
      * Has Diffuse draw on [surface] until it stops or this is cancelled, with
-     * [onFirstFrame] once there is something to see. Main thread only.
+     * [onFirstFrame] once there is something to see. True when there was. Waits for
+     * another picture to end first. Main thread only.
      */
     suspend fun stream(
         context: Context,
@@ -98,23 +121,29 @@ internal object DiffuseLink {
         width: Int,
         height: Int,
         onFirstFrame: () -> Unit,
-    ) {
-        val connection = Connection(context.applicationContext, surface, width, height)
-        try {
-            if (!connection.bind(component)) return
-            val started = withTimeoutOrNull(FIRST_FRAME_MS) { connection.firstFrame.await() }
-            // Silence is the answer of a version that does not know this app. An
-            // error is only this once: the next time the lyrics open asks again.
-            if (started == null) {
-                Log.i(TAG, "Diffuse did not answer this app")
-                refusedInstall = installedAt(context, component)
-                current.value = State.REFUSED
+    ): Boolean {
+        return turn.withLock {
+            val connection = Connection(context.applicationContext, surface, width, height)
+            try {
+                if (!connection.bind(component)) return@withLock false
+                val started = withTimeoutOrNull(FIRST_FRAME_MS) { connection.firstFrame.await() }
+                // Silence is the answer of a version that does not know this app. An
+                // error, or silence from one that has answered before, is only this once.
+                val install = installedAt(context, component)
+                val answered = prefs(context).getLong(KEY_ANSWERED, -1L).takeIf { it >= 0L }
+                if (refuses(started, install, answered)) {
+                    Log.i(TAG, "Diffuse did not answer this app")
+                    refusedInstall = install
+                    current.value = State.REFUSED
+                }
+                if (started != true) return@withLock false
+                if (answered != install) prefs(context).edit().putLong(KEY_ANSWERED, install).apply()
+                onFirstFrame()
+                connection.ended.await()
+                true
+            } finally {
+                connection.close()
             }
-            if (started != true) return
-            onFirstFrame()
-            connection.ended.await()
-        } finally {
-            connection.close()
         }
     }
 

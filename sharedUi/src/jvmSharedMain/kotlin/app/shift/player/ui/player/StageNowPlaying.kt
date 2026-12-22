@@ -186,6 +186,8 @@ internal class StageNowPlayingData(
     val translationLoading: Boolean,
     val onToggleTranslation: (() -> Unit)?,
     val diffuseBackdrop: @Composable () -> Unit = {},
+    /** Off in the layout preview: there is one moving picture, and it is the player's. */
+    val fluidBackdrop: Boolean = true,
 )
 
 /** Palette derived strictly from the active artwork color, keeping neutral covers true gray. */
@@ -727,7 +729,7 @@ private fun StageDiffuseBackdrop(
             Box(Modifier.fillMaxSize().background(Color.Black))
         } else if (!reduceDynamicBlur) {
             data.diffuseBackdrop()
-            if (!reduceAnimation && (strong || alwaysDiffuse || lift > 0.01f)) {
+            if (data.fluidBackdrop && !reduceAnimation && (strong || alwaysDiffuse || lift > 0.01f)) {
                 PlayerPlatform.host.FluidBackdrop(
                     Modifier
                         .fillMaxSize()

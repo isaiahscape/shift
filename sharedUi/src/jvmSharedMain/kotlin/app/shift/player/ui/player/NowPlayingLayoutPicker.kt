@@ -382,6 +382,7 @@ private fun LayoutPreview(
                                 translationLoading = false,
                                 onToggleTranslation = null,
                                 diffuseBackdrop = {},
+                                fluidBackdrop = false,
                             )
                         } else {
                             null
