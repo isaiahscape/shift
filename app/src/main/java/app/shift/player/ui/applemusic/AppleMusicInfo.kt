@@ -99,6 +99,24 @@ fun rememberAppleArtistPhoto(page: DetailPage?): String? {
 }
 
 /**
+ * The Apple Music photo of the artist called [name], for Home's Top artist:
+ * what is already known at first, then what a lookup finds. Null when the
+ * setting is off, or there is none.
+ */
+@Composable
+fun rememberAppleArtistPhoto(name: String?): String? {
+    val enabled by AppSettings.appleMusicInfo.collectAsStateWithLifecycle()
+    val storefront = remember { AppleMusicRepository.storefrontFor() }
+    var photo by remember(name, enabled) {
+        mutableStateOf(name?.takeIf { enabled }?.let { AppleMusicRepository.cachedArtist(it, storefront)?.info?.imageUrl })
+    }
+    LaunchedEffect(name, enabled) {
+        if (enabled && name != null) AppleMusicRepository.artistPhoto(name, storefront)?.let { photo = it }
+    }
+    return photo
+}
+
+/**
  * Looks up the page's artist or album once its name is settled. Everything
  * the page needs is collected here, so the page itself gains one value and no
  * collectors (it is a giant composable; see `DexRegisterBudgetTest`).

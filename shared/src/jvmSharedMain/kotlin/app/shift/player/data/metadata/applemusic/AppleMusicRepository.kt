@@ -57,6 +57,11 @@ object AppleMusicRepository {
         }.takeIf { it.hasContent }
     }
 
+    /** Only the artist's photo, for Home: without the top songs the artist's page needs. */
+    suspend fun artistPhoto(name: String, storefront: String): String? = withContext(Dispatchers.IO) {
+        resolveArtist(name, storefront)?.let { artistInfo(it.id, storefront)?.imageUrl }
+    }
+
     /** What memory already holds for [name], for the page's first frame. */
     fun cachedArtist(name: String, storefront: String): AmArtistData? {
         val artist = cache.peek<AmArtist>(artistKey(name, storefront)) ?: return null

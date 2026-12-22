@@ -1,6 +1,8 @@
 package app.shift.player.ui.screens
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.ScrollableDefaults
@@ -18,7 +20,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -36,22 +37,23 @@ import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -61,7 +63,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -77,11 +78,11 @@ import app.shift.player.data.model.Song
 import app.shift.player.data.model.artworkAt
 import app.shift.player.data.picks.PickMix
 import app.shift.player.data.picks.TopPicks
-import app.shift.player.data.picks.artistKey
 import app.shift.player.data.settings.AppSettings
 import app.shift.player.data.settings.LocalMusicScanMode
 import app.shift.player.ui.MainViewModel
 import app.shift.player.ui.TopPicksStore
+import app.shift.player.ui.applemusic.rememberAppleArtistPhoto
 import app.shift.player.ui.components.PAGE_GUTTER
 import app.shift.player.ui.components.ShimmerBox
 import app.shift.player.ui.expressive.GroupOuter
@@ -91,7 +92,6 @@ import app.shift.player.ui.navigation.AppRoute
 import app.shift.player.ui.replay.year.ReplayYear
 import coil3.compose.AsyncImage
 import java.time.LocalDate
-import java.util.Locale
 
 /**
  * Home's Top picks: a row of large cards made from what is listened to on this
@@ -141,6 +141,12 @@ private class PickCard(
     /** The small line over the title. */
     val label: String,
     val artworkUrl: String?,
+    /** Shown when [artworkUrl] won't load. */
+    val coverUrl: String? = null,
+    /** A picture of the card's own, in place of a cover. */
+    @DrawableRes val picture: Int? = null,
+    /** The part of the artwork that stays when it is cut to the card. */
+    val focus: Alignment = Alignment.Center,
     val onClick: () -> Unit,
 )
 
@@ -153,7 +159,8 @@ private fun pickCards(picks: TopPicks?, viewModel: MainViewModel): List<PickCard
     val onRepeat = stringResource(R.string.on_repeat)
     val recentlyAdded = LocalFolderTab.RECENTLY_ADDED.label()
     val topArtist = stringResource(R.string.top_artist)
-    return remember(picks, hidden, context, yourMixes, onRepeat, recentlyAdded, topArtist, viewModel) {
+    val artistPhoto = rememberAppleArtistPhoto(picks?.artist?.name)
+    return remember(picks, artistPhoto, hidden, context, yourMixes, onRepeat, recentlyAdded, topArtist, viewModel) {
         if (picks == null) return@remember emptyList()
         buildList {
             if (picks.mixes.isNotEmpty()) {
@@ -163,7 +170,8 @@ private fun pickCards(picks: TopPicks?, viewModel: MainViewModel): List<PickCard
                         icon = Icons.AutoMirrored.Rounded.QueueMusic,
                         title = yourMixes,
                         label = picks.mixes.take(NAMED).joinToString { it.artist },
-                        artworkUrl = LocalGroups.bestCover(picks.mixOnCard().songs),
+                        artworkUrl = null,
+                        picture = R.drawable.pick_your_mixes,
                         onClick = {
                             val items = picks.mixes.map { it.shelfItem(context.getString(R.string.artist_mix, it.artist)) }
                             viewModel.navigator.push(AppRoute.LibraryShowAll(HomeShelf(yourMixes, items)))
@@ -189,7 +197,16 @@ private fun pickCards(picks: TopPicks?, viewModel: MainViewModel): List<PickCard
             }
             picks.artist?.let { artist ->
                 add(
-                    PickCard("artist", Icons.Rounded.Person, artist.name, topArtist, artist.artworkUrl) {
+                    PickCard(
+                        key = "artist",
+                        icon = Icons.Rounded.Person,
+                        title = artist.name,
+                        label = topArtist,
+                        artworkUrl = artistPhoto ?: artist.artworkUrl,
+                        coverUrl = artist.artworkUrl,
+                        // A portrait: the face is above the middle of it.
+                        focus = if (artistPhoto != null) PORTRAIT else Alignment.Center,
+                    ) {
                         viewModel.openDetail(
                             artist.browseId, artist.name, context.getString(R.string.artist), type = BrowseType.ARTIST,
                         )
@@ -201,19 +218,6 @@ private fun pickCards(picks: TopPicks?, viewModel: MainViewModel): List<PickCard
 }
 
 private fun Song.credit(): String = listOf(title, artist).filter { it.isNotBlank() }.joinToString(" · ")
-
-/**
- * The mix whose cover Your mixes wears. The artist played most leads it, and is
- * often on every other card too, so it is the first by someone who isn't.
- */
-internal fun TopPicks.mixOnCard(): PickMix {
-    val shown = setOfNotNull(
-        artist?.name?.lowercase(Locale.ROOT),
-        onRepeat.firstOrNull()?.let(::artistKey),
-        recent.firstOrNull()?.let(::artistKey),
-    )
-    return mixes.firstOrNull { it.artist.lowercase(Locale.ROOT) !in shown } ?: mixes.first()
-}
 
 /** A mix as a card of the grid Your mixes opens: named by its artist, with who else is on it. */
 private fun PickMix.shelfItem(title: String) = ShelfItem(
@@ -238,7 +242,6 @@ private fun PickRow(cards: List<PickCard>, size: DpSize, rowWidth: Dp) {
         }
         keys
     }
-    val still by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     LazyRow(
         state = row,
         contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
@@ -253,37 +256,9 @@ private fun PickRow(cards: List<PickCard>, size: DpSize, rowWidth: Dp) {
         modifier = Modifier.fillMaxWidth(),
     ) {
         items(cards, key = { it.key }, contentType = { "pick" }) { card ->
-            PickCardView(card, size, if (still) Modifier else Modifier.growsIntoRow(row, card.key))
+            PickCardView(card, size)
         }
     }
-}
-
-/**
- * Keeps a card a little small while part of it is still past the edge of the
- * row, and full size once it is all there. Read as the row is drawn, so
- * scrolling recomposes nothing.
- *
- * It shrinks towards the middle of the row, which keeps the gap beside it.
- */
-@Composable
-private fun Modifier.growsIntoRow(row: LazyListState, key: Any): Modifier {
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    return graphicsLayer {
-        val info = row.layoutInfo
-        val item = info.visibleItemsInfo.firstOrNull { it.key == key } ?: return@graphicsLayer
-        val scale = pickScale(item.offset, item.size, info.viewportStartOffset, info.viewportEndOffset)
-        scaleX = scale
-        scaleY = scale
-        val leaving = item.offset < info.viewportStartOffset
-        transformOrigin = TransformOrigin(if (leaving != rtl) 1f else 0f, 0.5f)
-    }
-}
-
-/** How large a card [size] long at [offset] is drawn in a row that shows [start] to [end]. */
-internal fun pickScale(offset: Int, size: Int, start: Int, end: Int): Float {
-    if (size <= 0) return 1f
-    val outside = maxOf(start - offset, offset + size - end, 0)
-    return 1f - SHRINK * (outside.toFloat() / size).coerceAtMost(1f)
 }
 
 /**
@@ -298,11 +273,11 @@ internal fun pickCardSize(rowWidth: Dp, windowHeight: Dp): DpSize {
 }
 
 @Composable
-private fun PickCardView(card: PickCard, size: DpSize, modifier: Modifier) {
+private fun PickCardView(card: PickCard, size: DpSize) {
     val interaction = remember { MutableInteractionSource() }
     val scheme = MaterialTheme.colorScheme
     Box(
-        modifier = modifier
+        modifier = Modifier
             .size(size)
             .clip(pressShape(interaction, resting = GroupOuter, pressed = 18.dp))
             .background(scheme.primaryContainer)
@@ -321,14 +296,16 @@ private fun PickCardView(card: PickCard, size: DpSize, modifier: Modifier) {
             tint = scheme.onPrimaryContainer,
             modifier = Modifier.align(Alignment.Center).size(56.dp),
         )
-        val px = with(LocalDensity.current) { size.width.roundToPx() }.coerceAtMost(MAX_ART_PX)
-        val url = card.artworkUrl?.takeUnless(LocalArtwork::isKnownMissing)
-        AsyncImage(
-            model = rememberCompactArtworkRequest(url.artworkAt(px), px, opaque = url?.startsWith("localcover:") == true),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize(),
-        )
+        if (card.picture != null) {
+            Image(
+                painter = painterResource(card.picture),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            CardArtwork(card, size.width)
+        }
         // White on a dark foot whatever the theme, as it lies on a cover.
         Column(
             verticalArrangement = Arrangement.Bottom,
@@ -360,6 +337,21 @@ private fun PickCardView(card: PickCard, size: DpSize, modifier: Modifier) {
     }
 }
 
+@Composable
+private fun CardArtwork(card: PickCard, width: Dp) {
+    var failed by remember(card.artworkUrl) { mutableStateOf(false) }
+    val px = with(LocalDensity.current) { width.roundToPx() }.coerceAtMost(MAX_ART_PX)
+    val url = (if (failed) card.coverUrl else card.artworkUrl)?.takeUnless(LocalArtwork::isKnownMissing)
+    AsyncImage(
+        model = rememberCompactArtworkRequest(url.artworkAt(px), px, opaque = url?.startsWith("localcover:") == true),
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        alignment = if (failed) Alignment.Center else card.focus,
+        onError = { if (card.coverUrl != null) failed = true },
+        modifier = Modifier.fillMaxSize(),
+    )
+}
+
 /** The row while its picks are worked out, so that it lands in place. */
 @Composable
 private fun PickRowSkeleton(size: DpSize) {
@@ -381,6 +373,9 @@ private val FADE = Brush.verticalGradient(
     1f to Color.Black.copy(alpha = 0.8f),
 )
 
+/** Nearer the top than the middle. */
+private val PORTRAIT: Alignment = BiasAlignment(horizontalBias = 0f, verticalBias = -0.6f)
+
 private const val CARD_RATIO = 1.48f
 private val CARD_GAP = 12.dp
 private val PEEK = 48.dp
@@ -390,9 +385,6 @@ private const val MAX_HEIGHT_SHARE = 0.45f
 
 /** From this width a title has room for larger type. */
 private val ROOMY_CARD = 300.dp
-
-/** How much smaller a card that is all past the edge is than one in place. */
-private const val SHRINK = 0.1f
 
 private const val MAX_ART_PX = 1080
 

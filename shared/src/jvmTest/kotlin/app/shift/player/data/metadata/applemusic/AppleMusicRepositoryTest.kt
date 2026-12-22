@@ -67,6 +67,19 @@ class AppleMusicRepositoryTest {
     }
 
     @Test
+    fun `an artist's photo is found without asking for top songs, and only once`() = runBlocking {
+        install()
+        // The page of this catalogue has a biography and no picture.
+        assertNull(AppleMusicRepository.artistPhoto("Band", "us"))
+        assertTrue(seen.none { it.url.encodedPath == "/lookup" })
+        val asked = seen.size
+        AppleMusicRepository.artistPhoto("Band", "us")
+        assertEquals(asked, seen.size)
+        assertNull(AppleMusicRepository.artistPhoto("Various Artists", "us"))
+        assertEquals(asked, seen.size)
+    }
+
+    @Test
     fun `album data carries notes, motion art and tracks`() = runBlocking {
         install()
         val data = assertNotNull(AppleMusicRepository.album("Record", "Band", "us"))
