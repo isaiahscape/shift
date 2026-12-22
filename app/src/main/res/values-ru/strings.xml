@@ -1533,6 +1533,7 @@
     <string name="sample_rate_keep_dac">Удерживать ЦАП</string>
     <string name="sample_rate_reconnect">Переподключение</string>
     <string name="dac_volume_software">Программная громкость</string>
+    <string name="dac_volume_hardware">Аппаратная громкость</string>
     <string name="download_save_to">Сохранять в</string>
     <string name="download_save_to_subtitle">Существующие загрузки останутся на месте. Пакеты офлайн-потоков всегда остаются приватными, а копии в нескольких папках занимают дополнительное место.</string>
     <string name="download_save_mode_music">Music/Shift</string>

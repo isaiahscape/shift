@@ -190,6 +190,7 @@ import app.shift.player.playback.AudioOutputStatus
 import app.shift.player.playback.audio.bitperfect.BitPerfectDriver
 import app.shift.player.playback.audio.bitperfect.BitPerfectOutput
 import app.shift.player.playback.audio.bitperfect.DacMemory
+import app.shift.player.playback.audio.bitperfect.DacVolume
 import app.shift.player.playback.audio.bitperfect.UsbVolumeMode
 import app.shift.player.playback.audio.bitperfect.VolumeScaling
 import app.shift.player.playback.audio.bitperfect.usb.ConnectedDac
@@ -4226,6 +4227,40 @@ private fun VolumeScalingSettingsRow(title: String) {
         onSelect = { BitPerfectOutput.chooseVolumeScaling(context, VolumeScaling.entries[it]) },
         modifier = Modifier.padding(start = TEXT_INSET, end = ROW_INSET, bottom = 14.dp),
     )
+    if (chosen == VolumeScaling.NONE) HardwareVolumeRow()
+}
+
+/**
+ * The DAC's own volume, which is all that sets the loudness without scaling: the same level as the
+ * player's volume bar. Nothing for a DAC that has none. It can only be set while Direct USB holds
+ * the DAC.
+ */
+@Composable
+private fun HardwareVolumeRow() {
+    val known by BitPerfectOutput.usbHasHardwareVolume.collectAsStateWithLifecycle()
+    val volume by BitPerfectOutput.hardwareVolume.collectAsStateWithLifecycle()
+    val level by DacVolume.level.collectAsStateWithLifecycle()
+    val title = stringResource(R.string.dac_volume_hardware)
+    val open = volume?.takeIf { it.available }
+    val now = level
+    if (open != null && now != null) {
+        SliderRow(
+            icon = SfIcons.VolumeUp,
+            title = title,
+            subtitle = "${dacNumber(DacVolume.dbOf(open, now))} dB",
+            value = "${(now * 100).roundToInt()}%",
+            sliderValue = now,
+            onSliderValue = { DacVolume.set(it) },
+            valueRange = 0f..1f,
+            steps = 0,
+        )
+    } else if (known) {
+        SettingsRow(
+            icon = SfIcons.VolumeUp,
+            title = title,
+            subtitle = stringResource(R.string.usb_volume_waiting),
+        )
+    }
 }
 
 /** What the plugged-in USB DAC says it is; not on screen without one. It only tells, so nothing here is tapped. */
@@ -4399,7 +4434,7 @@ private fun UsbDacSettingsSection(
         }
         if (bitPerfectMode == BitPerfectMode.USB_DIRECT && fixedVolumeDevice != null) {
             val title = stringResource(R.string.usb_volume_scaling)
-            row(title, "volume", "usb", "dac", "uac", "scaling", "gain", "software", "hardware") {
+            row(title, stringResource(R.string.dac_volume_hardware), "volume", "usb", "dac", "uac", "scaling", "gain", "software", "hardware") {
                 VolumeScalingSettingsRow(title)
             }
         }

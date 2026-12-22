@@ -88,6 +88,7 @@ Shift's volume applies to Direct USB and to the Android bit-perfect mixer, which
 | System | The phone's media volume (`SystemVolumeFollower`) | Scaled in `usbdac` | Android's |
 | App | Shift's volume | Scaled in `usbdac` | Shift's |
 
+- Under No scaling, Settings shows the DAC's own volume below the choice (percent and dB): the same level as the player's volume bar (`DacVolume`). It moves only while Direct USB holds the DAC; until then the row says it is waiting.
 - With nothing chosen, a DAC with its own volume gets No scaling and any other gets App. That includes a DAC whose volume turns out not to work.
 - No scaling is never swapped for a gain. Without a usable DAC volume it means full scale, which is asked about first ("Play at full scale?") and goes to Android's outputs until agreed. The agreement ends when another choice is made. Approvals from before this setting are ignored: they were given Shift's volume, not full scale.
 - With System or App a DAC that has its own volume is opened fully (0 dB at most), but only after the gain is in place on the paused stream; if the gain fails it stays low and the open fails. A retune sets the gain before the stream is used. The DAC's own level is put back on close. The wider wire format is tried first, so turning 16-bit music down keeps its detail. The reserve stays at 250 ms, as without scaling (the library's own default is 100 ms), so a volume change is heard up to that much later.

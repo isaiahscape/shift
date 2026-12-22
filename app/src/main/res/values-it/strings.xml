@@ -1405,6 +1405,7 @@
     <string name="sample_rate_keep_dac">Mantieni DAC</string>
     <string name="sample_rate_reconnect">Ricollega</string>
     <string name="dac_volume_software">Volume software</string>
+    <string name="dac_volume_hardware">Volume hardware</string>
     <string name="download_save_to">Salva in</string>
     <string name="download_save_to_subtitle">I download esistenti restano dove sono. I pacchetti di streaming offline restano sempre privati e le copie in più cartelle usano spazio di archiviazione aggiuntivo.</string>
     <string name="download_save_mode_music">Music/Shift</string>

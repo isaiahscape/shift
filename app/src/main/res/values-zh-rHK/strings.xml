@@ -1467,6 +1467,7 @@
     <string name="sample_rate_keep_dac">保持 DAC</string>
     <string name="sample_rate_reconnect">重新連接</string>
     <string name="dac_volume_software">軟件音量</string>
+    <string name="dac_volume_hardware">硬件音量</string>
     <string name="download_save_to">儲存至</string>
     <string name="download_save_to_subtitle">現有下載會保留在原處。離線串流封包一律保持私密，而在多個資料夾中保留複本會佔用額外儲存空間。</string>
     <string name="download_save_mode_music">Music/Shift</string>
