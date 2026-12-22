@@ -36,7 +36,7 @@ class AppleMusicRepositoryTest {
             url.encodedPath == "/lookup" && url.queryParameter("entity") == "album" ->
                 ok(request, """{"results":[{"wrapperType":"collection","collectionId":20,"collectionName":"Record","artistName":"Band","releaseDate":"2001-01-01T00:00:00Z"}]}""")
             url.encodedPath == "/lookup" ->
-                ok(request, """{"results":[{"wrapperType":"track","trackName":"Hit","trackTimeMillis":180000,"trackNumber":1}]}""")
+                ok(request, """{"results":[{"wrapperType":"track","trackId":7,"trackName":"Hit","trackTimeMillis":180000,"trackNumber":1}]}""")
             url.encodedPath.contains("/album/") ->
                 ok(request, """<script id="serialized-server-data">{"data":[{"data":{"sections":[{"id":"album-detail-header-section - 20","items":[{"modalPresentationDescriptor":{"paragraphText":"Notes."},"videoArtwork":{"dictionary":{"motionDetailSquare":{"video":"https://mvod.itunes.apple.com/v/P_default.m3u8"}}}}]}]}}]}</script>""")
             else ->
@@ -77,6 +77,20 @@ class AppleMusicRepositoryTest {
         assertEquals(asked, seen.size)
         assertNull(AppleMusicRepository.artistPhoto("Various Artists", "us"))
         assertEquals(asked, seen.size)
+    }
+
+    @Test
+    fun `another store's names are joined by id and asked for once`() = runBlocking {
+        install()
+        val songs = listOf(AmSong("Hit", id = "7"), AmSong("No id"))
+        assertEquals("Hit", AppleMusicRepository.namesIn("jp", songs).getValue("7").title)
+        val request = seen.single().url
+        assertEquals("7", request.queryParameter("id"))
+        assertEquals("jp", request.queryParameter("country"))
+        AppleMusicRepository.namesIn("jp", songs)
+        assertEquals(1, seen.size)
+        assertTrue(AppleMusicRepository.namesIn("jp", listOf(AmSong("No id"))).isEmpty())
+        assertEquals(1, seen.size)
     }
 
     @Test

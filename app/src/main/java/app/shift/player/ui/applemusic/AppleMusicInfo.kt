@@ -41,6 +41,7 @@ import app.shift.player.data.LocalGroups
 import app.shift.player.data.metadata.applemusic.AmAlbumData
 import app.shift.player.data.metadata.applemusic.AmArtistData
 import app.shift.player.data.metadata.applemusic.AmSong
+import app.shift.player.data.metadata.applemusic.AmSongName
 import app.shift.player.data.metadata.applemusic.AppleMusicParser
 import app.shift.player.data.metadata.applemusic.AppleMusicRepository
 import app.shift.player.data.model.BrowseType
@@ -152,14 +153,16 @@ fun rememberAppleMusicInfo(page: DetailPage, songs: List<Song>, nameSettled: Boo
             artistPhotoVersion.value += 1
         }
         // Matching runs the title parser over every song on the page: off the main thread.
-        info = withContext(Dispatchers.Default) {
-            val top = loaded.artist?.topSongs?.let { matchAll(it, songs) }
-            val missing = loaded.album?.tracks?.let { tracks ->
-                val matches = matchAll(tracks, songs)
-                tracks.filterIndexed { index, _ -> matches[index] < 0 }
-            }
-            loaded.copy(topMatches = top?.toList(), missing = missing)
-        }
+        info = loaded.matchedTo(songs)
+        // What is left may be here under its original title, which another
+        // country's store has. Asked for only when the files are named that way.
+        val unmatched = info.unmatched().takeIf { it.isNotEmpty() } ?: return@LaunchedEffect
+        val genre = loaded.artist?.artist?.genre ?: loaded.album?.album?.genre
+        val original = withContext(Dispatchers.Default) {
+            AppleMusicParser.originalStorefront(songs.map { it.title }, genre)
+        }?.takeIf { it != storefront } ?: return@LaunchedEffect
+        val names = AppleMusicRepository.namesIn(original, unmatched)
+        if (names.isNotEmpty()) info = loaded.matchedTo(songs, names)
     }
     return info
 }
@@ -259,11 +262,41 @@ fun LazyListScope.appleMusicInfoItems(
     }
 }
 
-/** For each Apple song, the index of the same recording among [songs], or -1. */
-internal fun matchAll(apple: List<AmSong>, songs: List<Song>): IntArray = IntArray(apple.size) { i ->
+/** [this] with each song found among [songs], under its title or the one [names] has for it. */
+private suspend fun AppleMusicPageInfo.matchedTo(
+    songs: List<Song>,
+    names: Map<String, AmSongName> = emptyMap(),
+): AppleMusicPageInfo = withContext(Dispatchers.Default) {
+    val top = artist?.topSongs?.let { matchAll(it, songs, names) }
+    val absent = album?.tracks?.let { tracks ->
+        val matches = matchAll(tracks, songs, names)
+        tracks.filterIndexed { index, _ -> matches[index] < 0 }
+    }
+    copy(topMatches = top?.toList(), missing = absent)
+}
+
+/** The songs of the page that have not been found in the library. */
+private fun AppleMusicPageInfo.unmatched(): List<AmSong> =
+    artist?.topSongs?.filterIndexed { index, _ -> topMatches?.getOrNull(index) == -1 }.orEmpty() + missing.orEmpty()
+
+/**
+ * For each Apple song, the index of the same recording among [songs], or -1.
+ * One not found under its own title is looked for under its name in [names],
+ * credited to the artist as either store writes them.
+ */
+internal fun matchAll(
+    apple: List<AmSong>,
+    songs: List<Song>,
+    names: Map<String, AmSongName> = emptyMap(),
+): IntArray = IntArray(apple.size) { i ->
     val wanted = apple[i]
     val seconds = wanted.durationMs?.let { (it / 1000).toInt() }
-    songs.indexOfFirst { TrackMatcher.matches(it, wanted.title, wanted.artist.orEmpty(), seconds) }
+    fun find(title: String, artist: String?) =
+        songs.indexOfFirst { TrackMatcher.matches(it, title, artist.orEmpty(), seconds) }
+    val found = find(wanted.title, wanted.artist)
+    if (found >= 0) return@IntArray found
+    val name = wanted.id?.let { names[it] } ?: return@IntArray found
+    find(name.title, wanted.artist).takeIf { it >= 0 } ?: find(name.title, name.artist)
 }
 
 @Composable

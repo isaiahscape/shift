@@ -38,7 +38,13 @@ data class AmSong(
     val durationMs: Long? = null,
     val trackNumber: Int? = null,
     val discNumber: Int? = null,
+    /** The recording's id, the same in every country's store. */
+    val id: String? = null,
 )
+
+/** What a song and its artist are called in another country's store. */
+@Serializable
+data class AmSongName(val id: String, val title: String, val artist: String? = null)
 
 /** A release in an artist's iTunes discography. */
 @Serializable
