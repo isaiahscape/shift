@@ -1279,8 +1279,13 @@
     <string name="usb_volume_fixed">Stała głośność</string>
     <string name="usb_volume_waiting">Oczekiwanie na bezpośrednie USB · Tymczasowo głośność multimediów Androida</string>
     <string name="usb_volume_android">Głośność multimediów Androida</string>
-    <string name="usb_software_volume">Bezpośredni USB: głośność aplikacji</string>
-    <string name="usb_software_volume_subtitle">Włączone: bezpośredni USB pozostaje aktywny, a Shift ustawia głośność dla DAC bez własnej regulacji.\nWyłączone: te DAC-i odtwarzają dźwięk przez audio USB Androida.</string>
+    <string name="usb_volume_scaling">Skalowanie głośności</string>
+    <string name="usb_volume_scaling_none">Bez skalowania</string>
+    <string name="usb_volume_scaling_system">System</string>
+    <string name="usb_volume_scaling_app">Aplikacja</string>
+    <string name="usb_volume_scaling_none_subtitle">Dźwięk bez zmian. DAC ustawia głośność lub gra na stałym poziomie.</string>
+    <string name="usb_volume_scaling_system_subtitle">Zgodnie z głośnością telefonu. Shift dostosowuje dźwięk.</string>
+    <string name="usb_volume_scaling_app_subtitle">Używa głośności Shift. Shift dostosowuje dźwięk.</string>
     <string name="bit_perfect_standard_output">Standardowe wyjście audio</string>
     <string name="local_album_artists">Wykonawcy albumów</string>
     <string name="local_recently_added">Ostatnio dodane</string>

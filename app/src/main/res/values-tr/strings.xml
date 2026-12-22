@@ -1171,8 +1171,13 @@
     <string name="usb_volume_fixed">Sabit ses düzeyi</string>
     <string name="usb_volume_waiting">Doğrudan USB bekleniyor · Bu sırada Android medya ses düzeyi kullanılır</string>
     <string name="usb_volume_android">Android medya ses düzeyi</string>
-    <string name="usb_software_volume">Doğrudan USB uygulama ses düzeyi</string>
-    <string name="usb_software_volume_subtitle">Açık: Doğrudan USB etkin kalır ve Shift, kendi ses denetimi olmayan DAC\'ler için ses düzeyini ayarlar.\nKapalı: Bu DAC\'ler bunun yerine Android\'in USB ses çıkışıyla çalar.</string>
+    <string name="usb_volume_scaling">Ses düzeyi ölçekleme</string>
+    <string name="usb_volume_scaling_none">Ölçekleme yok</string>
+    <string name="usb_volume_scaling_system">Sistem</string>
+    <string name="usb_volume_scaling_app">Uygulama</string>
+    <string name="usb_volume_scaling_none_subtitle">Ses değişmez. DAC ses düzeyini ayarlar veya sabit bir düzeyde çalar.</string>
+    <string name="usb_volume_scaling_system_subtitle">Telefonun ses düzeyini izler. Shift sesi ayarlar.</string>
+    <string name="usb_volume_scaling_app_subtitle">Shift\'in kendi ses düzeyini kullanır. Shift sesi ayarlar.</string>
     <string name="bit_perfect_standard_output">Standart ses çıkışı</string>
     <string name="local_album_artists">Albüm sanatçıları</string>
     <string name="local_recently_added">Son eklenenler</string>

@@ -19,6 +19,7 @@ import app.shift.player.playback.audio.bitperfect.TransportFailure
 import app.shift.player.playback.audio.bitperfect.TransportState
 import app.shift.player.playback.audio.bitperfect.UsbVolumeMode
 import app.shift.player.playback.audio.bitperfect.VolumeKind
+import app.shift.player.playback.audio.bitperfect.VolumeScaling
 import app.shift.player.playback.audio.bitperfect.WriteResult
 import app.shift.player.playback.audio.bitperfect.nextTransportGeneration
 import dev.usbdac.ClockReadbackPolicy
@@ -60,8 +61,10 @@ internal class UsbDirectTransport private constructor(
     override val deviceName: String,
     private val currentPlan: UsbDescriptors.Plan?,
     private val volumePort: DacVolumePort?,
-    val softwareVolume: Boolean,
+    /** The scaling in force; [stream] already has its gain. */
+    val scaling: VolumeScaling,
     initialLevel: Float,
+    initialGain: Double,
     private val keepAliveSpeaker: AudioDeviceInfo?,
     val usbIds: String,
     private val config: DacConfig,
@@ -83,12 +86,18 @@ internal class UsbDirectTransport private constructor(
 
     override val generation = nextTransportGeneration()
     override val selectedVolumeMode = when {
+        scaling != VolumeScaling.NONE -> UsbVolumeMode.SOFTWARE
         volumePort != null -> UsbVolumeMode.HARDWARE
-        softwareVolume -> UsbVolumeMode.SOFTWARE
         else -> UsbVolumeMode.FIXED
     }
     override val appliedGain: Float
-        get() = if (softwareVolume) softwareGain.toFloat() else 1f
+        get() = if (scaling != VolumeScaling.NONE) softwareGain.toFloat() else 1f
+
+    /** Whether Shift's own volume scales the samples. */
+    val softwareVolume: Boolean get() = scaling == VolumeScaling.APP
+
+    /** Whether the DAC has a volume of its own, used here or not. */
+    val hasHardwareVolume: Boolean get() = volumePort != null
 
     @Volatile private var failure: TransportFailure? = null
     @Volatile private var detached = false
@@ -120,17 +129,25 @@ internal class UsbDirectTransport private constructor(
     /** The level playback started at, saved for this DAC when it is new. */
     val startLevel: Float = initialLevel
 
-    @Volatile private var softwareGain: Double = BitPerfectPcm.softwareGain(initialLevel)
+    @Volatile private var softwareGain: Double = initialGain
 
     @Volatile var softwareLevel: Float = initialLevel
         set(value) {
             field = value
-            val gain = BitPerfectPcm.softwareGain(value)
-            softwareGain = gain
-            if (softwareVolume) {
-                stream?.let { active -> runCatching { active.setGain(gain.toFloat()) } }
-            }
+            if (softwareVolume) applyGain(BitPerfectPcm.softwareGain(value))
         }
+
+    /** The phone's volume moved, as [gain]. Only under [VolumeScaling.SYSTEM]. */
+    fun setSystemGain(gain: Double) {
+        if (scaling == VolumeScaling.SYSTEM) applyGain(gain)
+    }
+
+    private fun applyGain(gain: Double) {
+        if (gain == softwareGain) return
+        softwareGain = gain
+        // A parked DAC has no stream: [retune] gives the next one this gain.
+        stream?.let { active -> runCatching { active.setGain(gain.toFloat()) } }
+    }
 
     /**
      * When set, close writes this safe share of travel instead of asking `usbdac`
@@ -139,13 +156,11 @@ internal class UsbDirectTransport private constructor(
      */
     @Volatile var releaseLevel: Float? = null
 
+    /** The DAC's own volume, while that is what sets the loudness. */
     val volume: UsbVolume.Snapshot?
-        get() = volumePort?.let(::toSnapshot)
+        get() = volumePort?.takeIf { scaling == VolumeScaling.NONE }?.let(::toSnapshot)
 
     init {
-        if (softwareVolume) {
-            stream?.let { active -> runCatching { active.setGain(softwareGain.toFloat()) } }
-        }
         eventScope.launch {
             session.events.collect { event ->
                 when (event) {
@@ -168,6 +183,7 @@ internal class UsbDirectTransport private constructor(
     fun setVolume(db: Double): UsbVolume.Snapshot {
         val vol = volumePort ?: throw IllegalStateException("USB hardware volume unavailable")
         check(!closed && !detached) { "USB output is closed" }
+        check(scaling == VolumeScaling.NONE) { "The DAC is held open while Shift scales" }
         val clamped = db.coerceIn(vol.range.minDb, vol.range.maxDb)
         vol.setDb(clamped)
         return toSnapshot(vol, overrideDb = clamped)
@@ -388,6 +404,7 @@ internal class UsbDirectTransport private constructor(
     fun retune(rate: Int, channels: Int, sourceBits: Int, convert: Boolean): UsbDirectTransport {
         check(!closed && !detached) { "USB output is closed" }
         val candidates = buildCandidates(rawDescriptors, rate, channels, sourceBits, convert, currentPlan)
+            .let { if (scaling != VolumeScaling.NONE) widerFirst(it) else it }
         if (candidates.isEmpty()) {
             throw BitPerfectTransportException(RATE_NOT_OFFERED, kind = FailureKind.FORMAT_REJECTED)
         }
@@ -402,6 +419,15 @@ internal class UsbDirectTransport private constructor(
         } catch (error: DacException) {
             throw mapDacError(error, isOpen = false, isRetune = true)
         }
+        if (scaling != VolumeScaling.NONE) {
+            // The DAC itself is open: a stream without its gain would play at full scale.
+            try {
+                nextStream.setGain(softwareGain.toFloat())
+            } catch (error: DacException) {
+                runCatching { nextStream.output.close() }
+                throw mapDacError(error, isOpen = false, isRetune = true)
+            }
+        }
         val matchedPlan = candidates.firstOrNull {
             it.format.sampleRate == nextStream.format.sampleRate &&
                 it.format.channels == nextStream.format.channels &&
@@ -415,8 +441,9 @@ internal class UsbDirectTransport private constructor(
             deviceName = deviceName,
             currentPlan = matchedPlan,
             volumePort = session.volume ?: volumePort,
-            softwareVolume = session.volume == null && softwareVolume,
+            scaling = scaling,
             initialLevel = softwareLevel,
+            initialGain = softwareGain,
             keepAliveSpeaker = keepAliveSpeaker,
             usbIds = usbIds,
             config = config,
@@ -538,12 +565,51 @@ internal class UsbDirectTransport private constructor(
 
         internal fun resetLearnedRingCeiling() = Unit
 
-        internal fun buildDacConfig(
-            allowFixedVolume: Boolean,
-            softwareVolume: Boolean,
-        ): DacConfig {
+        /**
+         * With no scaling asked for, a DAC without a usable volume may only play once full scale is
+         * agreed to. With nothing asked for, Shift's own volume stands in.
+         */
+        internal fun needsHardwareVolume(chosen: VolumeScaling?, allowFixedVolume: Boolean): Boolean =
+            chosen == VolumeScaling.NONE && !allowFixedVolume
+
+        private class StartedVolume(val scaling: VolumeScaling, val level: Float, val gain: Double)
+
+        /**
+         * Sets the loudness [stream] starts at, before any audio. Where Shift scales, the gain is in
+         * place first and only then is the DAC's own volume, held low since it was claimed, opened
+         * fully; a gain that fails throws with the DAC still low. Without scaling no gain is ever set.
+         */
+        private fun startVolume(
+            session: DacSessionPort,
+            stream: OpenedStream,
+            chosen: VolumeScaling?,
+            savedLevel: (VolumeKind) -> Float?,
+            startCap: Float,
+            alwaysCap: Boolean,
+        ): StartedVolume {
+            val control = session.volume
+            fun level(kind: VolumeKind) = DacMemory.startLevel(savedLevel(kind), startCap, alwaysCap)
+            val started = when (val scaling = VolumeScaling.resolve(chosen, control != null)) {
+                VolumeScaling.NONE -> {
+                    if (control == null) return StartedVolume(scaling, 1f, 1.0)
+                    val start = level(VolumeKind.DIRECT_HARDWARE)
+                    runCatching { control.setDb(DacVolume.dbOf(toSnapshot(control), start)) }
+                    return StartedVolume(scaling, start, 1.0)
+                }
+                // Silent until the phone's volume is read, which is before playback starts.
+                VolumeScaling.SYSTEM -> StartedVolume(scaling, level(VolumeKind.DIRECT_SYSTEM), 0.0)
+                VolumeScaling.APP -> level(VolumeKind.DIRECT_SOFTWARE).let {
+                    StartedVolume(scaling, it, BitPerfectPcm.softwareGain(it))
+                }
+            }
+            stream.setGain(started.gain.toFloat())
+            control?.let { runCatching { it.setDb(minOf(it.range.maxDb, 0.0)) } }
+            return started
+        }
+
+        internal fun buildDacConfig(requireHardwareVolume: Boolean): DacConfig {
             val base = DacConfig(
-                requireHardwareVolume = !(allowFixedVolume || softwareVolume),
+                requireHardwareVolume = requireHardwareVolume,
                 startupVolume = StartupVolume.Attenuate(),
                 handBack = HandBack.RESTORE_ORIGINAL,
                 bufferTargetMs = 250,
@@ -579,7 +645,7 @@ internal class UsbDirectTransport private constructor(
             convert: Boolean,
             allowFixedVolume: Boolean,
             savedLevel: (VolumeKind) -> Float?,
-            softwareVolume: Boolean,
+            scaling: VolumeScaling?,
             keepAliveSpeaker: AudioDeviceInfo? = null,
             widerFirst: Boolean = false,
             startCap: Float = DacMemory.START_CAP,
@@ -630,12 +696,14 @@ internal class UsbDirectTransport private constructor(
                 runCatching { UsbDescriptors.parse(raw).summary() }.getOrDefault("descriptors unreadable")
             }
 
-            val candidates = plans(raw, rate, channels, sourceBits, convert, widerFirst)
+            // Turning 16-bit samples down inside 16 bits loses detail, so a wider format goes first.
+            val scaled = scaling != null && scaling != VolumeScaling.NONE
+            val candidates = plans(raw, rate, channels, sourceBits, convert, widerFirst || scaled)
             if (candidates.isEmpty()) {
                 leasedDevices.remove(deviceId)
                 throw BitPerfectTransportException("format", kind = FailureKind.FORMAT_REJECTED)
             }
-            val config = buildDacConfig(allowFixedVolume, softwareVolume)
+            val config = buildDacConfig(needsHardwareVolume(scaling, allowFixedVolume))
             val session = try {
                 sessions.open(context, device, config)
             } catch (error: DacException) {
@@ -650,11 +718,11 @@ internal class UsbDirectTransport private constructor(
             }
 
             val requests = candidates.map { it.toStreamRequest() }
-            val openedStream = try {
-                session.open(requests).also { opened ->
-                    // Ensure a newly opened stream stays paused until playback actually starts.
-                    runCatching { opened.output.pause() }
-                }
+            val (openedStream, started) = try {
+                val opened = session.open(requests)
+                // Ensure a newly opened stream stays paused until playback actually starts.
+                runCatching { opened.output.pause() }
+                opened to startVolume(session, opened, scaling, savedLevel, startCap, alwaysCap)
             } catch (error: Throwable) {
                 runCatching { session.close(restoreOriginal = true) }
                 leasedDevices.remove(deviceId)
@@ -670,16 +738,6 @@ internal class UsbDirectTransport private constructor(
                     it.format.bits == openedStream.format.validBits
             } ?: candidates.firstOrNull()
 
-            val volume = session.volume
-            val startLevel = if (volume != null) {
-                val hwStart = DacMemory.startLevel(savedLevel(VolumeKind.DIRECT_HARDWARE), startCap, alwaysCap)
-                val snap = toSnapshot(volume)
-                runCatching { volume.setDb(DacVolume.dbOf(snap, hwStart)) }
-                hwStart
-            } else {
-                DacMemory.startLevel(savedLevel(VolumeKind.DIRECT_SOFTWARE), startCap, alwaysCap)
-            }
-
             return UsbDirectTransport(
                 session = session,
                 stream = openedStream,
@@ -687,9 +745,10 @@ internal class UsbDirectTransport private constructor(
                 usbDeviceId = deviceId,
                 deviceName = device.productName?.takeIf { it.isNotBlank() } ?: session.productName,
                 currentPlan = matchedPlan,
-                volumePort = volume,
-                softwareVolume = volume == null,
-                initialLevel = startLevel,
+                volumePort = session.volume,
+                scaling = started.scaling,
+                initialLevel = started.level,
+                initialGain = started.gain,
                 keepAliveSpeaker = keepAliveSpeaker,
                 usbIds = usbIds,
                 config = config,
@@ -707,33 +766,25 @@ internal class UsbDirectTransport private constructor(
             usbIds: String = "0000:0000",
             rawDescriptors: ByteArray? = null,
             allowFixedVolume: Boolean = false,
-            softwareVolume: Boolean = false,
+            scaling: VolumeScaling? = null,
             savedLevel: (VolumeKind) -> Float? = { null },
             startCap: Float = DacMemory.START_CAP,
             alwaysCap: Boolean = false,
             config: DacConfig = DacConfig(
-                requireHardwareVolume = !(allowFixedVolume || softwareVolume),
+                requireHardwareVolume = needsHardwareVolume(scaling, allowFixedVolume),
                 startupVolume = StartupVolume.Attenuate(),
                 handBack = HandBack.RESTORE_ORIGINAL,
                 quirkPolicy = QuirkPolicy.VERIFIED_ONLY,
             ),
             clockNs: () -> Long = System::nanoTime,
         ): UsbDirectTransport {
-            val stream = try {
-                session.open(requests).also { opened ->
-                    runCatching { opened.output.pause() }
-                }
+            val (stream, started) = try {
+                val opened = session.open(requests)
+                runCatching { opened.output.pause() }
+                opened to startVolume(session, opened, scaling, savedLevel, startCap, alwaysCap)
             } catch (error: DacException) {
                 runCatching { session.close(restoreOriginal = true) }
                 throw mapDacError(error, isOpen = true, isRetune = false, claimed = true)
-            }
-            val volume = session.volume
-            val startLevel = if (volume != null) {
-                val hwStart = DacMemory.startLevel(savedLevel(VolumeKind.DIRECT_HARDWARE), startCap, alwaysCap)
-                runCatching { volume.setDb(DacVolume.dbOf(toSnapshot(volume), hwStart)) }
-                hwStart
-            } else {
-                DacMemory.startLevel(savedLevel(VolumeKind.DIRECT_SOFTWARE), startCap, alwaysCap)
             }
             return UsbDirectTransport(
                 session = session,
@@ -742,9 +793,10 @@ internal class UsbDirectTransport private constructor(
                 usbDeviceId = usbDeviceId,
                 deviceName = deviceName,
                 currentPlan = null,
-                volumePort = volume,
-                softwareVolume = volume == null,
-                initialLevel = startLevel,
+                volumePort = session.volume,
+                scaling = started.scaling,
+                initialLevel = started.level,
+                initialGain = started.gain,
                 keepAliveSpeaker = null,
                 usbIds = usbIds,
                 config = config,

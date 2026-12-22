@@ -1243,8 +1243,13 @@
     <string name="usb_volume_fixed">Volume fixe</string>
     <string name="usb_volume_waiting">En attente de l’USB direct · Volume multimédia Android en attendant</string>
     <string name="usb_volume_android">Volume multimédia Android</string>
-    <string name="usb_software_volume">Volume de l’app en USB direct</string>
-    <string name="usb_software_volume_subtitle">Activé : l’USB direct reste actif et Shift règle le volume des DAC qui n’ont pas de réglage de volume propre.\nDésactivé : ces DAC lisent via l’audio USB d’Android.</string>
+    <string name="usb_volume_scaling">Mise à l’échelle du volume</string>
+    <string name="usb_volume_scaling_none">Aucune</string>
+    <string name="usb_volume_scaling_system">Système</string>
+    <string name="usb_volume_scaling_app">App</string>
+    <string name="usb_volume_scaling_none_subtitle">Son non modifié. Le DAC règle le volume ou joue à un niveau fixe.</string>
+    <string name="usb_volume_scaling_system_subtitle">Suit le volume du téléphone. Shift ajuste le son.</string>
+    <string name="usb_volume_scaling_app_subtitle">Utilise le volume de Shift. Shift ajuste le son.</string>
     <string name="bit_perfect_standard_output">Sortie audio standard</string>
     <string name="local_album_artists">Artistes des albums</string>
     <string name="local_recently_added">Ajouts récents</string>

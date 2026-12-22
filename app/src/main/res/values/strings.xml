@@ -1086,8 +1086,13 @@
     <string name="usb_volume_fixed">Fixed volume</string>
     <string name="usb_volume_waiting">Waiting for Direct USB · Android media volume during fallback</string>
     <string name="usb_volume_android">Android media volume</string>
-    <string name="usb_software_volume">Direct USB app volume</string>
-    <string name="usb_software_volume_subtitle">On: Direct USB stays active and Shift sets the volume for DACs that have no volume control of their own.\nOff: those DACs play through Android\'s USB audio instead.</string>
+    <string name="usb_volume_scaling">Volume scaling</string>
+    <string name="usb_volume_scaling_none">No scaling</string>
+    <string name="usb_volume_scaling_system">System</string>
+    <string name="usb_volume_scaling_app">App</string>
+    <string name="usb_volume_scaling_none_subtitle">Untouched sound. The DAC sets the volume, or plays at a fixed level.</string>
+    <string name="usb_volume_scaling_system_subtitle">Follows your phone\'s volume. Shift adjusts the sound.</string>
+    <string name="usb_volume_scaling_app_subtitle">Uses Shift\'s own volume. Shift adjusts the sound.</string>
     <string name="local_refresh_index">Refresh music library</string>
     <string name="local_scan_running">Updating music library…</string>
     <string name="local_scan_unavailable">Music source unavailable · Retry</string>

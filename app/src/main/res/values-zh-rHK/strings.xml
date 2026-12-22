@@ -1220,8 +1220,13 @@
     <string name="usb_volume_fixed">固定音量</string>
     <string name="usb_volume_waiting">等待直連 USB · 備援輸出使用 Android 媒體音量</string>
     <string name="usb_volume_android">Android 媒體音量</string>
-    <string name="usb_software_volume">直接 USB 應用程式音量</string>
-    <string name="usb_software_volume_subtitle">開啟：直接 USB 保持運作，Shift 會為沒有自身音量控制的 DAC 設定音量。\n關閉：這些 DAC 改用 Android 的 USB 音訊播放。</string>
+    <string name="usb_volume_scaling">音量縮放</string>
+    <string name="usb_volume_scaling_none">不縮放</string>
+    <string name="usb_volume_scaling_system">系統</string>
+    <string name="usb_volume_scaling_app">應用程式</string>
+    <string name="usb_volume_scaling_none_subtitle">音訊不作改動，由 DAC 設定音量，或以固定音量播放。</string>
+    <string name="usb_volume_scaling_system_subtitle">跟隨手機音量，Shift 調整聲音。</string>
+    <string name="usb_volume_scaling_app_subtitle">使用 Shift 自己的音量，Shift 調整聲音。</string>
     <string name="bit_perfect_standard_output">標準音訊輸出</string>
     <string name="local_album_artists">專輯演出者</string>
     <string name="local_recently_added">最近新增</string>

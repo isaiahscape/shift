@@ -7,6 +7,7 @@ import app.shift.player.R
 import app.shift.player.data.settings.BitPerfectMode
 import app.shift.player.playback.audio.bitperfect.BitPerfectDriver
 import app.shift.player.playback.audio.bitperfect.BitPerfectOutput
+import app.shift.player.playback.audio.bitperfect.UsbVolumeMode
 import app.shift.player.playback.audio.bitperfect.usb.BitPerfectVerifier
 
 // The words for bit-perfect output, for every page that names a mode or says how it is doing.
@@ -87,7 +88,9 @@ internal fun bitPerfectSummary(
     outputName: String,
 ): String = when {
     mode == BitPerfectMode.OFF -> stringResource(R.string.bit_perfect_off_summary)
-    softwareVolume && status.driver == BitPerfectDriver.USB_DIRECT.label ->
+    // Shift's own volume or the phone's: either way the samples are scaled.
+    (softwareVolume || (status.active && status.selectedVolumeMode == UsbVolumeMode.SOFTWARE)) &&
+        status.driver == BitPerfectDriver.USB_DIRECT.label ->
         stringResource(R.string.usb_volume_software_inexact)
     status.active && status.driver == BitPerfectDriver.USB_DIRECT.label &&
         !status.dacOutputVerified && status.blocker != null -> {

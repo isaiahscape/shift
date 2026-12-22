@@ -1244,8 +1244,13 @@
     <string name="usb_volume_fixed">עוצמת קול קבועה</string>
     <string name="usb_volume_waiting">ממתין ל־USB ישיר · בינתיים עוצמת המדיה של Android</string>
     <string name="usb_volume_android">עוצמת המדיה של Android</string>
-    <string name="usb_software_volume">עוצמת האפליקציה ב-USB ישיר</string>
-    <string name="usb_software_volume_subtitle">פעיל: USB ישיר נשאר פעיל, וShift קובעת את העוצמה ל-DAC שאין להם בקרת עוצמה משלהם.\nכבוי: ה-DAC האלה מנגנים דרך שמע ה-USB של Android במקום זאת.</string>
+    <string name="usb_volume_scaling">קנה מידה לעוצמה</string>
+    <string name="usb_volume_scaling_none">בלי שינוי</string>
+    <string name="usb_volume_scaling_system">מערכת</string>
+    <string name="usb_volume_scaling_app">אפליקציה</string>
+    <string name="usb_volume_scaling_none_subtitle">צליל ללא שינוי. ה-DAC קובע את העוצמה, או מנגן ברמה קבועה.</string>
+    <string name="usb_volume_scaling_system_subtitle">עוקב אחרי עוצמת הטלפון. Shift מתאימה את הצליל.</string>
+    <string name="usb_volume_scaling_app_subtitle">משתמש בעוצמה של Shift. Shift מתאימה את הצליל.</string>
     <string name="bit_perfect_standard_output">פלט שמע רגיל</string>
     <string name="local_album_artists">אמני אלבומים</string>
     <string name="local_recently_added">נוספו לאחרונה</string>

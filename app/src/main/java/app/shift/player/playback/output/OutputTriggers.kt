@@ -54,6 +54,7 @@ internal class OutputTriggers(
 
     private val deviceCallback = object : AudioDeviceCallback() {
         override fun onAudioDevicesAdded(addedDevices: Array<AudioDeviceInfo>) {
+            BitPerfectOutput.onOutputDevicesChanged(context)
             listener.onDevicesChanging()
             listener.forgetOutputFailures()
             val addedUsb = addedDevices.any {
@@ -68,6 +69,7 @@ internal class OutputTriggers(
         }
 
         override fun onAudioDevicesRemoved(removedDevices: Array<AudioDeviceInfo>) {
+            BitPerfectOutput.onOutputDevicesChanged(context)
             listener.onDevicesChanging()
             listener.forgetOutputFailures()
             // Also drops a pick whose device has gone.
@@ -221,8 +223,15 @@ internal class OutputTriggers(
                 // Only rebuild ExoPlayer when playback is actually active; while idle,
                 // BitPerfectRoutingSink checks USB access fresh when the user presses Play.
                 val playing = listener.isPlaying()
+                // Who sets the DAC's loudness was chosen, or full scale agreed to: paused as well,
+                // so the control on screen and the next press of play are the new one's.
+                val volumeChosen = directMode && BitPerfectOutput.volumeChoiceChanged(previous, access)
                 val idleNeedsRebuild = permittedDacIdle && access != null && access != lastIdleRebuildAccess
                 val shouldRebuild = when {
+                    volumeChosen -> {
+                        if (idleNeedsRebuild) lastIdleRebuildAccess = access
+                        true
+                    }
                     !playing -> false
                     directMode && (changed || idleNeedsRebuild) -> {
                         if (idleNeedsRebuild) lastIdleRebuildAccess = access
@@ -268,14 +277,6 @@ internal class OutputTriggers(
             AppSettings.wiredHiResDriver.drop(1).collect {
                 BitPerfectOutput.refreshReady(context)
                 listener.request(rebuild = true)
-            }
-        }
-        scope.launch {
-            AppSettings.usbSoftwareVolume.drop(1).collect {
-                BitPerfectOutput.refreshReady(context)
-                if (AppSettings.effectiveBitPerfectMode() == BitPerfectMode.USB_DIRECT) {
-                    listener.request(rebuild = true)
-                }
             }
         }
         scope.launch {

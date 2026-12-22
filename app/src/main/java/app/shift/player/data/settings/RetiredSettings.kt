@@ -48,6 +48,8 @@ internal object RetiredSettings {
         "replay_genres",
         // One global fixed-volume switch, replaced by an approval saved per DAC.
         "usb_allow_fixed_volume",
+        // Shift's volume for every DAC without its own, replaced by volume scaling saved per DAC.
+        "usb_software_volume",
         // A Listen Together pill under the player that nothing showed or set.
         "show_listen_together_button",
         // A TV nickname the setup saved but nothing showed or changed.

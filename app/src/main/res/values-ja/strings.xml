@@ -1222,8 +1222,13 @@
     <string name="usb_volume_fixed">固定音量</string>
     <string name="usb_volume_waiting">ダイレクトUSBを待機中 · 代替出力ではAndroidのメディア音量を使用</string>
     <string name="usb_volume_android">Androidのメディア音量</string>
-    <string name="usb_software_volume">直接 USB のアプリ音量</string>
-    <string name="usb_software_volume_subtitle">オン: 直接 USB を維持し、独自の音量調整がない DAC では Shift が音量を設定します。\nオフ: その DAC は代わりに Android の USB オーディオで再生します。</string>
+    <string name="usb_volume_scaling">音量スケーリング</string>
+    <string name="usb_volume_scaling_none">スケーリングなし</string>
+    <string name="usb_volume_scaling_system">システム</string>
+    <string name="usb_volume_scaling_app">アプリ</string>
+    <string name="usb_volume_scaling_none_subtitle">音声はそのまま。音量は DAC が設定するか、固定レベルで再生します。</string>
+    <string name="usb_volume_scaling_system_subtitle">スマホの音量に従います。Shift が音を調整します。</string>
+    <string name="usb_volume_scaling_app_subtitle">Shift 独自の音量を使います。Shift が音を調整します。</string>
     <string name="bit_perfect_standard_output">標準の音声出力</string>
     <string name="local_album_artists">アルバムアーティスト</string>
     <string name="local_recently_added">最近追加した曲</string>

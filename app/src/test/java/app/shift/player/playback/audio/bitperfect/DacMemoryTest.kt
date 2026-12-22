@@ -40,6 +40,19 @@ class DacMemoryTest {
     }
 
     @Test
+    fun volumeScalingIsKeptPerDacUntilReset() {
+        assertNull(memory.volumeScaling(dac))
+        memory.saveVolumeScaling(dac, VolumeScaling.SYSTEM)
+        assertEquals(VolumeScaling.SYSTEM, memory.volumeScaling(dac))
+        assertNull(memory.volumeScaling(DacId.usb("3:4:maker:other", "A")))
+        memory.saveVolume(dac, VolumeKind.DIRECT_SYSTEM, 0.3f)
+        assertEquals(0.3f, memory.volume(dac, VolumeKind.DIRECT_SYSTEM))
+        assertNull("each control keeps its own level", memory.volume(dac, VolumeKind.DIRECT_SOFTWARE))
+        memory.clear()
+        assertNull(memory.volumeScaling(dac))
+    }
+
+    @Test
     fun aForgottenLevelGivesTheStartingLevelAgain() {
         memory.saveVolume(dac, hardware, 0.9f)
         memory.forgetVolume(dac, hardware)

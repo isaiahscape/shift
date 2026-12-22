@@ -1221,8 +1221,13 @@
     <string name="usb_volume_fixed">Volume tetap</string>
     <string name="usb_volume_waiting">Menunggu USB langsung · Sementara memakai volume media Android</string>
     <string name="usb_volume_android">Volume media Android</string>
-    <string name="usb_software_volume">Volume aplikasi USB langsung</string>
-    <string name="usb_software_volume_subtitle">Aktif: USB langsung tetap aktif dan Shift mengatur volume untuk DAC yang tidak punya kontrol volume sendiri.\nNonaktif: DAC tersebut memutar audio melalui audio USB Android.</string>
+    <string name="usb_volume_scaling">Penskalaan volume</string>
+    <string name="usb_volume_scaling_none">Tanpa skala</string>
+    <string name="usb_volume_scaling_system">Sistem</string>
+    <string name="usb_volume_scaling_app">Aplikasi</string>
+    <string name="usb_volume_scaling_none_subtitle">Suara tidak diubah. DAC mengatur volume, atau memutar di level tetap.</string>
+    <string name="usb_volume_scaling_system_subtitle">Mengikuti volume ponsel. Shift menyesuaikan suara.</string>
+    <string name="usb_volume_scaling_app_subtitle">Memakai volume Shift sendiri. Shift menyesuaikan suara.</string>
     <string name="bit_perfect_standard_output">Output audio standar</string>
     <string name="local_album_artists">Artis album</string>
     <string name="local_recently_added">Baru ditambahkan</string>

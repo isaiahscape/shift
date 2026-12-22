@@ -9,6 +9,7 @@ import app.shift.player.playback.audio.bitperfect.BitPerfectDriver.DIRECT_PCM
 import app.shift.player.playback.audio.bitperfect.BitPerfectDriver.USB_DIRECT
 import app.shift.player.playback.audio.bitperfect.DirectRouting
 import app.shift.player.playback.audio.bitperfect.UsbVolumeMode
+import app.shift.player.playback.audio.bitperfect.VolumeScaling
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -226,10 +227,18 @@ class OutputRoutePlannerTest {
     }
 
     @Test fun volumePolicyRequiresAnApprovedWayToControlOrBypassVolume() {
-        assertEquals(UsbVolumeMode.HARDWARE, OutputRoutePlanner.volumeMode(true, true, true))
-        assertEquals(UsbVolumeMode.SOFTWARE, OutputRoutePlanner.volumeMode(false, true, true))
-        assertEquals(UsbVolumeMode.FIXED, OutputRoutePlanner.volumeMode(false, false, true))
-        assertNull(OutputRoutePlanner.volumeMode(false, false, false))
+        // Nothing chosen: the DAC's own volume, else Shift's.
+        assertEquals(UsbVolumeMode.HARDWARE, OutputRoutePlanner.volumeMode(true, null, false))
+        assertEquals(UsbVolumeMode.SOFTWARE, OutputRoutePlanner.volumeMode(false, null, false))
+        assertEquals(UsbVolumeMode.SOFTWARE, OutputRoutePlanner.volumeMode(false, null, true))
+        for (scaled in listOf(VolumeScaling.SYSTEM, VolumeScaling.APP)) {
+            assertEquals(UsbVolumeMode.SOFTWARE, OutputRoutePlanner.volumeMode(true, scaled, false))
+            assertEquals(UsbVolumeMode.SOFTWARE, OutputRoutePlanner.volumeMode(false, scaled, true))
+        }
+        // No scaling is never swapped for a gain: full scale once agreed to, otherwise nothing.
+        assertEquals(UsbVolumeMode.HARDWARE, OutputRoutePlanner.volumeMode(true, VolumeScaling.NONE, false))
+        assertEquals(UsbVolumeMode.FIXED, OutputRoutePlanner.volumeMode(false, VolumeScaling.NONE, true))
+        assertNull(OutputRoutePlanner.volumeMode(false, VolumeScaling.NONE, false))
     }
 
     @Test fun channelCountsBeyondStereoHaveNoRoute() {

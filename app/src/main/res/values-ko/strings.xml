@@ -1054,8 +1054,13 @@
     <string name="usb_volume_fixed">고정 볼륨</string>
     <string name="usb_volume_waiting">직접 USB 대기 중 · 대체 출력에는 Android 미디어 볼륨 사용</string>
     <string name="usb_volume_android">Android 미디어 볼륨</string>
-    <string name="usb_software_volume">직접 USB 앱 볼륨</string>
-    <string name="usb_software_volume_subtitle">켜짐: 직접 USB를 유지하고, 자체 볼륨 조절이 없는 DAC는 Shift가 볼륨을 설정합니다.\n꺼짐: 해당 DAC는 대신 Android USB 오디오로 재생합니다.</string>
+    <string name="usb_volume_scaling">볼륨 스케일링</string>
+    <string name="usb_volume_scaling_none">스케일링 안 함</string>
+    <string name="usb_volume_scaling_system">시스템</string>
+    <string name="usb_volume_scaling_app">앱</string>
+    <string name="usb_volume_scaling_none_subtitle">소리 그대로 유지. DAC가 볼륨을 조절하거나 고정 레벨로 재생합니다.</string>
+    <string name="usb_volume_scaling_system_subtitle">휴대폰 볼륨을 따릅니다. Shift가 소리를 조절합니다.</string>
+    <string name="usb_volume_scaling_app_subtitle">Shift 자체 볼륨을 사용합니다. Shift가 소리를 조절합니다.</string>
     <string name="bit_perfect_standard_output">표준 오디오 출력</string>
     <string name="local_album_artists">앨범 아티스트</string>
     <string name="local_recently_added">최근 추가됨</string>

@@ -469,7 +469,6 @@ object AppSettings {
     /** Remembers the user's chosen USB driver across Bit-Perfect Off/On toggles. */
     val usbBitPerfectDriver = MutableStateFlow(defaultBitPerfectMode())
 
-    val usbSoftwareVolume = MutableStateFlow(false)
     val usbQueueProfile = MutableStateFlow("BALANCED")
     val usbAdaptiveQueue = MutableStateFlow(true)
     val usbSafetyPlugEnabled = MutableStateFlow(true)
@@ -1230,7 +1229,6 @@ object AppSettings {
         wiredHiResDriver.value = runCatching {
             WiredHiResDriver.valueOf(prefs.getString(KEY_WIRED_HIRES_DRIVER, null) ?: WiredHiResDriver.AUTO.name)
         }.getOrDefault(WiredHiResDriver.AUTO)
-        usbSoftwareVolume.value = prefs.getBoolean("usb_software_volume", false)
         usbQueueProfile.value = prefs.getString(KEY_USB_QUEUE_PROFILE, "BALANCED") ?: "BALANCED"
         usbAdaptiveQueue.value = prefs.getBoolean(KEY_USB_ADAPTIVE_QUEUE, true)
         usbSafetyPlugEnabled.value = prefs.getBoolean(KEY_USB_SAFETY_PLUG_ENABLED, true)
@@ -2474,11 +2472,6 @@ object AppSettings {
     fun setWiredHiResDriver(value: WiredHiResDriver) {
         wiredHiResDriver.value = value
         prefs.edit().putString(KEY_WIRED_HIRES_DRIVER, value.name).apply()
-    }
-
-    fun setUsbSoftwareVolume(value: Boolean) {
-        usbSoftwareVolume.value = value
-        prefs.edit().putBoolean("usb_software_volume", value).apply()
     }
 
     fun setUsbQueueProfile(value: String) {

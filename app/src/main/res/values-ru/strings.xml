@@ -1271,8 +1271,13 @@
     <string name="usb_volume_fixed">Фиксированная громкость</string>
     <string name="usb_volume_waiting">Ожидание прямого USB · Пока используется громкость мультимедиа Android</string>
     <string name="usb_volume_android">Громкость мультимедиа Android</string>
-    <string name="usb_software_volume">Прямой USB: громкость приложения</string>
-    <string name="usb_software_volume_subtitle">Вкл: прямой USB остаётся активным, а Shift задаёт громкость для ЦАП без собственной регулировки.\nВыкл: такие ЦАП воспроизводят звук через USB-аудио Android.</string>
+    <string name="usb_volume_scaling">Масштабирование громкости</string>
+    <string name="usb_volume_scaling_none">Без изменений</string>
+    <string name="usb_volume_scaling_system">Система</string>
+    <string name="usb_volume_scaling_app">Приложение</string>
+    <string name="usb_volume_scaling_none_subtitle">Звук не меняется. ЦАП задаёт громкость или играет на фиксированном уровне.</string>
+    <string name="usb_volume_scaling_system_subtitle">Следует за громкостью телефона. Shift меняет звук.</string>
+    <string name="usb_volume_scaling_app_subtitle">Использует громкость Shift. Shift меняет звук.</string>
     <string name="bit_perfect_standard_output">Стандартный аудиовыход</string>
     <string name="local_album_artists">Исполнители альбомов</string>
     <string name="local_recently_added">Недавно добавленные</string>

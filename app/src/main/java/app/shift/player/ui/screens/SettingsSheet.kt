@@ -189,6 +189,8 @@ import app.shift.player.playback.AudioOutputStatus
 import app.shift.player.playback.audio.bitperfect.BitPerfectDriver
 import app.shift.player.playback.audio.bitperfect.BitPerfectOutput
 import app.shift.player.playback.audio.bitperfect.DacMemory
+import app.shift.player.playback.audio.bitperfect.UsbVolumeMode
+import app.shift.player.playback.audio.bitperfect.VolumeScaling
 import app.shift.player.data.settings.AutomixPerformanceMode
 import app.shift.player.R
 import app.shift.player.data.settings.AudioQuality
@@ -595,7 +597,6 @@ fun SettingsScreen(
                 usbHasHardwareVolume = usbHasHardwareVolume,
                 fixedVolumeDevice = fixedVolumeDevice,
                 softwareVolume = softwareVolume,
-                softwareVolumeEnabled = softwareVolumeEnabled,
                 dacAttached = dacAttached,
                 reconnectOnRateChange = reconnectOnRateChange,
                 leadInChoice = leadInChoice,
@@ -1408,7 +1409,6 @@ private class SettingsPrefs(
     val usbBitPerfectDriver: BitPerfectMode,
     val bitPerfectStatusState: androidx.compose.runtime.State<BitPerfectOutput.Status>,
     val bitPerfectReady: Boolean,
-    val softwareVolumeEnabled: Boolean,
     val softwareVolumeState: androidx.compose.runtime.State<Float?>,
     val dacVolumeState: androidx.compose.runtime.State<app.shift.player.playback.audio.bitperfect.usb.UsbVolume.Snapshot?>,
     val usbHasHardwareVolume: Boolean,
@@ -1491,7 +1491,6 @@ private fun rememberSettingsPrefs(): SettingsPrefs {
     val usbBitPerfectDriver by AppSettings.usbBitPerfectDriver.collectAsStateWithLifecycle()
     val bitPerfectStatusState = BitPerfectOutput.status.collectAsStateWithLifecycle()
     val bitPerfectReady by BitPerfectOutput.ready.collectAsStateWithLifecycle()
-    val softwareVolumeEnabled by AppSettings.usbSoftwareVolume.collectAsStateWithLifecycle()
     val softwareVolumeState = app.shift.player.playback.audio.bitperfect.DacVolume.softwareLevel.collectAsStateWithLifecycle()
     val dacVolumeState = BitPerfectOutput.hardwareVolume.collectAsStateWithLifecycle()
     val usbHasHardwareVolume by BitPerfectOutput.usbHasHardwareVolume.collectAsStateWithLifecycle()
@@ -1564,7 +1563,6 @@ private fun rememberSettingsPrefs(): SettingsPrefs {
         usbBitPerfectDriver = usbBitPerfectDriver,
         bitPerfectStatusState = bitPerfectStatusState,
         bitPerfectReady = bitPerfectReady,
-        softwareVolumeEnabled = softwareVolumeEnabled,
         softwareVolumeState = softwareVolumeState,
         dacVolumeState = dacVolumeState,
         usbHasHardwareVolume = usbHasHardwareVolume,
@@ -4179,6 +4177,35 @@ private fun StageDiffuseOptionRow() {
     )
 }
 
+/** Who sets the attached DAC's loudness on Direct USB. Its state is read here, not in the page. */
+@Composable
+private fun VolumeScalingSettingsRow(title: String) {
+    val context = LocalContext.current
+    val scaling by BitPerfectOutput.volumeScaling.collectAsStateWithLifecycle()
+    val chosen = scaling ?: return
+    SettingsRow(
+        icon = SfIcons.VolumeUp,
+        title = title,
+        subtitle = stringResource(
+            when (chosen) {
+                VolumeScaling.NONE -> R.string.usb_volume_scaling_none_subtitle
+                VolumeScaling.SYSTEM -> R.string.usb_volume_scaling_system_subtitle
+                VolumeScaling.APP -> R.string.usb_volume_scaling_app_subtitle
+            },
+        ),
+    )
+    SegmentedControl(
+        options = listOf(
+            stringResource(R.string.usb_volume_scaling_none),
+            stringResource(R.string.usb_volume_scaling_system),
+            stringResource(R.string.usb_volume_scaling_app),
+        ),
+        selectedIndex = chosen.ordinal,
+        onSelect = { BitPerfectOutput.chooseVolumeScaling(context, VolumeScaling.entries[it]) },
+        modifier = Modifier.padding(start = TEXT_INSET, end = ROW_INSET, bottom = 14.dp),
+    )
+}
+
 @Composable
 private fun UsbDacSettingsSection(
     search: SettingsSearch,
@@ -4192,7 +4219,6 @@ private fun UsbDacSettingsSection(
     usbHasHardwareVolume: Boolean,
     fixedVolumeDevice: BitPerfectOutput.FixedVolumeDevice?,
     softwareVolume: Float?,
-    softwareVolumeEnabled: Boolean,
     dacAttached: Boolean,
     reconnectOnRateChange: Boolean?,
     leadInChoice: Int?,
@@ -4235,7 +4261,9 @@ private fun UsbDacSettingsSection(
                 onClick = { AppSettings.setBitPerfectEnabled(!bitPerfectEnabled) },
             )
         }
-        if ((fixedVolumeDevice != null || outputStatus.isUsb) && !hasVerifiedUsbHardwareVolume) {
+        // Also for a DAC with its own volume while Shift's is the one in use.
+        val shiftVolume = bitPerfectMode == BitPerfectMode.USB_DIRECT && softwareVolume != null
+        if ((fixedVolumeDevice != null || outputStatus.isUsb) && (!hasVerifiedUsbHardwareVolume || shiftVolume)) {
             val level = softwareVolume
             val title = stringResource(R.string.dac_volume)
             row(title, "volume", "usb", "dac", divided = false) {
@@ -4261,8 +4289,8 @@ private fun UsbDacSettingsSection(
                         icon = SfIcons.VolumeUp,
                         title = title,
                         subtitle = stringResource(when {
-                            bitPerfectStatus.driver == BitPerfectDriver.USB_DIRECT.label &&
-                                bitPerfectStatus.active -> R.string.usb_volume_fixed
+                            bitPerfectStatus.driver == BitPerfectDriver.USB_DIRECT.label && bitPerfectStatus.active &&
+                                bitPerfectStatus.selectedVolumeMode == UsbVolumeMode.FIXED -> R.string.usb_volume_fixed
                             bitPerfectStatus.active -> R.string.usb_volume_android
                             bitPerfectMode == BitPerfectMode.USB_DIRECT -> R.string.usb_volume_waiting
                             else -> R.string.usb_volume_android
@@ -4271,16 +4299,10 @@ private fun UsbDacSettingsSection(
                 }
             }
         }
-        if (bitPerfectMode == BitPerfectMode.USB_DIRECT && fixedVolumeDevice != null && !hasVerifiedUsbHardwareVolume) {
-            val title = stringResource(R.string.usb_software_volume)
-            row(title, "volume", "usb", "dac", divided = false) {
-                SettingsSubRow(
-                    icon = SfIcons.VolumeUp,
-                    title = title,
-                    subtitle = stringResource(R.string.usb_software_volume_subtitle),
-                    checked = softwareVolumeEnabled,
-                    onCheckedChange = AppSettings::setUsbSoftwareVolume,
-                )
+        if (bitPerfectMode == BitPerfectMode.USB_DIRECT && fixedVolumeDevice != null) {
+            val title = stringResource(R.string.usb_volume_scaling)
+            row(title, "volume", "usb", "dac", "uac", "scaling", "gain", "software", "hardware") {
+                VolumeScalingSettingsRow(title)
             }
         }
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {

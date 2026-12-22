@@ -2,6 +2,7 @@ package app.shift.player.playback.audio.bitperfect.route
 
 import app.shift.player.playback.audio.bitperfect.BitPerfectDriver
 import app.shift.player.playback.audio.bitperfect.FailureKind
+import app.shift.player.playback.audio.bitperfect.VolumeScaling
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -59,13 +60,13 @@ class RouteMemoryTest {
 
     @Test fun usbSettingsChangesRevokeTheRevisionAndForgetDirectUsb() {
         val attachment = RouteMemory.UsbAttachment(1, "DAC", permitted = true, fixedApproved = false)
-        val software = RouteMemory.UsbSettings(attachment, softwareVolume = true)
+        val software = RouteMemory.UsbSettings(attachment, scaling = VolumeScaling.APP)
         memory.updateUsb(software)
         val initial = memory.usbRevision
         memory.updateUsb(software.copy())
         assertEquals(initial, memory.usbRevision)
         for (change in listOf(
-            software.copy(softwareVolume = false),
+            software.copy(scaling = null),
             software.copy(attachment = attachment.copy(fixedApproved = true)),
             software.copy(attachment = attachment.copy(permitted = false)),
             software.copy(attachment = null),
@@ -128,13 +129,13 @@ class RouteMemoryTest {
 
     @Test fun theLogSaysWhatAboutTheDacChanged() {
         val a = RouteMemory.UsbAttachment(4, "dac", permitted = false, fixedApproved = false)
-        memory.updateUsb(RouteMemory.UsbSettings(a, softwareVolume = false))
+        memory.updateUsb(RouteMemory.UsbSettings(a, scaling = null))
         assertEquals("first seen", memory.lastUsbChange)
-        memory.updateUsb(RouteMemory.UsbSettings(a.copy(permitted = true), softwareVolume = false))
+        memory.updateUsb(RouteMemory.UsbSettings(a.copy(permitted = true), scaling = null))
         assertEquals("permission false->true", memory.lastUsbChange)
-        memory.updateUsb(RouteMemory.UsbSettings(a.copy(permitted = true), softwareVolume = true))
-        assertEquals("software volume false->true", memory.lastUsbChange)
-        memory.updateUsb(RouteMemory.UsbSettings(null, softwareVolume = true))
+        memory.updateUsb(RouteMemory.UsbSettings(a.copy(permitted = true), scaling = VolumeScaling.APP))
+        assertEquals("volume scaling null->APP", memory.lastUsbChange)
+        memory.updateUsb(RouteMemory.UsbSettings(null, scaling = VolumeScaling.APP))
         assertEquals("DAC detached", memory.lastUsbChange)
     }
 

@@ -55,16 +55,29 @@ internal object DacVolume {
 
     private var snapshot: UsbVolume.Snapshot? = null
 
+    /** The DAC plays at full scale and nothing here can turn it down. */
+    @Volatile var fixed = false
+        private set
+
+    /** Shown at full, and held there, until the DAC's next snapshot. */
+    @Synchronized
+    internal fun onFixed() {
+        fixed = true
+        _level.value = 1f
+    }
+
     /** Called by [BitPerfectOutput] whenever the DAC reports its volume, or stops having one. */
     @Synchronized
     internal fun onSnapshot(value: UsbVolume.Snapshot?) {
         snapshot = value
+        fixed = false
         _level.value = value?.takeIf { it.available }?.let(::fractionOf)
     }
 
     /** Sets the DAC to [fraction] of its travel. Pass [persist] = false for automated ramps. */
     @Synchronized
     fun set(fraction: Float, persist: Boolean = true) {
+        if (fixed) return
         val target = fraction.coerceIn(0f, 1f)
         if (persist) BitPerfectOutput.onManualVolumeChange(target)
         if (_softwareLevel.value != null) {
@@ -84,6 +97,7 @@ internal object DacVolume {
     @Synchronized
     fun step(direction: Int): Boolean {
         val current = _level.value ?: return false
+        if (fixed) return false
         val rawNext = (current + direction * STEP).coerceIn(0f, 1f)
         var next = (Math.round(rawNext * 100f) / 100f).coerceIn(0f, 1f)
         if (_softwareLevel.value == null) {

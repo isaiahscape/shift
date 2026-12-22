@@ -1199,8 +1199,13 @@
     <string name="usb_volume_fixed">ระดับเสียงคงที่</string>
     <string name="usb_volume_waiting">กำลังรอ USB โดยตรง · ใช้ระดับเสียงสื่อของ Android ระหว่างนี้</string>
     <string name="usb_volume_android">ระดับเสียงสื่อของ Android</string>
-    <string name="usb_software_volume">ระดับเสียงแอปผ่าน USB ตรง</string>
-    <string name="usb_software_volume_subtitle">เปิด: USB ตรงยังทำงานอยู่ และ Shift จะตั้งระดับเสียงให้ DAC ที่ไม่มีตัวควบคุมระดับเสียงของตัวเอง\nปิด: DAC เหล่านั้นจะเล่นผ่านเสียง USB ของ Android แทน</string>
+    <string name="usb_volume_scaling">การปรับระดับเสียง</string>
+    <string name="usb_volume_scaling_none">ไม่ปรับ</string>
+    <string name="usb_volume_scaling_system">ระบบ</string>
+    <string name="usb_volume_scaling_app">แอป</string>
+    <string name="usb_volume_scaling_none_subtitle">เสียงไม่ถูกเปลี่ยน DAC เป็นผู้ตั้งระดับเสียง หรือเล่นที่ระดับคงที่</string>
+    <string name="usb_volume_scaling_system_subtitle">ทำตามระดับเสียงของโทรศัพท์ Shift จะปรับเสียง</string>
+    <string name="usb_volume_scaling_app_subtitle">ใช้ระดับเสียงของ Shift Shift จะปรับเสียง</string>
     <string name="bit_perfect_standard_output">เอาต์พุตเสียงมาตรฐาน</string>
     <string name="local_album_artists">ศิลปินอัลบั้ม</string>
     <string name="local_recently_added">เพิ่มล่าสุด</string>
