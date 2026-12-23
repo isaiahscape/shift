@@ -166,6 +166,7 @@ fun CiderPlaylistScreen(
                 downloadedTint = null,
                 isCurrent = current,
                 isPlaying = current && isPlaying,
+                playsElsewhere = true,
             )
         }
         item(key = "end") { ListEnd(list, empty = R.string.cider_no_songs) { attempt++ } }

@@ -10,6 +10,7 @@ import app.shift.player.data.cider.CiderState
 import app.shift.player.data.cider.CiderStatus
 import app.shift.player.data.cider.CiderTrack
 import app.shift.player.data.model.Song
+import app.shift.player.ui.isUnavailable
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -95,6 +96,12 @@ class CiderPlayerTest {
         // Between two songs the queue read last can be one that lacks the new one.
         assertTrue(state.withQueue(CiderQueue(0, 0, tracks.take(1))).queue.isEmpty())
         assertTrue(shown.withQueue(null).queue.isEmpty())
+    }
+
+    @Test
+    fun `Shift still takes Cider's songs for ones it can't play`() {
+        // Its rows are not dimmed for it, but this is what keeps them out of Shift's queue.
+        assertTrue(isUnavailable(playback.toShownSong(), emptySet()))
     }
 
     @Test
