@@ -1924,4 +1924,11 @@
     <string name="cider_scan_again">Scannez à nouveau le code de Cider pour que Shift affiche vos playlists.</string>
     <string name="cider_playlists">Playlists Cider</string>
     <string name="cider_playlists_of">Playlists Cider de %1$s</string>
+    <string name="cider_love">J’adore</string>
+    <string name="cider_dislike">Suggérer moins</string>
+    <string name="cider_library_add">Ajouter à la bibliothèque Apple Music</string>
+    <string name="cider_library_remove">Retirer de la bibliothèque Apple Music</string>
+    <string name="cider_library_confirm">Touchez à nouveau pour retirer</string>
+    <string name="cider_settings">Réglages de Cider</string>
+    <string name="cider_change_failed">Cider n’a pas pu enregistrer ce changement.</string>
 </resources>

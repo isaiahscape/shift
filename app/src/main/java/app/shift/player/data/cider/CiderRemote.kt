@@ -2,6 +2,7 @@ package app.shift.player.data.cider
 
 import android.os.SystemClock
 import app.shift.player.data.Http
+import app.shift.player.data.lyrics.LyricLine
 import app.shift.player.data.settings.AppSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -176,6 +177,42 @@ object CiderRemote {
         val read = at?.let { client.queue((it - 1).coerceAtLeast(0), CIDER_PAGE) as? CiderAnswer.Ok }?.value
         // An answer from before an edit must not undo it.
         if (SystemClock.elapsedRealtime() - queueEditedAt > EDIT_HOLD_MS) _queue.value = read
+    }
+
+    private fun isPlaying(title: String, artist: String): Boolean =
+        _latest.value?.let { it.title == title && it.artist == artist } == true
+
+    /** The lyrics Cider has for [title], as long as that is what it is playing. */
+    internal suspend fun lyrics(title: String, artist: String): CiderAnswer<List<LyricLine>> =
+        aboutSong(title, artist) { it.lyrics() }
+
+    internal suspend fun songStatus(title: String, artist: String): CiderAnswer<CiderSongStatus> =
+        aboutSong(title, artist) { it.songStatus() }
+
+    /** Cider only speaks of "the song playing", so an answer that came after it changed is of another one. */
+    private suspend fun <T> aboutSong(
+        title: String,
+        artist: String,
+        ask: suspend (CiderPcClient) -> CiderAnswer<T>,
+    ): CiderAnswer<T> {
+        val pc = AppSettings.ciderPc.value ?: return CiderAnswer.Failed(CiderProblem.NotPaired)
+        if (!isPlaying(title, artist)) return CiderAnswer.Failed(CiderProblem.Unreachable)
+        val answer = ask(pcClient(pc))
+        return if (isPlaying(title, artist)) answer else CiderAnswer.Failed(CiderProblem.Unreachable)
+    }
+
+    /** Makes [change] to [title] in the listener's Apple Music, unless Cider has moved on to another song. */
+    internal suspend fun change(change: CiderSongChange, title: String, artist: String): Boolean {
+        val pc = AppSettings.ciderPc.value ?: return false
+        return isPlaying(title, artist) && pcClient(pc).change(change)
+    }
+
+    /** Suggests less of [title]: Cider goes on to the next song by itself. */
+    fun dislike(title: String, artist: String, onFailed: () -> Unit) {
+        scope.launch {
+            if (!change(CiderSongChange.Dislike, title, artist)) onFailed()
+            refresh.trySend(Unit)
+        }
     }
 
     fun playlists(): Flow<CiderList<CiderPlaylist>> = fromPc { client -> ciderPages(client::playlists) }

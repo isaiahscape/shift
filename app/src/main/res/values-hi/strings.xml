@@ -1923,4 +1923,11 @@
     <string name="cider_scan_again">अपनी प्लेलिस्ट Shift में देखने के लिए Cider का कोड फिर से स्कैन करें।</string>
     <string name="cider_playlists">Cider प्लेलिस्ट</string>
     <string name="cider_playlists_of">%1$s की Cider प्लेलिस्ट</string>
+    <string name="cider_love">पसंद करें</string>
+    <string name="cider_dislike">कम सुझाएँ</string>
+    <string name="cider_library_add">Apple Music लाइब्रेरी में जोड़ें</string>
+    <string name="cider_library_remove">Apple Music लाइब्रेरी से हटाएँ</string>
+    <string name="cider_library_confirm">हटाने के लिए फिर से टैप करें</string>
+    <string name="cider_settings">Cider सेटिंग</string>
+    <string name="cider_change_failed">Cider यह बदलाव सेव नहीं कर सका।</string>
 </resources>

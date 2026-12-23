@@ -167,4 +167,39 @@ class CiderLibraryTest {
         assertEquals(5_000L, currentTime)
         assertNull(placeOnceLoaded(track("z"), 1, same, { currentTime }, { delay(it) }) { same })
     }
+
+    @Test
+    fun `the lyrics of the song playing are asked for with their document`() = runBlocking {
+        server.enqueue(
+            MockResponse().setBody("""{"data":{"source":{"timingType":"Line"},"lines":[{"start":1.5,"end":2.0,"text":"One"}]}}"""),
+        )
+        val lyrics = (client.lyrics() as CiderAnswer.Ok).value
+        assertEquals(listOf(1_500L), lyrics.filter { !it.isGap }.map { it.timeMs })
+        assertEquals("/api/v2/lyrics/current?words=true&ttml=true", server.takeRequest().path)
+        // None is an answer; a Cider that can't be reached is not.
+        server.enqueue(MockResponse().setResponseCode(404).setBody("""{"error":{"code":"LYRICS_NOT_FOUND"}}"""))
+        assertTrue((client.lyrics() as CiderAnswer.Ok).value.isEmpty())
+        server.enqueue(MockResponse().setResponseCode(504))
+        assertEquals(CiderAnswer.Failed(CiderProblem.Unreachable), client.lyrics())
+    }
+
+    @Test
+    fun `a rating and the library are told for the song playing`() = runBlocking {
+        server.enqueue(MockResponse().setBody("""{"data":{"inLibrary":true,"rating":-1}}"""))
+        assertEquals(CiderAnswer.Ok(CiderSongStatus(inLibrary = true, rating = -1)), client.songStatus())
+        assertEquals("/api/v2/library/now-playing/status", server.takeRequest().path)
+
+        suspend fun said(change: CiderSongChange): String {
+            server.enqueue(MockResponse())
+            assertTrue(client.change(change))
+            return server.takeRequest().run { "$method ${path?.removePrefix("/api/v2/library/now-playing")}" }
+        }
+        assertEquals("POST /love", said(CiderSongChange.Love))
+        assertEquals("POST /dislike", said(CiderSongChange.Dislike))
+        assertEquals("DELETE /rating", said(CiderSongChange.ClearRating))
+        assertEquals("POST /add", said(CiderSongChange.AddToLibrary))
+        assertEquals("DELETE ", said(CiderSongChange.RemoveFromLibrary))
+        server.enqueue(MockResponse().setResponseCode(502))
+        assertFalse(client.change(CiderSongChange.Love))
+    }
 }

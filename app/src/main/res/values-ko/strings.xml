@@ -1728,4 +1728,11 @@
     <string name="cider_scan_again">Shift에 재생목록을 표시하려면 Cider 코드를 다시 스캔하세요.</string>
     <string name="cider_playlists">Cider 재생목록</string>
     <string name="cider_playlists_of">%1$s님의 Cider 재생목록</string>
+    <string name="cider_love">좋아요</string>
+    <string name="cider_dislike">덜 추천하기</string>
+    <string name="cider_library_add">Apple Music 보관함에 추가</string>
+    <string name="cider_library_remove">Apple Music 보관함에서 삭제</string>
+    <string name="cider_library_confirm">삭제하려면 다시 탭하세요</string>
+    <string name="cider_settings">Cider 설정</string>
+    <string name="cider_change_failed">Cider에서 변경 사항을 저장하지 못했습니다.</string>
 </resources>

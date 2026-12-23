@@ -1895,4 +1895,11 @@
     <string name="cider_scan_again">Pindai lagi kode Cider agar Shift dapat menampilkan playlist Anda.</string>
     <string name="cider_playlists">Playlist Cider</string>
     <string name="cider_playlists_of">Playlist Cider milik %1$s</string>
+    <string name="cider_love">Suka</string>
+    <string name="cider_dislike">Kurangi saran</string>
+    <string name="cider_library_add">Tambahkan ke perpustakaan Apple Music</string>
+    <string name="cider_library_remove">Hapus dari perpustakaan Apple Music</string>
+    <string name="cider_library_confirm">Ketuk lagi untuk menghapus</string>
+    <string name="cider_settings">Pengaturan Cider</string>
+    <string name="cider_change_failed">Cider tidak dapat menyimpan perubahan ini.</string>
 </resources>

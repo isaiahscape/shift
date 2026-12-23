@@ -114,7 +114,7 @@ internal fun LyricsProviderPage(
     onBack: () -> Unit,
 ) {
     val savedOrder by AppSettings.lyricsSourceOrder.collectAsStateWithLifecycle()
-    val sources = remember(savedOrder) { LyricsSource.ordered(savedOrder) }
+    val sources = remember(savedOrder, states.keys) { LyricsSource.choices(savedOrder, states.keys) }
     var requestedSource by remember { mutableStateOf<LyricsSource?>(null) }
     LaunchedEffect(currentSource, requestedSource) {
         if (requestedSource != null && currentSource == requestedSource) onBack()

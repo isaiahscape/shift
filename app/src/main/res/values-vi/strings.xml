@@ -1807,4 +1807,11 @@
     <string name="cider_scan_again">Quét lại mã của Cider để Shift hiển thị danh sách phát của bạn.</string>
     <string name="cider_playlists">Danh sách phát Cider</string>
     <string name="cider_playlists_of">Danh sách phát Cider của %1$s</string>
+    <string name="cider_love">Yêu thích</string>
+    <string name="cider_dislike">Gợi ý ít hơn</string>
+    <string name="cider_library_add">Thêm vào thư viện Apple Music</string>
+    <string name="cider_library_remove">Xóa khỏi thư viện Apple Music</string>
+    <string name="cider_library_confirm">Chạm lần nữa để xóa</string>
+    <string name="cider_settings">Cài đặt Cider</string>
+    <string name="cider_change_failed">Cider không thể lưu thay đổi này.</string>
 </resources>

@@ -1873,4 +1873,11 @@
     <string name="cider_scan_again">สแกนโค้ดของ Cider อีกครั้งเพื่อให้ Shift แสดงเพลย์ลิสต์ของคุณ</string>
     <string name="cider_playlists">เพลย์ลิสต์ Cider</string>
     <string name="cider_playlists_of">เพลย์ลิสต์ Cider ของ %1$s</string>
+    <string name="cider_love">รัก</string>
+    <string name="cider_dislike">แนะนำให้น้อยลง</string>
+    <string name="cider_library_add">เพิ่มลงในคลัง Apple Music</string>
+    <string name="cider_library_remove">เอาออกจากคลัง Apple Music</string>
+    <string name="cider_library_confirm">แตะอีกครั้งเพื่อเอาออก</string>
+    <string name="cider_settings">การตั้งค่า Cider</string>
+    <string name="cider_change_failed">Cider บันทึกการเปลี่ยนแปลงนี้ไม่ได้</string>
 </resources>

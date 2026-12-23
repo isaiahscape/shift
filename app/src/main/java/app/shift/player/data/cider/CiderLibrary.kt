@@ -59,6 +59,12 @@ data class CiderQueue(val first: Int, val current: Int, val tracks: List<CiderTr
     }
 }
 
+/** How the song playing stands in the listener's Apple Music. [rating] is 1 for loved, -1 for disliked, else 0. */
+internal data class CiderSongStatus(val inLibrary: Boolean, val rating: Int)
+
+/** Cider makes these to the song it is playing, whichever that is by then: see [CiderRemote.change]. */
+internal enum class CiderSongChange { Love, Dislike, ClearRating, AddToLibrary, RemoveFromLibrary }
+
 /** What there is of a list so far. */
 data class CiderList<T>(
     val items: List<T> = emptyList(),
@@ -129,6 +135,11 @@ internal fun parseCiderPlaylists(json: String): CiderPage<CiderPlaylist> {
     )
 }
 
+internal fun parseCiderSongStatus(json: String): CiderSongStatus {
+    val data = requireNotNull(ciderJson.decodeFromString<StatusAnswer>(json).data) { "not a status" }
+    return CiderSongStatus(data.inLibrary, data.rating.toInt())
+}
+
 /** Every row is kept, also one with nothing in it: a song's place in the list is how it is asked for. */
 internal fun parseCiderSongs(json: String): CiderPage<CiderTrack> {
     val answer = ciderJson.decodeFromString<SongsAnswer>(json)
@@ -158,6 +169,12 @@ private const val MAX_ITEMS = 3_000
 private const val LOAD_POLL_MS = 500L
 private const val LOAD_LIMIT_MS = 20_000L
 private const val SAME_AGAIN_MS = 5_000L
+
+@Serializable
+private data class StatusAnswer(val data: SongStatus? = null)
+
+@Serializable
+private data class SongStatus(val inLibrary: Boolean = false, val rating: Double = 0.0)
 
 @Serializable
 private data class ListMeta(val total: Int? = null)

@@ -178,7 +178,7 @@ class CiderPcTest {
         assertEquals(CiderPairing.Paired(CiderPc(address(), "abc", canSetVolume = true)), paired)
         val request = server.takeRequest()
         assertEquals("/api/v2/auth/request", request.path)
-        assertEquals("""{"app_name":"Shift","scopes":["playback","audio","queue","library"]}""", request.body.readUtf8())
+        assertEquals("""{"app_name":"Shift","scopes":["playback","audio","queue","library","lyrics"]}""", request.body.readUtf8())
         assertNull(request.getHeader("apptoken"))
     }
 

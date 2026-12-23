@@ -17,8 +17,7 @@ import kotlinx.coroutines.flow.map
 
 /**
  * Now Playing as Cider's: the same screen, with its controls going to the
- * computer. What is about music on this phone (likes, playlists, the song's
- * menu) has nothing to act on here and does nothing.
+ * computer. What is about music on this phone (likes, playlists) has nothing to act on here and does nothing.
  */
 @Composable
 internal fun CiderNowPlaying(
@@ -33,6 +32,7 @@ internal fun CiderNowPlaying(
     onDismissLyricsOffset: () -> Unit,
     onOpenLayoutPicker: () -> Unit,
     onToggleRotate: (() -> Unit)?,
+    onOpenMenu: () -> Unit,
     /** Cider's page: its connection is what there is to change about it. */
     onOpenCider: () -> Unit,
     onListenTogether: () -> Unit,
@@ -81,7 +81,7 @@ internal fun CiderNowPlaying(
         onRemoveFromQueue = transport::remove,
         onMoveInQueue = transport::move,
         onClearQueue = {},
-        onOpenMenu = onOpenCider,
+        onOpenMenu = onOpenMenu,
         onOpenAlbum = {},
         onOpenArtist = { _, _ -> },
         onOpenPlaybackSource = onOpenCider,

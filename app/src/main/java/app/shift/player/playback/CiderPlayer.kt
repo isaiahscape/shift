@@ -40,7 +40,9 @@ import kotlin.math.abs
 private const val CIDER_SONG_ID = "cider-"
 
 /** Whether this only stands for what Cider is playing. Such a song has no file and never enters a queue. */
-internal val Song?.fromCider: Boolean get() = this?.videoId?.startsWith(CIDER_SONG_ID) == true
+internal val Song?.fromCider: Boolean get() = this != null && isCiderSong(videoId)
+
+internal fun isCiderSong(videoId: String): Boolean = videoId.startsWith(CIDER_SONG_ID)
 
 /**
  * The player the screens draw: Shift's own, or Cider's while it is picked as

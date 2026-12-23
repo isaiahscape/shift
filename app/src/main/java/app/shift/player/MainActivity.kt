@@ -259,6 +259,7 @@ import app.shift.player.ui.components.LibrarySortMenu
 import app.shift.player.ui.components.SongSortMenu
 import app.shift.player.data.sources.SourceConfig
 import app.shift.player.data.sources.SourceRegistry
+import app.shift.player.ui.components.CiderSongMenu
 import app.shift.player.ui.components.ListenBrainzTokenAlert
 import app.shift.player.ui.components.QueueActionNotice
 import app.shift.player.ui.components.QueueActionNoticeHost
@@ -1687,6 +1688,13 @@ private fun ShiftApp(
                 onToggleRotate = if (hostActivity != null) {
                     { playerOrientationOverride = if (windowWidth > windowHeight) -1 else 1 }
                 } else null,
+                onOpenMenu = {
+                    menuFromQueue = false
+                    menuFromPlayer = true
+                    songMenuOrigin = null
+                    songMenuAnchor = MenuAnchor.consume()
+                    songActions = song
+                },
                 onOpenCider = {
                     dismissPlayer()
                     if (navigator.visibleRoute() != AppRoute.Cider) navigator.push(AppRoute.Cider)
@@ -3301,7 +3309,8 @@ private fun ShiftApp(
                         onDismiss = { songActions = null },
                         colors = { song -> rememberCoverColors(song) },
                     ) { song ->
-                        songMenuBody(song)
+                        if (song.fromCider) CiderMenu(song, viewModel, chromeModals, showPlayerLayoutsState, dismissPlayer)
+                        else songMenuBody(song)
                     }
                     HeldContextMenu(
                         item = songActions?.takeIf { menuFromPlayer },
@@ -4323,6 +4332,38 @@ private fun TopBarMenus(
         onImportPlaylist = onImportPlaylist,
         onSortApplied = onSortApplied,
         onDismiss = { modals.folderMenuOpen = false },
+    )
+}
+
+/** The player's ⋯ menu while it is Cider's. */
+@Composable
+private fun CiderMenu(
+    song: Song,
+    viewModel: MainViewModel,
+    modals: AppChromeModals,
+    showPlayerLayouts: androidx.compose.runtime.MutableState<Boolean>,
+    dismissPlayer: () -> Unit,
+) {
+    val source by viewModel.lyricsSource.collectAsStateWithLifecycle()
+    val states by viewModel.lyricsProviderStates.collectAsStateWithLifecycle()
+    val navigator = viewModel.navigator
+    CiderSongMenu(
+        song = song,
+        lyricsProvider = LyricsProviderMenuState(source, states, viewModel::selectLyricsProvider),
+        onLyricsOffset = {
+            modals.songActions = null
+            modals.showLyricsOffset = true
+        },
+        onNowPlayingLayout = {
+            modals.songActions = null
+            showPlayerLayouts.value = true
+        },
+        onOpenCider = {
+            modals.songActions = null
+            dismissPlayer()
+            if (navigator.visibleRoute() != AppRoute.Cider) navigator.push(AppRoute.Cider)
+        },
+        onDismiss = { modals.songActions = null },
     )
 }
 

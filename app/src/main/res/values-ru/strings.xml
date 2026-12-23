@@ -1966,4 +1966,11 @@
     <string name="cider_scan_again">Отсканируйте код Cider ещё раз, чтобы Shift показал ваши плейлисты.</string>
     <string name="cider_playlists">Плейлисты Cider</string>
     <string name="cider_playlists_of">Плейлисты Cider: %1$s</string>
+    <string name="cider_love">Нравится</string>
+    <string name="cider_dislike">Предлагать реже</string>
+    <string name="cider_library_add">Добавить в медиатеку Apple Music</string>
+    <string name="cider_library_remove">Удалить из медиатеки Apple Music</string>
+    <string name="cider_library_confirm">Нажмите ещё раз, чтобы удалить</string>
+    <string name="cider_settings">Настройки Cider</string>
+    <string name="cider_change_failed">Cider не удалось сохранить изменение.</string>
 </resources>

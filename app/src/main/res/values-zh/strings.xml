@@ -1895,4 +1895,11 @@
     <string name="cider_scan_again">请再次扫描 Cider 的代码，让 Shift 显示你的播放列表。</string>
     <string name="cider_playlists">Cider 播放列表</string>
     <string name="cider_playlists_of">%1$s 的 Cider 播放列表</string>
+    <string name="cider_love">喜爱</string>
+    <string name="cider_dislike">减少推荐</string>
+    <string name="cider_library_add">添加到 Apple Music 资料库</string>
+    <string name="cider_library_remove">从 Apple Music 资料库移除</string>
+    <string name="cider_library_confirm">再次点按以移除</string>
+    <string name="cider_settings">Cider 设置</string>
+    <string name="cider_change_failed">Cider 无法保存此更改。</string>
 </resources>

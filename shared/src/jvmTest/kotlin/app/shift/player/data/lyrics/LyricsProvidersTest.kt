@@ -106,7 +106,7 @@ class LyricsProvidersTest {
         val ordered = LyricsSource.ordered(saved)
         assertEquals(kept, ordered.filter { it in kept })
         assertEquals(LyricsSource.offered.toSet(), ordered.toSet())
-        assertEquals(13, LyricsSource.entries.size)
+        assertEquals(14, LyricsSource.entries.size)
     }
 
     private fun result(source: LyricsSource, text: String, wordTimed: Boolean = false) =

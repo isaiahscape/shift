@@ -1896,4 +1896,11 @@
     <string name="cider_scan_again">Shift にプレイリストを表示するには、Cider のコードをもう一度スキャンしてください。</string>
     <string name="cider_playlists">Cider のプレイリスト</string>
     <string name="cider_playlists_of">%1$s の Cider プレイリスト</string>
+    <string name="cider_love">ラブ</string>
+    <string name="cider_dislike">おすすめを減らす</string>
+    <string name="cider_library_add">Apple Music ライブラリに追加</string>
+    <string name="cider_library_remove">Apple Music ライブラリから削除</string>
+    <string name="cider_library_confirm">もう一度タップして削除</string>
+    <string name="cider_settings">Cider の設定</string>
+    <string name="cider_change_failed">Cider で変更を保存できませんでした。</string>
 </resources>

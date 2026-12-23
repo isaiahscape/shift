@@ -1,5 +1,7 @@
 package app.shift.player.data.cider
 
+import app.shift.player.data.lyrics.CiderLyrics
+import app.shift.player.data.lyrics.LyricLine
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
@@ -172,7 +174,33 @@ internal class CiderPcClient(
     )
 
     suspend fun queue(first: Int, limit: Int): CiderAnswer<CiderQueue> =
-        ask({ addPathSegments("api/v2/queue").page(first, limit) }) { parseCiderQueue(it, first) }
+        ask({ addPathSegments("api/v2/queue").page(first, limit) }, { parseCiderQueue(it, first) })
+
+    /** Empty where Cider has none. Asked for with the document it reads itself, which says the most. */
+    suspend fun lyrics(): CiderAnswer<List<LyricLine>> = ask(
+        { addPathSegments("api/v2/lyrics/current").addQueryParameter("words", "true").addQueryParameter("ttml", "true") },
+        CiderLyrics::parse,
+        missing = emptyList(),
+    )
+
+    suspend fun songStatus(): CiderAnswer<CiderSongStatus> =
+        ask({ addPathSegments("api/v2/library/now-playing/status") }, ::parseCiderSongStatus)
+
+    /** Changes the listener's Apple Music library, for the song playing. Whether Cider did. */
+    suspend fun change(change: CiderSongChange): Boolean {
+        val request = when (change) {
+            CiderSongChange.Love -> request("api/v2/library/now-playing/love", "POST")
+            CiderSongChange.Dislike -> request("api/v2/library/now-playing/dislike", "POST")
+            CiderSongChange.ClearRating -> request("api/v2/library/now-playing/rating", "DELETE")
+            CiderSongChange.AddToLibrary -> request("api/v2/library/now-playing/add", "POST")
+            CiderSongChange.RemoveFromLibrary -> request("api/v2/library/now-playing", "DELETE")
+        }
+        return try {
+            patientHttp.fetch(request) { it.isSuccessful }
+        } catch (_: IOException) {
+            false
+        }
+    }
 
     /** Whether Cider took it on. It starts a few seconds later. */
     suspend fun play(playlistId: String, shuffle: Boolean): Boolean {
@@ -191,7 +219,12 @@ internal class CiderPcClient(
     private fun HttpUrl.Builder.page(skip: Int, limit: Int) =
         addQueryParameter("offset", skip.toString()).addQueryParameter("limit", limit.toString())
 
-    private suspend fun <T> ask(url: HttpUrl.Builder.() -> Unit, parse: (String) -> T): CiderAnswer<T> {
+    /** [missing] is what a 404 means, where it is an answer rather than a fault. */
+    private suspend fun <T> ask(
+        url: HttpUrl.Builder.() -> Unit,
+        parse: (String) -> T,
+        missing: T? = null,
+    ): CiderAnswer<T> {
         val request = Request.Builder()
             .url(address.reachable().newBuilder().apply(url).build())
             .header("apptoken", pc.token)
@@ -201,6 +234,7 @@ internal class CiderPcClient(
                 val text = response.cappedText(MAX_LIST_BYTES).orEmpty()
                 when {
                     response.isSuccessful -> CiderAnswer.Ok(parse(text))
+                    response.code == 404 && missing != null -> CiderAnswer.Ok(missing)
                     response.code != 401 && response.code != 403 -> CiderAnswer.Failed(CiderProblem.Unreachable)
                     "INSUFFICIENT_SCOPE" in text -> CiderAnswer.Failed(CiderProblem.NotAllowed)
                     else -> CiderAnswer.Failed(CiderProblem.NotPaired)
@@ -253,6 +287,7 @@ internal suspend fun pairWithCider(
                     add("audio")
                     add("queue")
                     add("library")
+                    add("lyrics")
                 }
             }.asBody(),
         )

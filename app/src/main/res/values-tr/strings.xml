@@ -1852,4 +1852,11 @@
     <string name="cider_scan_again">Shift\'in çalma listelerinizi göstermesi için Cider kodunu yeniden tarayın.</string>
     <string name="cider_playlists">Cider çalma listeleri</string>
     <string name="cider_playlists_of">%1$s: Cider çalma listeleri</string>
+    <string name="cider_love">Sevdim</string>
+    <string name="cider_dislike">Daha az öner</string>
+    <string name="cider_library_add">Apple Music arşivine ekle</string>
+    <string name="cider_library_remove">Apple Music arşivinden kaldır</string>
+    <string name="cider_library_confirm">Kaldırmak için yeniden dokunun</string>
+    <string name="cider_settings">Cider ayarları</string>
+    <string name="cider_change_failed">Cider bu değişikliği kaydedemedi.</string>
 </resources>

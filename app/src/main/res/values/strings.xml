@@ -1742,4 +1742,11 @@
     <string name="cider_scan_again">Scan Cider\'s code again to let Shift show your playlists.</string>
     <string name="cider_playlists">Cider playlists</string>
     <string name="cider_playlists_of">%1$s\'s Cider playlists</string>
+    <string name="cider_love">Love</string>
+    <string name="cider_dislike">Suggest less</string>
+    <string name="cider_library_add">Add to Apple Music library</string>
+    <string name="cider_library_remove">Remove from Apple Music library</string>
+    <string name="cider_library_confirm">Tap again to remove</string>
+    <string name="cider_settings">Cider settings</string>
+    <string name="cider_change_failed">Cider couldn\'t save that.</string>
 </resources>

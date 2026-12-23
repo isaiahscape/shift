@@ -88,6 +88,18 @@ enum class LyricsSource(
         detail = "Plain text fallback, massive web catalogue",
         wordSynced = false,
     ),
+
+    /**
+     * What Cider, on the listener's computer, has for the song it is playing.
+     * Off the list like any hidden source, as it knows of no other song: the
+     * app asks it itself while the player is Cider's. See [choices].
+     */
+    CIDER(
+        label = "Cider",
+        detail = "The lyrics Cider shows for its own song",
+        wordSynced = true,
+        hidden = true,
+    ),
     ;
 
     companion object {
@@ -102,6 +114,14 @@ enum class LyricsSource(
             NETEASE, QQ_MUSIC, KUGOU,
         )
         val offered: List<LyricsSource> = standard + entries.filterNot { it.hidden || it in standard }
+
+        /**
+         * What there is to pick from for one song: [CIDER] first where it is
+         * among the [known], which it is for a song of its own, then the
+         * sources in the listener's order.
+         */
+        fun choices(saved: List<LyricsSource>, known: Set<LyricsSource>): List<LyricsSource> =
+            listOf(CIDER).filter { it in known } + ordered(saved)
 
         /**
          * A saved order brought up to date with this build: hidden sources
