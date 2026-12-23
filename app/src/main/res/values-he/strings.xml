@@ -1894,4 +1894,16 @@
     <string name="settings_section_motion">תנועה ואפקטים</string>
     <string name="settings_section_transitions">מעברים</string>
     <string name="settings_section_queue">תור וטיימר שינה</string>
+    <string name="cider_footer">אפשר לראות מה Cider מנגן במחשב. המוזיקה נשארת ב-Cider.</string>
+    <string name="cider_link_message">הדביקו את הקישור הציבורי מ-Cider.</string>
+    <string name="cider_link_placeholder">קישור ציבורי</string>
+    <string name="cider_link_invalid">זה לא קישור ציבורי של Cider. בדקו אותו והדביקו שוב.</string>
+    <string name="cider_edit_link">עריכת הקישור</string>
+    <string name="cider_nothing_playing">שום דבר לא מתנגן ב-Cider</string>
+    <string name="cider_playing">מתנגן ב-Cider</string>
+    <string name="cider_paused">מושהה ב-Cider</string>
+    <string name="cider_last_played">נוגן לאחרונה ב-Cider</string>
+    <string name="cider_unreachable">אי אפשר להגיע ל-Cider כרגע. מנסה שוב…</string>
+    <string name="cider_link_not_found">הקישור הזה כבר לא משותף. הדביקו קישור חדש מ-Cider.</string>
+    <string name="cider_unsupported">Shift עדיין לא יכול לקרוא את הקישור הזה.</string>
 </resources>

@@ -127,4 +127,13 @@ class AppNavigatorTest {
         assertTrue(navigator.pop())
         assertTrue(navigator.visibleRoute() is AppRoute.LibraryShowAll)
     }
+
+    @Test
+    fun ciderGoesBackToTheAccountPage() {
+        navigator.push(AppRoute.AccountScrobbling)
+        navigator.push(AppRoute.Cider)
+        assertEquals(AppRoute.Cider, navigator.visibleRoute())
+        assertTrue(navigator.pop())
+        assertEquals(AppRoute.AccountScrobbling, navigator.visibleRoute())
+    }
 }

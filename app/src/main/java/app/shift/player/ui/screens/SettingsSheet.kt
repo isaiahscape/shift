@@ -445,7 +445,7 @@ fun SettingsScreen(
                 // What the row opens is the scrobbling screen, so the services it
                 // signs into are worth typing at this field even though none of
                 // them is named on the row itself.
-                row(accountTitle, "discord", "scrobbling", "last.fm", "listenbrainz") {
+                row(accountTitle, "discord", "scrobbling", "last.fm", "listenbrainz", "cider") {
                     SettingsRow(
                         icon = SfIcons.Person,
                         title = accountTitle,

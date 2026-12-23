@@ -1695,4 +1695,16 @@
     <string name="settings_section_motion">모션 및 효과</string>
     <string name="settings_section_transitions">전환</string>
     <string name="settings_section_queue">대기열 및 슬립 타이머</string>
+    <string name="cider_footer">컴퓨터의 Cider에서 재생 중인 곡을 확인하세요. 음악은 Cider에서 재생됩니다.</string>
+    <string name="cider_link_message">Cider의 공개 링크를 붙여넣으세요.</string>
+    <string name="cider_link_placeholder">공개 링크</string>
+    <string name="cider_link_invalid">Cider 공개 링크가 아닙니다. 확인한 후 다시 붙여넣으세요.</string>
+    <string name="cider_edit_link">링크 편집</string>
+    <string name="cider_nothing_playing">Cider에서 재생 중인 곡이 없습니다</string>
+    <string name="cider_playing">Cider에서 재생 중</string>
+    <string name="cider_paused">Cider에서 일시정지됨</string>
+    <string name="cider_last_played">Cider에서 마지막으로 재생</string>
+    <string name="cider_unreachable">지금은 Cider에 연결할 수 없습니다. 다시 시도하는 중…</string>
+    <string name="cider_link_not_found">더 이상 공유되지 않는 링크입니다. Cider에서 새 링크를 붙여넣으세요.</string>
+    <string name="cider_unsupported">Shift에서 아직 이 링크를 읽을 수 없습니다.</string>
 </resources>

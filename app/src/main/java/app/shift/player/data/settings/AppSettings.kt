@@ -935,6 +935,11 @@ object AppSettings {
     val listenBrainzToken = MutableStateFlow("")
     val listenBrainzPrimaryArtistOnly = MutableStateFlow(false)
 
+    // ── Cider ───────────────────────────────────────────────────────────
+
+    /** The user's Cider public link, or empty. A secret: whoever holds it sees what they play. */
+    val ciderLink = MutableStateFlow("")
+
     // ── Discord Rich Presence ───────────────────────────────────────────
 
     /**
@@ -1424,6 +1429,7 @@ object AppSettings {
         showCacheFolder.value = prefs.getBoolean(KEY_SHOW_CACHE_FOLDER, false)
         listenBrainzEnabled.value = prefs.getBoolean(KEY_LISTENBRAINZ_ENABLED, false)
         listenBrainzToken.value = secret(KEY_LISTENBRAINZ_TOKEN)
+        ciderLink.value = secret(KEY_CIDER_LINK)
         listenBrainzPrimaryArtistOnly.value = prefs.getBoolean(KEY_LISTENBRAINZ_PRIMARY_ARTIST_ONLY, false)
         filterNonMusicAudio.value = prefs.getBoolean(KEY_FILTER_NON_MUSIC_AUDIO, true)
         localMusicSort.value = readLocalMusicSort(KEY_LOCAL_MUSIC_SORT)
@@ -2633,6 +2639,11 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_LISTENBRAINZ_ENABLED, value).apply()
     }
 
+    fun setCiderLink(value: String) {
+        ciderLink.value = value
+        putSecret(KEY_CIDER_LINK, value)
+    }
+
     fun setListenBrainzToken(value: String) {
         val previous = listenBrainzToken.value
         val trimmed = value.trim()
@@ -3288,6 +3299,7 @@ object AppSettings {
         "lastfm_api_key",
         "lastfm_secret",
         KEY_LISTENBRAINZ_TOKEN,
+        KEY_CIDER_LINK,
     )
 
     /**
@@ -3513,6 +3525,7 @@ object AppSettings {
 
     private const val KEY_LISTENBRAINZ_ENABLED = "listenbrainz_enabled"
     private const val KEY_LISTENBRAINZ_TOKEN = "listenbrainz_token"
+    private const val KEY_CIDER_LINK = "cider_link"
     private const val KEY_LISTENBRAINZ_PRIMARY_ARTIST_ONLY = "listenbrainz_primary_artist_only"
 
     private const val KEY_DISCORD_USERNAME = "discord_username"

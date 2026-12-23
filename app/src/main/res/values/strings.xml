@@ -1709,4 +1709,16 @@
     <string name="settings_section_motion">Motion &amp; effects</string>
     <string name="settings_section_transitions">Transitions</string>
     <string name="settings_section_queue">Queue &amp; sleep timer</string>
+    <string name="cider_footer">See what Cider is playing on your computer. The music stays in Cider.</string>
+    <string name="cider_link_message">Paste your public link from Cider.</string>
+    <string name="cider_link_placeholder">Public link</string>
+    <string name="cider_link_invalid">This isn\'t a Cider public link. Check it and paste it again.</string>
+    <string name="cider_edit_link">Edit link</string>
+    <string name="cider_nothing_playing">Nothing is playing in Cider</string>
+    <string name="cider_playing">Playing in Cider</string>
+    <string name="cider_paused">Paused in Cider</string>
+    <string name="cider_last_played">Last played in Cider</string>
+    <string name="cider_unreachable">Can\'t reach Cider right now. Trying again…</string>
+    <string name="cider_link_not_found">This link is no longer shared. Paste a new one from Cider.</string>
+    <string name="cider_unsupported">Shift can\'t read this link yet.</string>
 </resources>

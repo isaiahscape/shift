@@ -1840,4 +1840,16 @@
     <string name="settings_section_motion">การเคลื่อนไหวและเอฟเฟกต์</string>
     <string name="settings_section_transitions">การเปลี่ยนภาพ</string>
     <string name="settings_section_queue">คิวและตัวตั้งเวลาปิด</string>
+    <string name="cider_footer">ดูว่า Cider กำลังเล่นอะไรบนคอมพิวเตอร์ของคุณ เพลงยังคงเล่นใน Cider</string>
+    <string name="cider_link_message">วางลิงก์สาธารณะของคุณจาก Cider</string>
+    <string name="cider_link_placeholder">ลิงก์สาธารณะ</string>
+    <string name="cider_link_invalid">นี่ไม่ใช่ลิงก์สาธารณะของ Cider ตรวจสอบแล้ววางอีกครั้ง</string>
+    <string name="cider_edit_link">แก้ไขลิงก์</string>
+    <string name="cider_nothing_playing">ไม่มีเพลงที่กำลังเล่นใน Cider</string>
+    <string name="cider_playing">กำลังเล่นใน Cider</string>
+    <string name="cider_paused">หยุดชั่วคราวใน Cider</string>
+    <string name="cider_last_played">เล่นล่าสุดใน Cider</string>
+    <string name="cider_unreachable">ยังเชื่อมต่อ Cider ไม่ได้ในขณะนี้ กำลังลองอีกครั้ง…</string>
+    <string name="cider_link_not_found">ลิงก์นี้ไม่ได้แชร์แล้ว วางลิงก์ใหม่จาก Cider</string>
+    <string name="cider_unsupported">Shift ยังอ่านลิงก์นี้ไม่ได้</string>
 </resources>

@@ -1774,4 +1774,16 @@
     <string name="settings_section_motion">Chuyển động &amp; hiệu ứng</string>
     <string name="settings_section_transitions">Chuyển cảnh</string>
     <string name="settings_section_queue">Hàng đợi &amp; hẹn giờ tắt</string>
+    <string name="cider_footer">Xem Cider đang phát gì trên máy tính của bạn. Nhạc vẫn phát trong Cider.</string>
+    <string name="cider_link_message">Dán liên kết công khai của bạn từ Cider.</string>
+    <string name="cider_link_placeholder">Liên kết công khai</string>
+    <string name="cider_link_invalid">Đây không phải là liên kết công khai của Cider. Hãy kiểm tra rồi dán lại.</string>
+    <string name="cider_edit_link">Sửa liên kết</string>
+    <string name="cider_nothing_playing">Không có gì đang phát trong Cider</string>
+    <string name="cider_playing">Đang phát trong Cider</string>
+    <string name="cider_paused">Đã tạm dừng trong Cider</string>
+    <string name="cider_last_played">Phát gần nhất trong Cider</string>
+    <string name="cider_unreachable">Hiện không thể kết nối với Cider. Đang thử lại…</string>
+    <string name="cider_link_not_found">Liên kết này không còn được chia sẻ. Hãy dán liên kết mới từ Cider.</string>
+    <string name="cider_unsupported">Shift chưa thể đọc liên kết này.</string>
 </resources>

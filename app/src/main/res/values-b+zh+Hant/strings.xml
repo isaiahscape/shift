@@ -1861,4 +1861,16 @@
     <string name="settings_section_motion">動態與效果</string>
     <string name="settings_section_transitions">轉場</string>
     <string name="settings_section_queue">播放佇列與睡眠計時器</string>
+    <string name="cider_footer">查看電腦上的 Cider 正在播放什麼。音樂仍在 Cider 播放。</string>
+    <string name="cider_link_message">貼上你在 Cider 的公開連結。</string>
+    <string name="cider_link_placeholder">公開連結</string>
+    <string name="cider_link_invalid">這不是 Cider 公開連結。請檢查後再貼上一次。</string>
+    <string name="cider_edit_link">編輯連結</string>
+    <string name="cider_nothing_playing">Cider 目前沒有播放任何內容</string>
+    <string name="cider_playing">正在 Cider 播放</string>
+    <string name="cider_paused">已在 Cider 暫停</string>
+    <string name="cider_last_played">上次在 Cider 播放</string>
+    <string name="cider_unreachable">目前無法連線到 Cider。正在重試…</string>
+    <string name="cider_link_not_found">這個連結已不再分享。請從 Cider 貼上新的連結。</string>
+    <string name="cider_unsupported">Shift 還無法讀取這個連結。</string>
 </resources>

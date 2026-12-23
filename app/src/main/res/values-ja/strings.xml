@@ -1863,4 +1863,16 @@
     <string name="settings_section_motion">モーションと効果</string>
     <string name="settings_section_transitions">トランジション</string>
     <string name="settings_section_queue">キューとスリープタイマー</string>
+    <string name="cider_footer">パソコンの Cider で再生中の曲を表示します。音楽は Cider で再生されます。</string>
+    <string name="cider_link_message">Cider の公開リンクを貼り付けてください。</string>
+    <string name="cider_link_placeholder">公開リンク</string>
+    <string name="cider_link_invalid">Cider の公開リンクではありません。確認して、もう一度貼り付けてください。</string>
+    <string name="cider_edit_link">リンクを編集</string>
+    <string name="cider_nothing_playing">Cider では何も再生されていません</string>
+    <string name="cider_playing">Cider で再生中</string>
+    <string name="cider_paused">Cider で一時停止中</string>
+    <string name="cider_last_played">Cider で最後に再生</string>
+    <string name="cider_unreachable">現在 Cider に接続できません。再試行中…</string>
+    <string name="cider_link_not_found">このリンクは共有が終了しています。Cider から新しいリンクを貼り付けてください。</string>
+    <string name="cider_unsupported">Shift はまだこのリンクを読み取れません。</string>
 </resources>

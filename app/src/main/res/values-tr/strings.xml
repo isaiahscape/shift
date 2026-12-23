@@ -1819,4 +1819,16 @@
     <string name="settings_section_motion">Hareket ve efektler</string>
     <string name="settings_section_transitions">Geçişler</string>
     <string name="settings_section_queue">Sıra ve uyku zamanlayıcısı</string>
+    <string name="cider_footer">Cider\'ın bilgisayarınızda ne çaldığını görün. Müzik Cider\'da kalır.</string>
+    <string name="cider_link_message">Cider\'daki herkese açık bağlantınızı yapıştırın.</string>
+    <string name="cider_link_placeholder">Herkese açık bağlantı</string>
+    <string name="cider_link_invalid">Bu, herkese açık bir Cider bağlantısı değil. Kontrol edip yeniden yapıştırın.</string>
+    <string name="cider_edit_link">Bağlantıyı düzenle</string>
+    <string name="cider_nothing_playing">Cider\'da hiçbir şey çalmıyor</string>
+    <string name="cider_playing">Cider\'da çalıyor</string>
+    <string name="cider_paused">Cider\'da duraklatıldı</string>
+    <string name="cider_last_played">Cider\'da son çalınan</string>
+    <string name="cider_unreachable">Şu anda Cider\'a ulaşılamıyor. Yeniden deneniyor…</string>
+    <string name="cider_link_not_found">Bu bağlantı artık paylaşılmıyor. Cider\'dan yeni bir bağlantı yapıştırın.</string>
+    <string name="cider_unsupported">Shift bu bağlantıyı henüz okuyamıyor.</string>
 </resources>

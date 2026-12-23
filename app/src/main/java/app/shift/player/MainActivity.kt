@@ -175,6 +175,8 @@ import app.shift.player.ui.screens.DriveDevicesScreen
 import app.shift.player.ui.screens.AccountAndScrobblingScreen
 import app.shift.player.ui.screens.DiscordDialog
 import app.shift.player.ui.screens.DiscordDialogHost
+import app.shift.player.ui.screens.CiderLinkAlert
+import app.shift.player.ui.screens.CiderScreen
 import app.shift.player.ui.screens.DiscordScreen
 import app.shift.player.ui.screens.EqualizerScreen
 import app.shift.player.ui.screens.HistoryScreen
@@ -2447,6 +2449,7 @@ private fun ShiftApp(
                     title = when (route) {
                         AppRoute.Downloads -> stringResource(R.string.downloads)
                         AppRoute.Discord -> "Discord"
+                        AppRoute.Cider -> "Cider"
                         AppRoute.History -> stringResource(R.string.history)
                         is AppRoute.LibraryShowAll -> route.shelf.title
                         is AppRoute.ArtistShelf -> route.shelf.title
@@ -3828,6 +3831,8 @@ private fun ShiftApp(
             )
         }
 
+        if (showCiderLink) CiderLinkAlert(onDismiss = { showCiderLink = false })
+
         if (showWebDavEditor) {
             BackHandler { showWebDavEditor = false }
             ServerEditorHost(
@@ -4135,6 +4140,7 @@ private class AppChromeModals {
     var showAppLanguage by mutableStateOf(false)
     var showTranslationLanguage by mutableStateOf(false)
     var showListenBrainzLogin by mutableStateOf(false)
+    var showCiderLink by mutableStateOf(false)
     var showWebDavEditor by mutableStateOf(false)
     var showSmbEditor by mutableStateOf(false)
     var showDiscordLogin by mutableStateOf(false)
@@ -4289,6 +4295,7 @@ private fun TopBarMenus(
 
 private fun isSettingsOrIntegrationRoute(route: AppRoute?): Boolean = when (route) {
     AppRoute.Discord,
+    AppRoute.Cider,
     AppRoute.AccountScrobbling,
     AppRoute.Sources,
     AppRoute.Downloads,
@@ -4333,6 +4340,11 @@ private fun SettingsAndIntegrationRoute(
             AppRoute.AccountScrobbling -> AccountAndScrobblingScreen(
                 onOpenListenBrainzLogin = { showListenBrainzLogin = true },
                 onOpenDiscord = { navigator.push(AppRoute.Discord) },
+                onOpenCider = { navigator.push(AppRoute.Cider) },
+                contentPadding = contentPadding,
+            )
+            AppRoute.Cider -> CiderScreen(
+                onEditLink = { showCiderLink = true },
                 contentPadding = contentPadding,
             )
             AppRoute.Sources -> SourcesScreen(

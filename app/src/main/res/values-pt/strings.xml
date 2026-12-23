@@ -1892,4 +1892,16 @@
     <string name="settings_section_motion">Movimento e efeitos</string>
     <string name="settings_section_transitions">Transições</string>
     <string name="settings_section_queue">Fila e timer de desligamento</string>
+    <string name="cider_footer">Veja o que o Cider está tocando no seu computador. A música continua no Cider.</string>
+    <string name="cider_link_message">Cole seu link público do Cider.</string>
+    <string name="cider_link_placeholder">Link público</string>
+    <string name="cider_link_invalid">Este não é um link público do Cider. Verifique e cole novamente.</string>
+    <string name="cider_edit_link">Editar link</string>
+    <string name="cider_nothing_playing">Nada está tocando no Cider</string>
+    <string name="cider_playing">Tocando no Cider</string>
+    <string name="cider_paused">Pausado no Cider</string>
+    <string name="cider_last_played">Última reprodução no Cider</string>
+    <string name="cider_unreachable">Não é possível acessar o Cider agora. Tentando novamente…</string>
+    <string name="cider_link_not_found">Este link não é mais compartilhado. Cole um novo do Cider.</string>
+    <string name="cider_unsupported">O Shift ainda não consegue ler este link.</string>
 </resources>

@@ -1834,4 +1834,16 @@
     <string name="settings_section_motion">Movimiento y efectos</string>
     <string name="settings_section_transitions">Transiciones</string>
     <string name="settings_section_queue">Cola y temporizador de apagado</string>
+    <string name="cider_footer">Mira qué está reproduciendo Cider en tu ordenador. La música se queda en Cider.</string>
+    <string name="cider_link_message">Pega tu enlace público de Cider.</string>
+    <string name="cider_link_placeholder">Enlace público</string>
+    <string name="cider_link_invalid">Este no es un enlace público de Cider. Revísalo y pégalo de nuevo.</string>
+    <string name="cider_edit_link">Editar enlace</string>
+    <string name="cider_nothing_playing">No se está reproduciendo nada en Cider</string>
+    <string name="cider_playing">Reproduciendo en Cider</string>
+    <string name="cider_paused">En pausa en Cider</string>
+    <string name="cider_last_played">Última reproducción en Cider</string>
+    <string name="cider_unreachable">No se puede conectar con Cider ahora. Reintentando…</string>
+    <string name="cider_link_not_found">Este enlace ya no se comparte. Pega uno nuevo de Cider.</string>
+    <string name="cider_unsupported">Shift aún no puede leer este enlace.</string>
 </resources>

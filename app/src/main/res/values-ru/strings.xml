@@ -1933,4 +1933,16 @@
     <string name="settings_section_motion">Анимации и эффекты</string>
     <string name="settings_section_transitions">Переходы</string>
     <string name="settings_section_queue">Очередь и таймер сна</string>
+    <string name="cider_footer">Смотрите, что играет в Cider на компьютере. Музыка остаётся в Cider.</string>
+    <string name="cider_link_message">Вставьте публичную ссылку из Cider.</string>
+    <string name="cider_link_placeholder">Публичная ссылка</string>
+    <string name="cider_link_invalid">Это не публичная ссылка Cider. Проверьте её и вставьте снова.</string>
+    <string name="cider_edit_link">Изменить ссылку</string>
+    <string name="cider_nothing_playing">В Cider ничего не играет</string>
+    <string name="cider_playing">Играет в Cider</string>
+    <string name="cider_paused">На паузе в Cider</string>
+    <string name="cider_last_played">Последнее в Cider</string>
+    <string name="cider_unreachable">Сейчас нет связи с Cider. Повторяем попытку…</string>
+    <string name="cider_link_not_found">Эта ссылка больше не доступна. Вставьте новую из Cider.</string>
+    <string name="cider_unsupported">Shift пока не может прочитать эту ссылку.</string>
 </resources>

@@ -1862,4 +1862,16 @@
     <string name="settings_section_motion">Gerakan &amp; efek</string>
     <string name="settings_section_transitions">Transisi</string>
     <string name="settings_section_queue">Antrean &amp; timer tidur</string>
+    <string name="cider_footer">Lihat apa yang diputar Cider di komputer Anda. Musiknya tetap di Cider.</string>
+    <string name="cider_link_message">Tempel tautan publik Anda dari Cider.</string>
+    <string name="cider_link_placeholder">Tautan publik</string>
+    <string name="cider_link_invalid">Ini bukan tautan publik Cider. Periksa lalu tempel lagi.</string>
+    <string name="cider_edit_link">Edit tautan</string>
+    <string name="cider_nothing_playing">Tidak ada yang diputar di Cider</string>
+    <string name="cider_playing">Diputar di Cider</string>
+    <string name="cider_paused">Dijeda di Cider</string>
+    <string name="cider_last_played">Terakhir diputar di Cider</string>
+    <string name="cider_unreachable">Tidak dapat menjangkau Cider saat ini. Mencoba lagi…</string>
+    <string name="cider_link_not_found">Tautan ini tidak lagi dibagikan. Tempel yang baru dari Cider.</string>
+    <string name="cider_unsupported">Shift belum dapat membaca tautan ini.</string>
 </resources>
