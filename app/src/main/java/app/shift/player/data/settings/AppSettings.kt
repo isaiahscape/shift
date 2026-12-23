@@ -1,6 +1,7 @@
 package app.shift.player.data.settings
 
 import app.shift.player.data.cider.CiderPc
+import app.shift.player.data.cider.ciderPcUrl
 import app.shift.player.data.metadata.applemusic.AppleMusicRepository
 import app.shift.player.data.LegacyNames
 import app.shift.player.data.webdav.update
@@ -1436,6 +1437,7 @@ object AppSettings {
         ciderLink.value = secret(KEY_CIDER_LINK)
         ciderPc.value = secret(KEY_CIDER_PC).takeIf { it.isNotEmpty() }
             ?.let { runCatching { Json.decodeFromString(CiderPc.serializer(), it) }.getOrNull() }
+            ?.takeIf { ciderPcUrl(it.address) != null }
         listenBrainzPrimaryArtistOnly.value = prefs.getBoolean(KEY_LISTENBRAINZ_PRIMARY_ARTIST_ONLY, false)
         filterNonMusicAudio.value = prefs.getBoolean(KEY_FILTER_NON_MUSIC_AUDIO, true)
         localMusicSort.value = readLocalMusicSort(KEY_LOCAL_MUSIC_SORT)

@@ -1,6 +1,7 @@
 package app.shift.player.data.cider
 
 import kotlinx.coroutines.runBlocking
+import okhttp3.Dns
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -10,10 +11,13 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.io.File
+import java.net.InetAddress
+import java.net.UnknownHostException
 
 class CiderPcTest {
     private val server = MockWebServer()
@@ -28,8 +32,8 @@ class CiderPcTest {
 
     private fun address() = "http://127.0.0.1:${server.port}/"
 
-    private fun client(httpAllowed: Boolean = true) =
-        CiderPcClient(CiderPc(address(), "secret", canSetVolume = true), OkHttpClient(), { 0L }) { httpAllowed }
+    private fun client() =
+        CiderPcClient(CiderPc(address(), "secret", canSetVolume = true), OkHttpClient()) { 0L }
 
     private fun read(response: MockResponse): CiderReading {
         server.enqueue(response)
@@ -44,7 +48,7 @@ class CiderPcTest {
 
     private fun pair(response: MockResponse): CiderPairing {
         server.enqueue(response)
-        return runBlocking { pairWithCider(ciderPcUrl(address())!!, OkHttpClient()) { true } }
+        return runBlocking { pairWithCider(ciderPcUrl(address())!!, OkHttpClient()) }
     }
 
     @Test
@@ -81,6 +85,48 @@ class CiderPcTest {
         val request = server.takeRequest()
         assertEquals("/api/v2/playback", request.path)
         assertEquals("secret", request.getHeader("apptoken"))
+        // Asked for by a name of Shift's own, which Cider would refuse to answer to.
+        assertEquals("127.0.0.1:${server.port}", request.getHeader("Host"))
+    }
+
+    @Test
+    fun `a name is only followed home`() {
+        fun dns(vararg found: String) = HomeDns(
+            "my-pc",
+            object : Dns {
+                override fun lookup(hostname: String) = found.map { InetAddress.getByName(it) }
+            },
+        )
+        assertEquals(
+            listOf("192.168.1.20"),
+            dns("8.8.8.8", "192.168.1.20").lookup("cider.local").map { it.hostAddress },
+        )
+        assertThrows(UnknownHostException::class.java) { dns("8.8.8.8", "2001:db8::1").lookup("cider.local") }
+    }
+
+    @Test
+    fun `Cider's code holds all there is to pairing`() {
+        fun code(address: String, method: String) =
+            """{"address":"$address","token":"abc","method":"$method","initialData":{"version":"4.1.0"}}"""
+        assertEquals(CiderPc("http://192.168.1.20:10767/", "abc", true), parseCiderCode(code("192.168.1.20", "lan")))
+        assertEquals(CiderPc("https://some.tunnel/", "abc", true), parseCiderCode(code("some.tunnel", "tunnel")))
+        listOf(
+            "", "https://cider.example", "[]", "{}", """{"address":"192.168.1.20"}""",
+            code("", "lan"), code("8.8.8.8", "lan"),
+        ).forEach { assertNull(it, parseCiderCode(it)) }
+    }
+
+    @Test
+    fun `a code is tried before it is kept`() {
+        val code = """{"address":"127.0.0.1:${server.port}","token":"abc","method":"lan"}"""
+        fun scan(text: String) = runBlocking { pairFromCode(text, OkHttpClient()) { 0L } }
+        server.enqueue(MockResponse().setBody(PLAYING))
+        assertEquals(CiderPairing.Paired(CiderPc(address(), "abc", true)), scan(code))
+        server.enqueue(MockResponse().setResponseCode(403))
+        assertEquals(CiderPairing.Failed(CiderPairing.Reason.NotApproved), scan(code))
+        assertEquals(CiderPairing.Failed(CiderPairing.Reason.WrongCode), scan("https://example.com"))
+        server.shutdown()
+        assertEquals(CiderPairing.Failed(CiderPairing.Reason.Unreachable), scan(code))
     }
 
     @Test
@@ -94,7 +140,6 @@ class CiderPcTest {
         assertEquals(CiderReading.Failed(CiderProblem.NotPaired), read(MockResponse().setResponseCode(403)))
         assertEquals(CiderReading.Failed(CiderProblem.Unreachable), read(MockResponse().setResponseCode(404)))
         assertEquals(CiderReading.Failed(CiderProblem.Unreachable), read(MockResponse().setBody("<html>")))
-        assertEquals(CiderReading.Failed(CiderProblem.HttpBlocked), runBlocking { client(httpAllowed = false).read() })
     }
 
     @Test
@@ -133,7 +178,7 @@ class CiderPcTest {
         assertEquals(CiderPairing.Paired(CiderPc(address(), "abc", canSetVolume = true)), paired)
         val request = server.takeRequest()
         assertEquals("/api/v2/auth/request", request.path)
-        assertEquals("""{"app_name":"Shift","scopes":["playback","audio"]}""", request.body.readUtf8())
+        assertEquals("""{"app_name":"Shift","scopes":["playback","audio","queue","library"]}""", request.body.readUtf8())
         assertNull(request.getHeader("apptoken"))
     }
 
@@ -157,7 +202,7 @@ class CiderPcTest {
         val main = config("main")
         assertTrue(main.contains("""<base-config cleartextTrafficPermitted="false" />"""))
         val names = Regex("<domain [^>]*>([^<]*)</domain>").findAll(main).map { it.groupValues[1] }.toList()
-        assertEquals(listOf("127.0.0.1", "local"), names)
+        assertEquals(listOf("127.0.0.1", "cider.local"), names)
         assertFalse(config("dev").contains("false"))
     }
 

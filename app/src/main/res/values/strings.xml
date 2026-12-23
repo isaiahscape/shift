@@ -1724,14 +1724,16 @@
     <string name="cider_control_subtitle">Play, pause and skip from this device on your home network</string>
     <string name="cider_pc_away">Can\'t reach your computer right now</string>
     <string name="cider_pair_again">Cider no longer recognizes Shift. Pair again.</string>
-    <string name="cider_http_blocked">Use your computer\'s name ending in .local instead of a number.</string>
-    <string name="cider_pair_message">Enter your computer\'s address. Then allow Shift in the window Cider opens.</string>
     <string name="cider_pair">Pair</string>
     <string name="cider_pair_waiting">Allow Shift in Cider on your computer.</string>
     <string name="cider_pair_denied">Shift wasn\'t allowed in Cider.</string>
     <string name="cider_pair_busy">Cider is busy with another request. Try again in a moment.</string>
-    <string name="cider_pair_unreachable">Can\'t reach Cider at this address. Check that Cider is open and allows connections from your network.</string>
-    <string name="cider_address_invalid">Enter an address on your network, like my-pc.local.</string>
+    <string name="cider_address_invalid">Enter an address on your network, like 192.168.1.20.</string>
     <string name="cider_open_player">Open in Now Playing</string>
     <string name="cider_view_only">Controls work when your computer is on the same network.</string>
+    <string name="cider_scan">Scan code</string>
+    <string name="cider_scan_failed">The scanner can\'t open right now. Enter your computer\'s address instead.</string>
+    <string name="cider_wrong_code">This isn\'t a Cider pairing code.</string>
+    <string name="cider_pair_message">In Cider, open Settings → Connections → Legacy pairing and create a LAN code. Then scan it, or enter your computer\'s address.</string>
+    <string name="cider_pair_unreachable">Can\'t reach Cider. Check that you created a LAN code under Legacy pairing and that both devices are on the same network.</string>
 </resources>

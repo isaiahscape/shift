@@ -1877,14 +1877,16 @@
     <string name="cider_control_subtitle">Putar, jeda, dan lewati lagu dari perangkat ini di jaringan rumah Anda</string>
     <string name="cider_pc_away">Tidak dapat menjangkau komputer Anda saat ini</string>
     <string name="cider_pair_again">Cider tidak lagi mengenali Shift. Sandingkan lagi.</string>
-    <string name="cider_http_blocked">Gunakan nama komputer Anda yang berakhiran .local, bukan angka.</string>
-    <string name="cider_pair_message">Masukkan alamat komputer Anda. Lalu izinkan Shift di jendela yang dibuka Cider.</string>
     <string name="cider_pair">Sandingkan</string>
     <string name="cider_pair_waiting">Izinkan Shift di Cider pada komputer Anda.</string>
     <string name="cider_pair_denied">Shift tidak diizinkan di Cider.</string>
     <string name="cider_pair_busy">Cider sedang memproses permintaan lain. Coba lagi sebentar lagi.</string>
-    <string name="cider_pair_unreachable">Tidak dapat menjangkau Cider di alamat ini. Pastikan Cider terbuka dan mengizinkan koneksi dari jaringan Anda.</string>
-    <string name="cider_address_invalid">Masukkan alamat di jaringan Anda, seperti my-pc.local.</string>
+    <string name="cider_address_invalid">Masukkan alamat di jaringan Anda, seperti 192.168.1.20.</string>
     <string name="cider_open_player">Buka di pemutar</string>
     <string name="cider_view_only">Kontrol berfungsi saat komputer Anda berada di jaringan yang sama.</string>
+    <string name="cider_scan">Pindai kode</string>
+    <string name="cider_scan_failed">Pemindai tidak dapat dibuka saat ini. Masukkan alamat komputer Anda.</string>
+    <string name="cider_wrong_code">Ini bukan kode penyandingan Cider.</string>
+    <string name="cider_pair_message">Di Cider, buka Settings → Connections → Legacy pairing dan buat kode LAN. Lalu pindai kodenya atau masukkan alamat komputer Anda.</string>
+    <string name="cider_pair_unreachable">Tidak dapat menjangkau Cider. Pastikan Anda telah membuat kode LAN di Legacy pairing dan kedua perangkat berada di jaringan yang sama.</string>
 </resources>

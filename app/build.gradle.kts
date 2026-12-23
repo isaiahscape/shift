@@ -350,12 +350,13 @@ dependencies {
 
     // ---- QR encoding, for the party invite ----
     // `core` only: the `android-core`/`zxing-android-embedded` artifacts bring
-    // a camera scanner and an Activity with it, and nothing here reads a code —
-    // a party is joined by tapping somebody else's link or typing six
-    // characters. This produces the bit matrix; the drawing is ours, in
+    // a camera scanner and an Activity with it, and a party is joined by
+    // tapping somebody else's link or typing six characters. This produces the bit matrix; the drawing is ours, in
     // [app.shift.player.ui.components.QrCode], so the result is styled like
     // the rest of the app rather than a stock black-and-white bitmap.
     implementation("com.google.zxing:core:3.5.3")
+    // The one code Shift reads: the one Cider pairs with. See CodeScanner.
+    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
 
     // ---- Markdown rendering (release notes in the update dialog) ----
     // Pure Compose, not an AndroidView wrapper — needed so the text composes

@@ -1849,14 +1849,16 @@
     <string name="cider_control_subtitle">Reproduce, pausa y salta canciones desde este dispositivo en tu red doméstica</string>
     <string name="cider_pc_away">No se puede conectar con tu ordenador ahora</string>
     <string name="cider_pair_again">Cider ya no reconoce Shift. Vuelve a vincularlo.</string>
-    <string name="cider_http_blocked">Usa el nombre de tu ordenador terminado en .local en lugar de un número.</string>
-    <string name="cider_pair_message">Escribe la dirección de tu ordenador. Después, permite Shift en la ventana que abre Cider.</string>
     <string name="cider_pair">Vincular</string>
     <string name="cider_pair_waiting">Permite Shift en Cider en tu ordenador.</string>
     <string name="cider_pair_denied">No se permitió Shift en Cider.</string>
     <string name="cider_pair_busy">Cider está ocupado con otra solicitud. Inténtalo de nuevo en un momento.</string>
-    <string name="cider_pair_unreachable">No se puede conectar con Cider en esta dirección. Comprueba que Cider esté abierto y permita conexiones desde tu red.</string>
-    <string name="cider_address_invalid">Escribe una dirección de tu red, como my-pc.local.</string>
+    <string name="cider_address_invalid">Escribe una dirección de tu red, como 192.168.1.20.</string>
     <string name="cider_open_player">Abrir en el reproductor</string>
     <string name="cider_view_only">Los controles funcionan cuando tu ordenador está en la misma red.</string>
+    <string name="cider_scan">Escanear código</string>
+    <string name="cider_scan_failed">El escáner no se puede abrir ahora. Escribe la dirección de tu ordenador.</string>
+    <string name="cider_wrong_code">Este no es un código de vinculación de Cider.</string>
+    <string name="cider_pair_message">En Cider, abre Settings → Connections → Legacy pairing y crea un código LAN. Después, escanéalo o escribe la dirección de tu ordenador.</string>
+    <string name="cider_pair_unreachable">No se puede conectar con Cider. Comprueba que creaste un código LAN en Legacy pairing y que ambos dispositivos están en la misma red.</string>
 </resources>

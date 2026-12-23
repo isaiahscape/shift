@@ -1907,14 +1907,16 @@
     <string name="cider_control_subtitle">Reproduza, pause e pule músicas neste dispositivo na sua rede doméstica</string>
     <string name="cider_pc_away">Não é possível acessar seu computador agora</string>
     <string name="cider_pair_again">O Cider não reconhece mais o Shift. Pareie novamente.</string>
-    <string name="cider_http_blocked">Use o nome do seu computador terminado em .local em vez de um número.</string>
-    <string name="cider_pair_message">Digite o endereço do seu computador. Depois, permita o Shift na janela que o Cider abrir.</string>
     <string name="cider_pair">Parear</string>
     <string name="cider_pair_waiting">Permita o Shift no Cider no seu computador.</string>
     <string name="cider_pair_denied">O Shift não foi permitido no Cider.</string>
     <string name="cider_pair_busy">O Cider está ocupado com outra solicitação. Tente novamente em instantes.</string>
-    <string name="cider_pair_unreachable">Não é possível acessar o Cider neste endereço. Verifique se o Cider está aberto e permite conexões da sua rede.</string>
-    <string name="cider_address_invalid">Digite um endereço da sua rede, como my-pc.local.</string>
+    <string name="cider_address_invalid">Digite um endereço da sua rede, como 192.168.1.20.</string>
     <string name="cider_open_player">Abrir no player</string>
     <string name="cider_view_only">Os controles funcionam quando o computador está na mesma rede.</string>
+    <string name="cider_scan">Escanear código</string>
+    <string name="cider_scan_failed">Não é possível abrir o scanner agora. Digite o endereço do seu computador.</string>
+    <string name="cider_wrong_code">Este não é um código de pareamento do Cider.</string>
+    <string name="cider_pair_message">No Cider, abra Settings → Connections → Legacy pairing e crie um código LAN. Depois, escaneie o código ou digite o endereço do seu computador.</string>
+    <string name="cider_pair_unreachable">Não é possível acessar o Cider. Verifique se você criou um código LAN em Legacy pairing e se os dois dispositivos estão na mesma rede.</string>
 </resources>

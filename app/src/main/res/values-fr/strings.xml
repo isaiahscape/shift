@@ -1906,14 +1906,16 @@
     <string name="cider_control_subtitle">Lecture, pause et changement de titre depuis cet appareil sur votre réseau domestique</string>
     <string name="cider_pc_away">Votre ordinateur est injoignable pour le moment</string>
     <string name="cider_pair_again">Cider ne reconnaît plus Shift. Associez-le à nouveau.</string>
-    <string name="cider_http_blocked">Utilisez le nom de votre ordinateur se terminant par .local plutôt qu’un numéro.</string>
-    <string name="cider_pair_message">Saisissez l’adresse de votre ordinateur, puis autorisez Shift dans la fenêtre ouverte par Cider.</string>
     <string name="cider_pair">Associer</string>
     <string name="cider_pair_waiting">Autorisez Shift dans Cider sur votre ordinateur.</string>
     <string name="cider_pair_denied">Shift n’a pas été autorisé dans Cider.</string>
     <string name="cider_pair_busy">Cider traite une autre demande. Réessayez dans un instant.</string>
-    <string name="cider_pair_unreachable">Cider est injoignable à cette adresse. Vérifiez que Cider est ouvert et autorise les connexions depuis votre réseau.</string>
-    <string name="cider_address_invalid">Saisissez une adresse de votre réseau, comme my-pc.local.</string>
+    <string name="cider_address_invalid">Saisissez une adresse de votre réseau, comme 192.168.1.20.</string>
     <string name="cider_open_player">Ouvrir dans le lecteur</string>
     <string name="cider_view_only">Les commandes fonctionnent quand votre ordinateur est sur le même réseau.</string>
+    <string name="cider_scan">Scanner le code</string>
+    <string name="cider_scan_failed">Le scanner ne peut pas s’ouvrir pour le moment. Saisissez plutôt l’adresse de votre ordinateur.</string>
+    <string name="cider_wrong_code">Ce n’est pas un code d’association Cider.</string>
+    <string name="cider_pair_message">Dans Cider, ouvrez Settings → Connections → Legacy pairing et créez un code LAN. Scannez-le ensuite ou saisissez l’adresse de votre ordinateur.</string>
+    <string name="cider_pair_unreachable">Cider est injoignable. Vérifiez que vous avez créé un code LAN dans Legacy pairing et que les deux appareils sont sur le même réseau.</string>
 </resources>

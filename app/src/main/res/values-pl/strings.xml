@@ -1954,14 +1954,16 @@
     <string name="cider_control_subtitle">Odtwarzaj, wstrzymuj i pomijaj utwory z tego urządzenia w sieci domowej</string>
     <string name="cider_pc_away">Nie można teraz połączyć się z komputerem</string>
     <string name="cider_pair_again">Cider nie rozpoznaje już Shift. Sparuj ponownie.</string>
-    <string name="cider_http_blocked">Użyj nazwy komputera z końcówką .local zamiast adresu liczbowego.</string>
-    <string name="cider_pair_message">Wpisz adres komputera, a potem zezwól na Shift w oknie, które otworzy Cider.</string>
     <string name="cider_pair">Sparuj</string>
     <string name="cider_pair_waiting">Zezwól na Shift w Cider na komputerze.</string>
     <string name="cider_pair_denied">Nie zezwolono na Shift w Cider.</string>
     <string name="cider_pair_busy">Cider obsługuje inną prośbę. Spróbuj ponownie za chwilę.</string>
-    <string name="cider_pair_unreachable">Nie można połączyć się z Cider pod tym adresem. Sprawdź, czy Cider jest otwarty i zezwala na połączenia z Twojej sieci.</string>
-    <string name="cider_address_invalid">Wpisz adres w swojej sieci, np. my-pc.local.</string>
+    <string name="cider_address_invalid">Wpisz adres w swojej sieci, np. 192.168.1.20.</string>
     <string name="cider_open_player">Otwórz w odtwarzaczu</string>
     <string name="cider_view_only">Sterowanie działa, gdy komputer jest w tej samej sieci.</string>
+    <string name="cider_scan">Zeskanuj kod</string>
+    <string name="cider_scan_failed">Nie można teraz otworzyć skanera. Wpisz zamiast tego adres komputera.</string>
+    <string name="cider_wrong_code">To nie jest kod parowania Cider.</string>
+    <string name="cider_pair_message">W Cider otwórz Settings → Connections → Legacy pairing i utwórz kod LAN. Następnie zeskanuj go lub wpisz adres komputera.</string>
+    <string name="cider_pair_unreachable">Nie można połączyć się z Cider. Sprawdź, czy utworzono kod LAN w Legacy pairing i czy oba urządzenia są w tej samej sieci.</string>
 </resources>

@@ -14,9 +14,6 @@ enum class CiderProblem {
 
     /** Cider no longer takes the token: it was removed there. */
     NotPaired,
-
-    /** Android keeps this build from sending plain http to that address. */
-    HttpBlocked,
 }
 
 internal sealed interface CiderReading {

@@ -1877,14 +1877,16 @@
     <string name="cider_control_subtitle">在家用網路上從這部裝置播放、暫停和跳過歌曲</string>
     <string name="cider_pc_away">目前無法連線到你的電腦</string>
     <string name="cider_pair_again">Cider 已不再認得 Shift。請重新配對。</string>
-    <string name="cider_http_blocked">請使用以 .local 結尾的電腦名稱，不要使用數字位址。</string>
-    <string name="cider_pair_message">輸入電腦的位址，然後在 Cider 開啟的視窗中允許 Shift。</string>
     <string name="cider_pair">配對</string>
     <string name="cider_pair_waiting">請在電腦上的 Cider 允許 Shift。</string>
     <string name="cider_pair_denied">Shift 未在 Cider 中獲得允許。</string>
     <string name="cider_pair_busy">Cider 正在處理另一個要求。請稍後再試。</string>
-    <string name="cider_pair_unreachable">無法透過此位址連線到 Cider。請確認 Cider 已開啟，並允許來自你網路的連線。</string>
-    <string name="cider_address_invalid">請輸入你網路上的位址，例如 my-pc.local。</string>
+    <string name="cider_address_invalid">請輸入你網路上的位址，例如 192.168.1.20。</string>
     <string name="cider_open_player">在「正在播放」中開啟</string>
     <string name="cider_view_only">電腦與這部裝置在同一個網路時即可控制播放。</string>
+    <string name="cider_scan">掃描代碼</string>
+    <string name="cider_scan_failed">目前無法開啟掃描器。請改為輸入電腦的位址。</string>
+    <string name="cider_wrong_code">這不是 Cider 配對代碼。</string>
+    <string name="cider_pair_message">在 Cider 開啟「Settings → Connections → Legacy pairing」並建立 LAN 代碼，然後掃描代碼，或輸入電腦的位址。</string>
+    <string name="cider_pair_unreachable">無法連線到 Cider。請確認已在 Legacy pairing 建立 LAN 代碼，且兩部裝置位於同一個網路。</string>
 </resources>

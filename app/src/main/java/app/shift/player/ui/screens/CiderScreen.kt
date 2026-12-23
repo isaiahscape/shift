@@ -40,9 +40,11 @@ import app.shift.player.ui.components.AlertHeader
 import app.shift.player.ui.components.AlertScaffold
 import app.shift.player.ui.components.PillTextField
 import app.shift.player.ui.components.TextValueAlert
+import app.shift.player.ui.components.rememberCodeScanner
 import app.shift.player.ui.expressive.CardGap
 import app.shift.player.ui.icons.SfIcons
 import app.shift.player.ui.player.PlayerPlatform
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /** How Shift is connected to Cider, the desktop player. What it is playing is shown in Now Playing. */
@@ -109,7 +111,6 @@ private fun ciderPcStatus(): String {
     return stringResource(
         when (problem) {
             CiderProblem.NotPaired -> R.string.cider_pair_again
-            CiderProblem.HttpBlocked -> R.string.cider_http_blocked
             CiderProblem.Unreachable -> R.string.cider_pc_away
             else -> if (state == CiderState.Loading) R.string.cast_device_connecting else R.string.connected
         },
@@ -153,46 +154,42 @@ fun CiderLinkAlert(onDismiss: () -> Unit) {
 fun CiderPairingAlert(onDismiss: () -> Unit) {
     BackHandler(onBack = onDismiss)
     val scope = rememberCoroutineScope()
+    val scanner = rememberCodeScanner()
     val saved = AppSettings.ciderPc.value
     var address by remember { mutableStateOf(saved?.address.orEmpty()) }
-    // Leaving the alert cancels it, and with it the request to Cider.
-    var pairing by remember { mutableStateOf(false) }
-    var failure by remember { mutableStateOf<CiderPairing.Reason?>(null) }
+    // What is being waited for, or what went wrong, in words.
+    var waiting by remember { mutableStateOf<Int?>(null) }
+    var failure by remember { mutableStateOf<Int?>(null) }
     val url = ciderPcUrl(address)
     val wrong = address.isNotBlank() && url == null
-    val pair: () -> Unit = {
-        if (url != null && !pairing) {
+    // Leaving the alert cancels it, and with it the request to Cider.
+    val attempt: (Int, suspend () -> CiderPairing?) -> Unit = { message, pair ->
+        if (waiting == null) {
             failure = null
-            pairing = true
+            waiting = message
             scope.launch {
-                when (val result = CiderRemote.pair(url)) {
+                when (val result = pair()) {
                     is CiderPairing.Paired -> {
                         AppSettings.setCiderPc(result.pc)
                         onDismiss()
                     }
-                    is CiderPairing.Failed -> failure = result.reason
+                    is CiderPairing.Failed -> failure = result.reason.message
+                    null -> Unit
                 }
-                pairing = false
+                waiting = null
             }
         }
+    }
+    val pair: () -> Unit = {
+        if (url != null) attempt(R.string.cider_pair_waiting) { CiderRemote.pair(url) }
     }
     AlertScaffold(onDismiss = onDismiss) {
         AlertHeader(
             title = stringResource(R.string.cider_control),
             message = stringResource(
-                when {
-                    pairing -> R.string.cider_pair_waiting
-                    wrong -> R.string.cider_address_invalid
-                    else -> when (failure) {
-                        null -> R.string.cider_pair_message
-                        CiderPairing.Reason.Unreachable -> R.string.cider_pair_unreachable
-                        CiderPairing.Reason.NotApproved -> R.string.cider_pair_denied
-                        CiderPairing.Reason.Busy -> R.string.cider_pair_busy
-                        CiderPairing.Reason.HttpBlocked -> R.string.cider_http_blocked
-                    }
-                },
+                waiting ?: if (wrong) R.string.cider_address_invalid else failure ?: R.string.cider_pair_message,
             ),
-            messageColor = if (!pairing && (wrong || failure != null)) {
+            messageColor = if (waiting == null && (wrong || failure != null)) {
                 MaterialTheme.colorScheme.error
             } else {
                 MaterialTheme.colorScheme.onSurfaceVariant
@@ -205,8 +202,8 @@ fun CiderPairingAlert(onDismiss: () -> Unit) {
                     address = it
                     failure = null
                 },
-                placeholder = "my-pc.local",
-                enabled = !pairing,
+                placeholder = "192.168.1.20",
+                enabled = waiting == null,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { pair() }),
             )
@@ -217,7 +214,7 @@ fun CiderPairingAlert(onDismiss: () -> Unit) {
                     label = stringResource(R.string.remove),
                     emphasised = false,
                     destructive = true,
-                    enabled = !pairing,
+                    enabled = waiting == null,
                     onClick = {
                         AppSettings.setCiderPc(null)
                         onDismiss()
@@ -226,12 +223,41 @@ fun CiderPairingAlert(onDismiss: () -> Unit) {
                 )
             }
             AlertAction(label = stringResource(R.string.cancel), emphasised = false, onClick = onDismiss, closes = true)
-            AlertAction(
-                label = stringResource(R.string.cider_pair),
-                emphasised = true,
-                enabled = url != null && !pairing,
-                onClick = pair,
-            )
+            if (scanner != null) {
+                AlertAction(
+                    label = stringResource(R.string.cider_scan),
+                    emphasised = address.isBlank(),
+                    enabled = waiting == null,
+                    onClick = {
+                        attempt(R.string.cast_device_connecting) {
+                            try {
+                                scanner.scan()?.let { CiderRemote.pairFromCode(it) }
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (_: Exception) {
+                                failure = R.string.cider_scan_failed
+                                null
+                            }
+                        }
+                    },
+                )
+            }
+            if (scanner == null || address.isNotBlank()) {
+                AlertAction(
+                    label = stringResource(R.string.cider_pair),
+                    emphasised = true,
+                    enabled = url != null && waiting == null,
+                    onClick = pair,
+                )
+            }
         }
     }
 }
+
+private val CiderPairing.Reason.message: Int
+    get() = when (this) {
+        CiderPairing.Reason.Unreachable -> R.string.cider_pair_unreachable
+        CiderPairing.Reason.NotApproved -> R.string.cider_pair_denied
+        CiderPairing.Reason.Busy -> R.string.cider_pair_busy
+        CiderPairing.Reason.WrongCode -> R.string.cider_wrong_code
+    }

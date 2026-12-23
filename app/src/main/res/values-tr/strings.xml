@@ -1834,14 +1834,16 @@
     <string name="cider_control_subtitle">Ev ağınızda bu cihazdan çalın, duraklatın ve atlayın</string>
     <string name="cider_pc_away">Şu anda bilgisayarınıza ulaşılamıyor</string>
     <string name="cider_pair_again">Cider artık Shift\'i tanımıyor. Yeniden eşleştirin.</string>
-    <string name="cider_http_blocked">Sayı yerine bilgisayarınızın .local ile biten adını kullanın.</string>
-    <string name="cider_pair_message">Bilgisayarınızın adresini girin. Ardından Cider\'ın açtığı pencerede Shift\'e izin verin.</string>
     <string name="cider_pair">Eşleştir</string>
     <string name="cider_pair_waiting">Bilgisayarınızdaki Cider\'da Shift\'e izin verin.</string>
     <string name="cider_pair_denied">Shift\'e Cider\'da izin verilmedi.</string>
     <string name="cider_pair_busy">Cider başka bir istekle meşgul. Biraz sonra yeniden deneyin.</string>
-    <string name="cider_pair_unreachable">Bu adreste Cider\'a ulaşılamıyor. Cider\'ın açık olduğunu ve ağınızdan bağlantılara izin verdiğini kontrol edin.</string>
-    <string name="cider_address_invalid">Ağınızdaki bir adresi girin, örneğin my-pc.local.</string>
+    <string name="cider_address_invalid">Ağınızdaki bir adresi girin, örneğin 192.168.1.20.</string>
     <string name="cider_open_player">Oynatıcıda aç</string>
     <string name="cider_view_only">Kontroller, bilgisayarınız aynı ağdayken çalışır.</string>
+    <string name="cider_scan">Kodu tara</string>
+    <string name="cider_scan_failed">Tarayıcı şu anda açılamıyor. Bunun yerine bilgisayarınızın adresini girin.</string>
+    <string name="cider_wrong_code">Bu bir Cider eşleştirme kodu değil.</string>
+    <string name="cider_pair_message">Cider\'da Settings → Connections → Legacy pairing bölümünü açın ve bir LAN kodu oluşturun. Ardından kodu tarayın veya bilgisayarınızın adresini girin.</string>
+    <string name="cider_pair_unreachable">Cider\'a ulaşılamıyor. Legacy pairing altında bir LAN kodu oluşturduğunuzu ve iki cihazın aynı ağda olduğunu kontrol edin.</string>
 </resources>

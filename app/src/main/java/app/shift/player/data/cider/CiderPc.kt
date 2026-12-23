@@ -7,13 +7,18 @@ import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
+import okhttp3.Dns
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
+import java.net.InetAddress
+import java.net.Proxy
+import java.net.UnknownHostException
 import java.util.concurrent.TimeUnit
 
 /** A Cider the user approved Shift in. [token] only ever goes to [address], so the two are saved as one. */
@@ -47,7 +52,7 @@ fun ciderPcUrl(raw: String): HttpUrl? {
 }
 
 private fun isHomeHost(host: String): Boolean {
-    if (':' in host) return host == "::1" || Regex("f[cd]..:.*|fe[89ab].:.*").matches(host)
+    if (':' in host) return host == "::1" || host == "0:0:0:0:0:0:0:1" || Regex("f[cd]..:.*|fe[89ab].:.*").matches(host)
     val parts = host.split('.').map { it.toIntOrNull() }
     if (parts.size != 4 || parts.any { it == null }) return '.' !in host || host.endsWith(".local")
     val (a, b) = parts.map { it!! }
@@ -87,12 +92,12 @@ internal class CiderPcClient(
     private val pc: CiderPc,
     baseClient: OkHttpClient,
     private val elapsedMs: () -> Long,
-    private val httpAllowed: (String) -> Boolean,
 ) {
-    private val http = baseClient.forCider(TIMEOUT_SEC)
+    private val address = requireNotNull(ciderPcUrl(pc.address)) { "saved address is not one" }
+    private val http = baseClient.forCider(address, TIMEOUT_SEC)
 
     suspend fun read(): CiderReading {
-        val request = request("api/v2/playback") ?: return CiderReading.Failed(CiderProblem.HttpBlocked)
+        val request = request("api/v2/playback")
         val sentAt = elapsedMs()
         return try {
             http.fetch(request) { response ->
@@ -136,7 +141,7 @@ internal class CiderPcClient(
                     },
                 )
             }
-        } ?: return
+        }
         try {
             http.fetch(request) { }
         } catch (_: IOException) {
@@ -144,14 +149,12 @@ internal class CiderPcClient(
         }
     }
 
-    private fun request(path: String, method: String = "GET", body: JsonObjectBuilder.() -> Unit = {}): Request? {
-        val url = ciderPcUrl(pc.address)?.takeIf { it.isHttps || httpAllowed(it.toString()) } ?: return null
-        return Request.Builder()
-            .url(url.newBuilder().addPathSegments(path).build())
+    private fun request(path: String, method: String = "GET", body: JsonObjectBuilder.() -> Unit = {}): Request =
+        Request.Builder()
+            .url(address.reachable().newBuilder().addPathSegments(path).build())
             .header("apptoken", pc.token)
             .method(method, if (method == "GET") null else buildJsonObject(body).asBody())
             .build()
-    }
 
     private companion object {
         const val TIMEOUT_SEC = 4L
@@ -162,34 +165,35 @@ sealed interface CiderPairing {
     data class Paired(val pc: CiderPc) : CiderPairing
     data class Failed(val reason: Reason) : CiderPairing
 
-    enum class Reason { Unreachable, NotApproved, Busy, HttpBlocked }
+    enum class Reason { Unreachable, NotApproved, Busy, WrongCode }
 }
 
 /**
  * Asks the Cider at [url] to let Shift in. Cider opens a window on the computer
- * and answers once the user has decided there, or after two minutes. Only the
- * controls are asked for: not the library, and not the account.
+ * and answers once the user has decided there, or after two minutes. What
+ * controls the player is asked for: not the account, which is the user's Apple
+ * Music sign-in, nor plugins or settings.
  */
 internal suspend fun pairWithCider(
     url: HttpUrl,
     baseClient: OkHttpClient,
-    httpAllowed: (String) -> Boolean,
 ): CiderPairing {
-    if (!url.isHttps && !httpAllowed(url.toString())) return CiderPairing.Failed(CiderPairing.Reason.HttpBlocked)
     val request = Request.Builder()
-        .url(url.newBuilder().addPathSegments("api/v2/auth/request").build())
+        .url(url.reachable().newBuilder().addPathSegments("api/v2/auth/request").build())
         .post(
             buildJsonObject {
                 put("app_name", "Shift")
                 putJsonArray("scopes") {
                     add("playback")
                     add("audio")
+                    add("queue")
+                    add("library")
                 }
             }.asBody(),
         )
         .build()
     return try {
-        baseClient.forCider(PAIRING_SEC).fetch(request) { response ->
+        baseClient.forCider(url, PAIRING_SEC).fetch(request) { response ->
             when (response.code) {
                 200 -> {
                     val data = ciderJson.decodeFromString<PairAnswer>(response.cappedText().orEmpty()).data
@@ -213,8 +217,74 @@ internal suspend fun pairWithCider(
     }
 }
 
+/**
+ * Pairs from the code Cider draws for its own remote app (Connections, Legacy
+ * pairing), which holds the address and a token already allowed. It is tried
+ * before it is kept: a code can be old, or from a network this phone is not on.
+ */
+internal suspend fun pairFromCode(text: String, baseClient: OkHttpClient, elapsedMs: () -> Long): CiderPairing {
+    val pc = parseCiderCode(text) ?: return CiderPairing.Failed(CiderPairing.Reason.WrongCode)
+    return when (val reading = CiderPcClient(pc, baseClient, elapsedMs).read()) {
+        is CiderReading.Read -> CiderPairing.Paired(pc)
+        is CiderReading.Failed -> CiderPairing.Failed(
+            if (reading.problem == CiderProblem.NotPaired) CiderPairing.Reason.NotApproved else CiderPairing.Reason.Unreachable,
+        )
+    }
+}
+
+internal fun parseCiderCode(text: String): CiderPc? {
+    val code = try {
+        ciderJson.decodeFromString<PairingCode>(text)
+    } catch (_: IllegalArgumentException) {
+        return null
+    }
+    val token = code.token?.takeIf { it.isNotBlank() } ?: return null
+    val address = code.address?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    // Over a tunnel Cider is reached from anywhere, and only by https.
+    val url = ciderPcUrl(if (code.method == "tunnel" && "://" !in address) "https://$address" else address) ?: return null
+    // Such a token is not limited to parts of Cider.
+    return CiderPc(url.toString(), token, canSetVolume = true)
+}
+
+/**
+ * The address to ask for in place of a home one. Android lets a release build
+ * use plain http for names alone, never for a range of numbers, so one name is
+ * allowed ([HOME_NAME], in `network_security_config.xml`) and [HomeDns] says
+ * where it is. That leaves plain http blocked for everything else.
+ */
+private fun HttpUrl.reachable(): HttpUrl = if (isHttps) this else newBuilder().host(HOME_NAME).build()
+
+private const val HOME_NAME = "cider.local"
+
+/** Finds [host], and only at home: a name must not lead the token out to the internet in clear text. */
+internal data class HomeDns(private val host: String, private val system: Dns = Dns.SYSTEM) : Dns {
+    override fun lookup(hostname: String): List<InetAddress> =
+        system.lookup(host).filter { isHomeHost(it.hostAddress.orEmpty().substringBefore('%')) }
+            .ifEmpty { throw UnknownHostException("not on the home network") }
+}
+
+/** Cider answers only to the number of the computer it runs on, not to a name for it. */
+private val sayTheNumber = Interceptor { chain ->
+    val request = chain.request()
+    val number = chain.connection()?.route()?.socketAddress?.address?.hostAddress?.substringBefore('%')
+    if (request.isHttps || number == null) {
+        chain.proceed(request)
+    } else {
+        val host = if (':' in number) "[$number]" else number
+        chain.proceed(request.newBuilder().header("Host", "$host:${request.url.port}").build())
+    }
+}
+
 /** No redirects, which could take the token elsewhere, and no silent second try of a command. */
-private fun OkHttpClient.forCider(timeoutSec: Long): OkHttpClient = newBuilder()
+private fun OkHttpClient.forCider(address: HttpUrl, timeoutSec: Long): OkHttpClient = newBuilder()
+    .apply {
+        if (!address.isHttps) {
+            dns(HomeDns(address.host))
+            addNetworkInterceptor(sayTheNumber)
+            // A proxy would be asked for a name that only Shift knows.
+            proxy(Proxy.NO_PROXY)
+        }
+    }
     .cache(null)
     .followRedirects(false)
     .followSslRedirects(false)
@@ -259,6 +329,9 @@ private data class PcArtwork(val url: String? = null)
 
 @Serializable
 private data class PcTime(val currentTime: Double? = null)
+
+@Serializable
+private data class PairingCode(val address: String? = null, val token: String? = null, val method: String? = null)
 
 @Serializable
 private data class PairAnswer(val data: PairData? = null)

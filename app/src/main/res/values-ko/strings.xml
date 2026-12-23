@@ -1710,14 +1710,16 @@
     <string name="cider_control_subtitle">홈 네트워크에서 이 기기로 재생, 일시정지, 건너뛰기를 할 수 있습니다</string>
     <string name="cider_pc_away">지금은 컴퓨터에 연결할 수 없습니다</string>
     <string name="cider_pair_again">Cider가 더 이상 Shift를 인식하지 않습니다. 다시 페어링하세요.</string>
-    <string name="cider_http_blocked">숫자 주소 대신 .local로 끝나는 컴퓨터 이름을 사용하세요.</string>
-    <string name="cider_pair_message">컴퓨터 주소를 입력한 다음 Cider에서 열리는 창에서 Shift를 허용하세요.</string>
     <string name="cider_pair">페어링</string>
     <string name="cider_pair_waiting">컴퓨터의 Cider에서 Shift를 허용하세요.</string>
     <string name="cider_pair_denied">Cider에서 Shift가 허용되지 않았습니다.</string>
     <string name="cider_pair_busy">Cider가 다른 요청을 처리 중입니다. 잠시 후 다시 시도하세요.</string>
-    <string name="cider_pair_unreachable">이 주소로 Cider에 연결할 수 없습니다. Cider가 열려 있고 네트워크 연결을 허용하는지 확인하세요.</string>
-    <string name="cider_address_invalid">my-pc.local과 같은 네트워크 주소를 입력하세요.</string>
+    <string name="cider_address_invalid">192.168.1.20과 같은 네트워크 주소를 입력하세요.</string>
     <string name="cider_open_player">재생 화면에서 열기</string>
     <string name="cider_view_only">컴퓨터가 같은 네트워크에 있을 때 제어할 수 있습니다.</string>
+    <string name="cider_scan">코드 스캔</string>
+    <string name="cider_scan_failed">지금은 스캐너를 열 수 없습니다. 대신 컴퓨터 주소를 입력하세요.</string>
+    <string name="cider_wrong_code">Cider 페어링 코드가 아닙니다.</string>
+    <string name="cider_pair_message">Cider에서 Settings → Connections → Legacy pairing을 열고 LAN 코드를 만드세요. 그런 다음 코드를 스캔하거나 컴퓨터 주소를 입력하세요.</string>
+    <string name="cider_pair_unreachable">Cider에 연결할 수 없습니다. Legacy pairing에서 LAN 코드를 만들었는지, 두 기기가 같은 네트워크에 있는지 확인하세요.</string>
 </resources>

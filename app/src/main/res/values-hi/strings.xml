@@ -1905,14 +1905,16 @@
     <string name="cider_control_subtitle">अपने घर के नेटवर्क पर इस डिवाइस से चलाएँ, रोकें और गाना बदलें</string>
     <string name="cider_pc_away">अभी आपके कंप्यूटर से कनेक्ट नहीं हो पा रहा</string>
     <string name="cider_pair_again">Cider अब Shift को नहीं पहचानता। फिर से जोड़ें।</string>
-    <string name="cider_http_blocked">नंबर की जगह .local पर खत्म होने वाला अपने कंप्यूटर का नाम इस्तेमाल करें।</string>
-    <string name="cider_pair_message">अपने कंप्यूटर का पता डालें। फिर Cider में खुलने वाली विंडो में Shift को अनुमति दें।</string>
     <string name="cider_pair">जोड़ें</string>
     <string name="cider_pair_waiting">अपने कंप्यूटर पर Cider में Shift को अनुमति दें।</string>
     <string name="cider_pair_denied">Cider में Shift को अनुमति नहीं मिली।</string>
     <string name="cider_pair_busy">Cider दूसरे अनुरोध में व्यस्त है। थोड़ी देर में फिर से कोशिश करें।</string>
-    <string name="cider_pair_unreachable">इस पते पर Cider से कनेक्ट नहीं हो पा रहा। देखें कि Cider खुला है और आपके नेटवर्क से कनेक्शन की अनुमति देता है।</string>
-    <string name="cider_address_invalid">अपने नेटवर्क का पता डालें, जैसे my-pc.local।</string>
+    <string name="cider_address_invalid">अपने नेटवर्क का पता डालें, जैसे 192.168.1.20।</string>
     <string name="cider_open_player">प्लेयर में खोलें</string>
     <string name="cider_view_only">जब आपका कंप्यूटर उसी नेटवर्क पर हो, तब नियंत्रण काम करते हैं।</string>
+    <string name="cider_scan">कोड स्कैन करें</string>
+    <string name="cider_scan_failed">स्कैनर अभी नहीं खुल सकता। इसकी जगह अपने कंप्यूटर का पता डालें।</string>
+    <string name="cider_wrong_code">यह Cider का पेयरिंग कोड नहीं है।</string>
+    <string name="cider_pair_message">Cider में Settings → Connections → Legacy pairing खोलें और LAN कोड बनाएँ। फिर उसे स्कैन करें या अपने कंप्यूटर का पता डालें।</string>
+    <string name="cider_pair_unreachable">Cider से कनेक्ट नहीं हो पा रहा। देखें कि आपने Legacy pairing में LAN कोड बनाया है और दोनों डिवाइस एक ही नेटवर्क पर हैं।</string>
 </resources>

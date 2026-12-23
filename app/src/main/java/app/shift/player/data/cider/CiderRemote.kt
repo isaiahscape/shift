@@ -3,7 +3,6 @@ package app.shift.player.data.cider
 import android.os.SystemClock
 import app.shift.player.data.Http
 import app.shift.player.data.settings.AppSettings
-import app.shift.player.data.sources.cleartextPermitted
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -128,10 +127,13 @@ object CiderRemote {
         sending.withLock { pcClient(pc).send(command) }
     }
 
-    suspend fun pair(url: HttpUrl): CiderPairing = pairWithCider(url, Http.transportClient, ::cleartextPermitted)
+    suspend fun pair(url: HttpUrl): CiderPairing = pairWithCider(url, Http.transportClient)
+
+    suspend fun pairFromCode(text: String): CiderPairing =
+        pairFromCode(text, Http.transportClient, SystemClock::elapsedRealtime)
 
     private fun pcClient(pc: CiderPc) =
-        CiderPcClient(pc, Http.transportClient, SystemClock::elapsedRealtime, ::cleartextPermitted)
+        CiderPcClient(pc, Http.transportClient, SystemClock::elapsedRealtime)
 }
 
 /**
@@ -207,8 +209,7 @@ internal fun ciderStates(
             }
             is CiderReading.Failed -> {
                 val stuck = reading.problem == CiderProblem.LinkNotFound ||
-                    reading.problem == CiderProblem.NotPaired ||
-                    reading.problem == CiderProblem.HttpBlocked
+                    reading.problem == CiderProblem.NotPaired
                 val fresh = goodAt?.let { nowMs() - it < GRACE_MS } == true
                 if (stuck || !fresh) emit(CiderState.Failed(reading.problem))
                 // Only a new link or pairing helps, or opening the page again.

@@ -145,7 +145,6 @@ internal val CiderProblem.message: Int
         CiderProblem.LinkNotFound -> R.string.cider_link_not_found
         CiderProblem.Unsupported -> R.string.cider_unsupported
         CiderProblem.NotPaired -> R.string.cider_pair_again
-        CiderProblem.HttpBlocked -> R.string.cider_http_blocked
     }
 
 /** The player's buttons, sent to Cider. With only the public link there is nobody to send them to: [blocked] says so. */

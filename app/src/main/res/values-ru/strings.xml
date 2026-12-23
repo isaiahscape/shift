@@ -1948,14 +1948,16 @@
     <string name="cider_control_subtitle">Воспроизведение, пауза и переключение песен с этого устройства в домашней сети</string>
     <string name="cider_pc_away">Сейчас нет связи с компьютером</string>
     <string name="cider_pair_again">Cider больше не узнаёт Shift. Выполните сопряжение снова.</string>
-    <string name="cider_http_blocked">Используйте имя компьютера с окончанием .local вместо числового адреса.</string>
-    <string name="cider_pair_message">Введите адрес компьютера, затем разрешите Shift в окне, которое откроет Cider.</string>
     <string name="cider_pair">Сопрячь</string>
     <string name="cider_pair_waiting">Разрешите Shift в Cider на компьютере.</string>
     <string name="cider_pair_denied">Shift не получил разрешения в Cider.</string>
     <string name="cider_pair_busy">Cider занят другим запросом. Повторите попытку чуть позже.</string>
-    <string name="cider_pair_unreachable">Не удаётся связаться с Cider по этому адресу. Проверьте, что Cider открыт и разрешает подключения из вашей сети.</string>
-    <string name="cider_address_invalid">Введите адрес в вашей сети, например my-pc.local.</string>
+    <string name="cider_address_invalid">Введите адрес в вашей сети, например 192.168.1.20.</string>
     <string name="cider_open_player">Открыть в плеере</string>
     <string name="cider_view_only">Управление работает, когда компьютер в той же сети.</string>
+    <string name="cider_scan">Сканировать код</string>
+    <string name="cider_scan_failed">Сейчас не удаётся открыть сканер. Введите адрес компьютера вручную.</string>
+    <string name="cider_wrong_code">Это не код сопряжения Cider.</string>
+    <string name="cider_pair_message">В Cider откройте Settings → Connections → Legacy pairing и создайте код LAN. Затем отсканируйте его или введите адрес компьютера.</string>
+    <string name="cider_pair_unreachable">Не удаётся связаться с Cider. Проверьте, что вы создали код LAN в разделе Legacy pairing и что оба устройства в одной сети.</string>
 </resources>

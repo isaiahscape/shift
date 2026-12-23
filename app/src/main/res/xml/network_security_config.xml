@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
     <base-config cleartextTrafficPermitted="false" />
-    <!-- Allow cleartext only to the localhost P2P audio loopback proxy and, by its
-         .local name, to a computer or server on the home network. Android has no way
-         to allow a range of home addresses. -->
+    <!-- Allow cleartext only to the localhost P2P audio loopback proxy and to
+         the name CiderPc.kt gives the user's own computer, which it looks up on the
+         home network only. Android has no way to allow a range of home addresses. -->
     <domain-config cleartextTrafficPermitted="true">
         <domain includeSubdomains="false">127.0.0.1</domain>
-        <domain includeSubdomains="true">local</domain>
+        <domain includeSubdomains="false">cider.local</domain>
     </domain-config>
 </network-security-config>

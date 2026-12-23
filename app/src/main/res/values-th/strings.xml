@@ -1855,14 +1855,16 @@
     <string name="cider_control_subtitle">เล่น หยุดชั่วคราว และข้ามเพลงจากอุปกรณ์นี้บนเครือข่ายในบ้าน</string>
     <string name="cider_pc_away">ยังเชื่อมต่อคอมพิวเตอร์ของคุณไม่ได้ในขณะนี้</string>
     <string name="cider_pair_again">Cider ไม่รู้จัก Shift แล้ว จับคู่อีกครั้ง</string>
-    <string name="cider_http_blocked">ใช้ชื่อคอมพิวเตอร์ที่ลงท้ายด้วย .local แทนตัวเลข</string>
-    <string name="cider_pair_message">ป้อนที่อยู่คอมพิวเตอร์ของคุณ แล้วอนุญาต Shift ในหน้าต่างที่ Cider เปิด</string>
     <string name="cider_pair">จับคู่</string>
     <string name="cider_pair_waiting">อนุญาต Shift ใน Cider บนคอมพิวเตอร์ของคุณ</string>
     <string name="cider_pair_denied">Shift ไม่ได้รับอนุญาตใน Cider</string>
     <string name="cider_pair_busy">Cider กำลังจัดการคำขออื่น ลองอีกครั้งในอีกสักครู่</string>
-    <string name="cider_pair_unreachable">เชื่อมต่อ Cider ที่ที่อยู่นี้ไม่ได้ ตรวจสอบว่า Cider เปิดอยู่และอนุญาตการเชื่อมต่อจากเครือข่ายของคุณ</string>
-    <string name="cider_address_invalid">ป้อนที่อยู่ในเครือข่ายของคุณ เช่น my-pc.local</string>
+    <string name="cider_address_invalid">ป้อนที่อยู่ในเครือข่ายของคุณ เช่น 192.168.1.20</string>
     <string name="cider_open_player">เปิดในหน้าจอเล่นเพลง</string>
     <string name="cider_view_only">ควบคุมได้เมื่อคอมพิวเตอร์อยู่ในเครือข่ายเดียวกัน</string>
+    <string name="cider_scan">สแกนโค้ด</string>
+    <string name="cider_scan_failed">ยังเปิดเครื่องสแกนไม่ได้ในขณะนี้ ป้อนที่อยู่คอมพิวเตอร์ของคุณแทน</string>
+    <string name="cider_wrong_code">นี่ไม่ใช่โค้ดจับคู่ของ Cider</string>
+    <string name="cider_pair_message">ใน Cider ให้เปิด Settings → Connections → Legacy pairing แล้วสร้างโค้ด LAN จากนั้นสแกนโค้ดหรือป้อนที่อยู่คอมพิวเตอร์ของคุณ</string>
+    <string name="cider_pair_unreachable">เชื่อมต่อ Cider ไม่ได้ ตรวจสอบว่าคุณสร้างโค้ด LAN ใน Legacy pairing แล้ว และอุปกรณ์ทั้งสองอยู่ในเครือข่ายเดียวกัน</string>
 </resources>

@@ -1816,14 +1816,16 @@
     <string name="cider_control_subtitle">Riproduci, metti in pausa e salta brani da questo dispositivo sulla rete di casa</string>
     <string name="cider_pc_away">Il tuo computer non è raggiungibile al momento</string>
     <string name="cider_pair_again">Cider non riconosce più Shift. Esegui di nuovo l’associazione.</string>
-    <string name="cider_http_blocked">Usa il nome del computer che termina con .local invece di un numero.</string>
-    <string name="cider_pair_message">Inserisci l’indirizzo del computer. Poi consenti Shift nella finestra aperta da Cider.</string>
     <string name="cider_pair">Associa</string>
     <string name="cider_pair_waiting">Consenti Shift in Cider sul tuo computer.</string>
     <string name="cider_pair_denied">Shift non è stato consentito in Cider.</string>
     <string name="cider_pair_busy">Cider sta gestendo un’altra richiesta. Riprova tra poco.</string>
-    <string name="cider_pair_unreachable">Cider non è raggiungibile a questo indirizzo. Controlla che Cider sia aperto e consenta connessioni dalla tua rete.</string>
-    <string name="cider_address_invalid">Inserisci un indirizzo della tua rete, come my-pc.local.</string>
+    <string name="cider_address_invalid">Inserisci un indirizzo della tua rete, come 192.168.1.20.</string>
     <string name="cider_open_player">Apri nel player</string>
     <string name="cider_view_only">I controlli funzionano quando il computer è sulla stessa rete.</string>
+    <string name="cider_scan">Scansiona codice</string>
+    <string name="cider_scan_failed">Lo scanner non può aprirsi al momento. Inserisci invece l’indirizzo del computer.</string>
+    <string name="cider_wrong_code">Questo non è un codice di associazione di Cider.</string>
+    <string name="cider_pair_message">In Cider, apri Settings → Connections → Legacy pairing e crea un codice LAN. Poi scansionalo o inserisci l’indirizzo del computer.</string>
+    <string name="cider_pair_unreachable">Cider non è raggiungibile. Controlla di aver creato un codice LAN in Legacy pairing e che i due dispositivi siano sulla stessa rete.</string>
 </resources>

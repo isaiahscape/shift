@@ -1905,14 +1905,16 @@
     <string name="cider_control_subtitle">Im Heimnetz von diesem Gerät abspielen, pausieren und überspringen</string>
     <string name="cider_pc_away">Dein Computer ist gerade nicht erreichbar</string>
     <string name="cider_pair_again">Cider erkennt Shift nicht mehr. Kopple erneut.</string>
-    <string name="cider_http_blocked">Verwende den Namen deines Computers mit .local am Ende statt einer Zahlenadresse.</string>
-    <string name="cider_pair_message">Gib die Adresse deines Computers ein. Erlaube Shift dann im Fenster, das Cider öffnet.</string>
     <string name="cider_pair">Koppeln</string>
     <string name="cider_pair_waiting">Erlaube Shift in Cider auf deinem Computer.</string>
     <string name="cider_pair_denied">Shift wurde in Cider nicht erlaubt.</string>
     <string name="cider_pair_busy">Cider bearbeitet gerade eine andere Anfrage. Versuche es gleich noch einmal.</string>
-    <string name="cider_pair_unreachable">Cider ist unter dieser Adresse nicht erreichbar. Prüfe, ob Cider geöffnet ist und Verbindungen aus deinem Netzwerk erlaubt.</string>
-    <string name="cider_address_invalid">Gib eine Adresse in deinem Netzwerk ein, z. B. my-pc.local.</string>
+    <string name="cider_address_invalid">Gib eine Adresse in deinem Netzwerk ein, z. B. 192.168.1.20.</string>
     <string name="cider_open_player">Im Player öffnen</string>
     <string name="cider_view_only">Die Steuerung funktioniert, wenn dein Computer im selben Netzwerk ist.</string>
+    <string name="cider_scan">Code scannen</string>
+    <string name="cider_scan_failed">Der Scanner lässt sich gerade nicht öffnen. Gib stattdessen die Adresse deines Computers ein.</string>
+    <string name="cider_wrong_code">Das ist kein Kopplungscode von Cider.</string>
+    <string name="cider_pair_message">Öffne in Cider Settings → Connections → Legacy pairing und erstelle einen LAN-Code. Scanne ihn dann oder gib die Adresse deines Computers ein.</string>
+    <string name="cider_pair_unreachable">Cider ist nicht erreichbar. Prüfe, ob du unter Legacy pairing einen LAN-Code erstellt hast und beide Geräte im selben Netzwerk sind.</string>
 </resources>
