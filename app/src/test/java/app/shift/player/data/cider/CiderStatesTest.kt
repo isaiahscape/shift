@@ -47,10 +47,10 @@ class CiderStatesTest {
         answer = offline
         watch()
         advanceTimeBy(36_000)
-        // At 0, 5, 15 and 35 seconds.
-        assertEquals(4, reads)
+        // At 0, 10 and 30 seconds.
+        assertEquals(3, reads)
         advanceTimeBy(60_000)
-        assertEquals(6, reads)
+        assertEquals(5, reads)
     }
 
     @Test

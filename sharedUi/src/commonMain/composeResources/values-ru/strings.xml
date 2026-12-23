@@ -207,4 +207,5 @@
     <string name="back">Назад</string>
     <string name="close">Закрыть</string>
     <string name="audio_pipeline_subtitle">Путь сигнала в реальном времени, от декодера до выхода</string>
+    <string name="remote_output_subtitle">Управление музыкой на компьютере</string>
 </resources>

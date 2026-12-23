@@ -1897,9 +1897,6 @@
     <string name="cider_link_invalid">Ce n’est pas un lien public Cider. Vérifiez-le et collez-le à nouveau.</string>
     <string name="cider_edit_link">Modifier le lien</string>
     <string name="cider_nothing_playing">Aucune lecture en cours dans Cider</string>
-    <string name="cider_playing">Lecture dans Cider</string>
-    <string name="cider_paused">En pause dans Cider</string>
-    <string name="cider_last_played">Dernière lecture dans Cider</string>
     <string name="cider_unreachable">Cider est injoignable pour le moment. Nouvel essai…</string>
     <string name="cider_link_not_found">Ce lien n’est plus partagé. Collez-en un nouveau depuis Cider.</string>
     <string name="cider_unsupported">Shift ne peut pas encore lire ce lien.</string>
@@ -1917,6 +1914,6 @@
     <string name="cider_pair_busy">Cider traite une autre demande. Réessayez dans un instant.</string>
     <string name="cider_pair_unreachable">Cider est injoignable à cette adresse. Vérifiez que Cider est ouvert et autorise les connexions depuis votre réseau.</string>
     <string name="cider_address_invalid">Saisissez une adresse de votre réseau, comme my-pc.local.</string>
-    <string name="cider_seek">Position</string>
-    <string name="cider_volume">Volume</string>
+    <string name="cider_open_player">Ouvrir dans le lecteur</string>
+    <string name="cider_view_only">Les commandes fonctionnent quand votre ordinateur est sur le même réseau.</string>
 </resources>

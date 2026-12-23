@@ -205,4 +205,5 @@
     <string name="back">Geri</string>
     <string name="close">Kapat</string>
     <string name="audio_pipeline_subtitle">Kod çözücüden çıkışa canlı sinyal yolu</string>
+    <string name="remote_output_subtitle">Bilgisayarınızdaki müziği kontrol edin</string>
 </resources>

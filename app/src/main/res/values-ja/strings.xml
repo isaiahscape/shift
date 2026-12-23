@@ -1869,9 +1869,6 @@
     <string name="cider_link_invalid">Cider の公開リンクではありません。確認して、もう一度貼り付けてください。</string>
     <string name="cider_edit_link">リンクを編集</string>
     <string name="cider_nothing_playing">Cider では何も再生されていません</string>
-    <string name="cider_playing">Cider で再生中</string>
-    <string name="cider_paused">Cider で一時停止中</string>
-    <string name="cider_last_played">Cider で最後に再生</string>
     <string name="cider_unreachable">現在 Cider に接続できません。再試行中…</string>
     <string name="cider_link_not_found">このリンクは共有が終了しています。Cider から新しいリンクを貼り付けてください。</string>
     <string name="cider_unsupported">Shift はまだこのリンクを読み取れません。</string>
@@ -1889,6 +1886,6 @@
     <string name="cider_pair_busy">Cider は別のリクエストを処理中です。しばらくしてからもう一度お試しください。</string>
     <string name="cider_pair_unreachable">このアドレスでは Cider に接続できません。Cider が開いていて、ネットワークからの接続を許可しているか確認してください。</string>
     <string name="cider_address_invalid">my-pc.local のような、ネットワーク上のアドレスを入力してください。</string>
-    <string name="cider_seek">再生位置</string>
-    <string name="cider_volume">音量</string>
+    <string name="cider_open_player">再生画面で開く</string>
+    <string name="cider_view_only">パソコンが同じネットワークにあるときに操作できます。</string>
 </resources>

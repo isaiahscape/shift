@@ -1896,9 +1896,6 @@
     <string name="cider_link_invalid">Das ist kein öffentlicher Cider-Link. Prüfe ihn und füge ihn erneut ein.</string>
     <string name="cider_edit_link">Link bearbeiten</string>
     <string name="cider_nothing_playing">In Cider läuft gerade nichts</string>
-    <string name="cider_playing">Läuft in Cider</string>
-    <string name="cider_paused">In Cider pausiert</string>
-    <string name="cider_last_played">Zuletzt in Cider gespielt</string>
     <string name="cider_unreachable">Cider ist gerade nicht erreichbar. Neuer Versuch…</string>
     <string name="cider_link_not_found">Dieser Link wird nicht mehr geteilt. Füge einen neuen aus Cider ein.</string>
     <string name="cider_unsupported">Shift kann diesen Link noch nicht lesen.</string>
@@ -1916,6 +1913,6 @@
     <string name="cider_pair_busy">Cider bearbeitet gerade eine andere Anfrage. Versuche es gleich noch einmal.</string>
     <string name="cider_pair_unreachable">Cider ist unter dieser Adresse nicht erreichbar. Prüfe, ob Cider geöffnet ist und Verbindungen aus deinem Netzwerk erlaubt.</string>
     <string name="cider_address_invalid">Gib eine Adresse in deinem Netzwerk ein, z. B. my-pc.local.</string>
-    <string name="cider_seek">Position</string>
-    <string name="cider_volume">Lautstärke</string>
+    <string name="cider_open_player">Im Player öffnen</string>
+    <string name="cider_view_only">Die Steuerung funktioniert, wenn dein Computer im selben Netzwerk ist.</string>
 </resources>

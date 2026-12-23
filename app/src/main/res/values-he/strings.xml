@@ -1900,9 +1900,6 @@
     <string name="cider_link_invalid">זה לא קישור ציבורי של Cider. בדקו אותו והדביקו שוב.</string>
     <string name="cider_edit_link">עריכת הקישור</string>
     <string name="cider_nothing_playing">שום דבר לא מתנגן ב-Cider</string>
-    <string name="cider_playing">מתנגן ב-Cider</string>
-    <string name="cider_paused">מושהה ב-Cider</string>
-    <string name="cider_last_played">נוגן לאחרונה ב-Cider</string>
     <string name="cider_unreachable">אי אפשר להגיע ל-Cider כרגע. מנסה שוב…</string>
     <string name="cider_link_not_found">הקישור הזה כבר לא משותף. הדביקו קישור חדש מ-Cider.</string>
     <string name="cider_unsupported">Shift עדיין לא יכול לקרוא את הקישור הזה.</string>
@@ -1920,6 +1917,6 @@
     <string name="cider_pair_busy">Cider עסוק בבקשה אחרת. נסו שוב בעוד רגע.</string>
     <string name="cider_pair_unreachable">אי אפשר להגיע ל-Cider בכתובת הזו. ודאו ש-Cider פתוח ומאפשר חיבורים מהרשת שלכם.</string>
     <string name="cider_address_invalid">הזינו כתובת ברשת שלכם, למשל my-pc.local.</string>
-    <string name="cider_seek">מיקום</string>
-    <string name="cider_volume">עוצמת קול</string>
+    <string name="cider_open_player">פתיחה בנגן</string>
+    <string name="cider_view_only">השליטה פועלת כשהמחשב נמצא באותה רשת.</string>
 </resources>

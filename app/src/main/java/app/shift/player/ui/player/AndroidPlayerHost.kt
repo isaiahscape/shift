@@ -29,6 +29,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.shift.player.R
 import app.shift.player.data.NerdStats
+import app.shift.player.data.cider.CiderRemote
 import app.shift.player.ui.icons.SfIcons
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -40,10 +41,12 @@ import app.shift.player.data.model.Song
 import app.shift.player.ui.applemusic.SongMotionArt
 import app.shift.player.data.settings.AppSettings
 import app.shift.player.data.settings.NowPlayingLayout
+import app.shift.player.data.settings.TransitionWindow
 import app.shift.player.data.settings.LastPlayerScreen
 import app.shift.player.playback.AudioOutputStatus
 import app.shift.player.playback.AudioRouting
 import app.shift.player.playback.AutoMixVisualFeed
+import app.shift.player.playback.fromCider
 import app.shift.player.ui.mixit.MixItSheetRequest
 import app.shift.player.playback.MixItPreviewer
 import app.shift.player.playback.smart.MixItPair
@@ -70,6 +73,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import java.util.Locale
 import kotlin.math.roundToInt
+
+private val NoTransition = MutableStateFlow<TransitionWindow?>(null)
 
 /**
  * The phone's answers to [PlayerHost]: AppSettings,
@@ -188,7 +193,9 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override val smartMixView get() = AppSettings.smartMixView
         override val smartMixProgress get() = AppSettings.smartMixProgress
         override val smartMixPreview get() = AppSettings.smartMixPreview
-        override val smartTransitionWindow get() = AppSettings.smartTransitionWindow
+        // Planned for the song Shift has paused, not for the one Cider is playing.
+        override val smartTransitionWindow
+            get() = if (CiderRemote.inPlayer.value) NoTransition else AppSettings.smartTransitionWindow
         override val syncedLyrics get() = AppSettings.syncedLyrics
         override val autoRomanizeLyrics get() = AppSettings.autoRomanizeLyrics
         override val translationLanguage get() = AppSettings.translationLanguage
@@ -202,10 +209,12 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         }
     }
 
-    override suspend fun bestPartMs(song: Song): Long? =
-        BestParts.startFor(app, song)
+    override suspend fun bestPartMs(song: Song): Long? {
+        if (song.fromCider) return null
+        return BestParts.startFor(app, song)
             .takeIf { it.source != BestPartStart.Source.FALLBACK }
             ?.startMs
+    }
 
     @Composable
     override fun rememberRemoteArtworkUrl(song: Song?): String? =
@@ -220,9 +229,10 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         val outputs = rememberAndroidAudioOutputs()
         val cast by CastController.state.collectAsStateWithLifecycle()
         val watch by WearBridge.watchOutput.collectAsStateWithLifecycle()
+        val cider by CiderRemote.inPlayer.collectAsStateWithLifecycle()
         // While a receiver is the speaker no output of this phone is the one
-        // playing, so none of them is lit; the Cast or watch row is.
-        return if (cast.casting || watch.active) outputs.map { it.copy(isActive = false) } else outputs
+        // playing, so none of them is lit; the Cast, watch or Cider row is.
+        return if (cast.casting || watch.active || cider) outputs.map { it.copy(isActive = false) } else outputs
     }
 
     @Composable
@@ -234,6 +244,26 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         if (CastController.state.value.casting) CastController.disconnect(resumeHere = true)
         AudioRouting.select(id)
         WearBridge.leaveWatchOutput()
+        CiderRemote.leavePlayer()
+    }
+
+    override val remoteOutput: StateFlow<RemoteOutputUi> by lazy {
+        combine(
+            AppSettings.ciderLink,
+            AppSettings.ciderPc,
+            CiderRemote.inPlayer,
+            // Shift's music stops for Cider, which in a party would stop it for everybody.
+            ListenTogether.state.map { it.inParty }.distinctUntilChanged(),
+        ) { link, pc, active, inParty ->
+            RemoteOutputUi(available = CiderRemote.isConnected(link, pc) && !inParty, name = "Cider", active = active)
+        }.stateIn(scope, SharingStarted.Eagerly, RemoteOutputUi())
+    }
+
+    override fun selectRemoteOutput() {
+        // Neither hands the music back to this phone: it is about to be paused.
+        if (CastController.state.value.casting) CastController.disconnect(resumeHere = false)
+        WearBridge.leaveWatchOutput(resumeHere = false)
+        CiderRemote.enterPlayer()
     }
 
     override val watchOutput: StateFlow<WatchOutputUi> by lazy {
@@ -248,11 +278,12 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         // One speaker at a time: a receiver lets go first, quietly, and the
         // watch picks the queue up from where the phone's player is.
         if (CastController.state.value.casting) CastController.disconnect(resumeHere = false)
+        CiderRemote.leavePlayer()
         WearBridge.selectWatchOutput()
     }
 
     override val outputFormat: StateFlow<OutputFormatUi> by lazy {
-        combine(
+        val own = combine(
             AudioOutputStatus.current,
             BitPerfectOutput.status,
             NerdStats.current.map { it.isDsd() }.distinctUntilChanged(),
@@ -260,7 +291,9 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
             WearBridge.watchOutput.map { it.active }.distinctUntilChanged(),
         ) { status, bitPerfect, dsd, casting, watch ->
             status.toOutputFormat(bitPerfect, dsd, playingElsewhere = casting || watch)
-        }.stateIn(
+        }
+        // Cider's song never comes near this phone's output, so there is no format to tell.
+        combine(own, CiderRemote.inPlayer) { format, cider -> if (cider) OutputFormatUi() else format }.stateIn(
             scope,
             SharingStarted.Eagerly,
             AudioOutputStatus.current.value.toOutputFormat(
@@ -272,8 +305,15 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
     }
 
     override val party: StateFlow<PartyUi> by lazy {
-        ListenTogether.state
-            .map { it.toPartyUi() }
+        combine(
+            ListenTogether.state,
+            CiderRemote.inPlayer,
+            CiderRemote.latest.map { it?.canControl == true }.distinctUntilChanged(),
+        ) { state, cider, canControl ->
+            // Only the public link: shown like a party whose host has the controls.
+            state.toPartyUi().let { if (cider) it.copy(controlsLocked = !canControl) else it }
+        }
+            .distinctUntilChanged()
             .stateIn(scope, SharingStarted.Eagerly, ListenTogether.state.value.toPartyUi())
     }
 
@@ -453,7 +493,7 @@ private class CastAwareVolume(
         )
     }
 
-    override val level: StateFlow<Float> = combine(
+    private val ownLevel = combine(
         system.level,
         CastController.volume,
         CastController.state.map { it.casting },
@@ -470,10 +510,17 @@ private class CastAwareVolume(
             else -> phone
         }
     }
+
+    override val level: StateFlow<Float> = combine(
+        ownLevel,
+        CiderRemote.inPlayer,
+        CiderRemote.latest.map { it?.volume }.distinctUntilChanged(),
+    ) { own, cider, volume -> if (cider) volume ?: own else own }
         .stateIn(scope, SharingStarted.Eagerly, system.level.value)
 
     override fun set(level: Float) {
         when {
+            CiderRemote.inPlayer.value -> CiderRemote.setVolume(level)
             CastController.state.value.casting -> CastController.setVolume(level)
             WearBridge.watchOutput.value.active -> WearBridge.setWatchVolume(level)
             DacVolume.level.value != null -> DacVolume.set(level)

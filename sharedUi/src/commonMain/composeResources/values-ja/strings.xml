@@ -204,4 +204,5 @@
     <string name="back">戻る</string>
     <string name="close">閉じる</string>
     <string name="audio_pipeline_subtitle">デコーダーから出力までのリアルタイム信号経路</string>
+    <string name="remote_output_subtitle">パソコンの音楽を操作</string>
 </resources>

@@ -1701,9 +1701,6 @@
     <string name="cider_link_invalid">Cider 공개 링크가 아닙니다. 확인한 후 다시 붙여넣으세요.</string>
     <string name="cider_edit_link">링크 편집</string>
     <string name="cider_nothing_playing">Cider에서 재생 중인 곡이 없습니다</string>
-    <string name="cider_playing">Cider에서 재생 중</string>
-    <string name="cider_paused">Cider에서 일시정지됨</string>
-    <string name="cider_last_played">Cider에서 마지막으로 재생</string>
     <string name="cider_unreachable">지금은 Cider에 연결할 수 없습니다. 다시 시도하는 중…</string>
     <string name="cider_link_not_found">더 이상 공유되지 않는 링크입니다. Cider에서 새 링크를 붙여넣으세요.</string>
     <string name="cider_unsupported">Shift에서 아직 이 링크를 읽을 수 없습니다.</string>
@@ -1721,6 +1718,6 @@
     <string name="cider_pair_busy">Cider가 다른 요청을 처리 중입니다. 잠시 후 다시 시도하세요.</string>
     <string name="cider_pair_unreachable">이 주소로 Cider에 연결할 수 없습니다. Cider가 열려 있고 네트워크 연결을 허용하는지 확인하세요.</string>
     <string name="cider_address_invalid">my-pc.local과 같은 네트워크 주소를 입력하세요.</string>
-    <string name="cider_seek">재생 위치</string>
-    <string name="cider_volume">음량</string>
+    <string name="cider_open_player">재생 화면에서 열기</string>
+    <string name="cider_view_only">컴퓨터가 같은 네트워크에 있을 때 제어할 수 있습니다.</string>
 </resources>

@@ -205,4 +205,5 @@
     <string name="back">वापस</string>
     <string name="close">बंद करें</string>
     <string name="audio_pipeline_subtitle">डीकोडर से आउटपुट तक लाइव सिग्नल पाथ</string>
+    <string name="remote_output_subtitle">अपने कंप्यूटर का संगीत नियंत्रित करें</string>
 </resources>

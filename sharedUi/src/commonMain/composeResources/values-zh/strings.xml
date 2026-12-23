@@ -204,4 +204,5 @@
     <string name="back">返回</string>
     <string name="close">关闭</string>
     <string name="audio_pipeline_subtitle">实时信号路径，从解码器到输出</string>
+    <string name="remote_output_subtitle">控制电脑上的音乐</string>
 </resources>

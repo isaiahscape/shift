@@ -76,6 +76,7 @@ import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material.icons.outlined.SystemUpdate
 import app.shift.player.data.listentogether.ServerConnectionState
 import app.shift.player.ui.expressive.ExpressiveBars
+import app.shift.player.ui.expressive.orCider
 import app.shift.player.ui.expressive.MiniPlayerControls
 import app.shift.player.ui.expressive.MiniQueueSheet
 import app.shift.player.ui.expressive.PlayerQueueSheet
@@ -164,6 +165,7 @@ import app.shift.player.ui.components.VolumeHud
 import app.shift.player.ui.navigation.AppDestination
 import app.shift.player.ui.navigation.AppRoute
 import app.shift.player.ui.navigation.rememberPageBack
+import app.shift.player.ui.player.CiderNowPlaying
 import app.shift.player.ui.player.PlayerBackGesture
 import app.shift.player.ui.screens.EqualizerPresetPage
 import app.shift.player.ui.screens.SettingsChoicePage
@@ -235,7 +237,8 @@ import app.shift.player.ui.expressive.rememberCoverColors
 import app.shift.player.ui.components.HeldContextMenu
 import app.shift.player.ui.components.HeldItem
 import app.shift.player.playback.rememberMediaController
-import app.shift.player.playback.rememberPlayerReads
+import app.shift.player.playback.fromCider
+import app.shift.player.playback.rememberShownPlayer
 import app.shift.player.playback.setQueueDragActive
 import app.shift.player.ui.LocalPages
 import app.shift.player.ui.MainViewModel
@@ -820,7 +823,8 @@ private fun ShiftApp(
         viewModel = viewModel,
     )
     val controller = rememberMediaController()
-    val player = rememberPlayerReads(controller)
+    // Cider's while it is the output picked, so everything that shows a player shows the same one.
+    val player = rememberShownPlayer(controller)
     PlayerWindowEffects(
         showNowPlaying = showNowPlaying,
         hasCurrentSong = player.song != null,
@@ -1667,7 +1671,31 @@ private fun ShiftApp(
                         it.memberId == playback.startedBy
                     }?.displayName?.takeIf(String::isNotBlank)
             }
-        NowPlayingScreen(
+        if (song.fromCider) {
+            CiderNowPlaying(
+                song = song,
+                player = player,
+                viewModel = viewModel,
+                layout = nowPlayingLayout,
+                windowWidth = windowWidth,
+                windowHeight = windowHeight,
+                accountName = profileName.ifBlank { null },
+                lyricsOffsetOpen = showLyricsOffset,
+                onDismissLyricsOffset = { showLyricsOffset = false },
+                onOpenLayoutPicker = { showPlayerLayouts = true },
+                onToggleRotate = if (hostActivity != null) {
+                    { playerOrientationOverride = if (windowWidth > windowHeight) -1 else 1 }
+                } else null,
+                onOpenCider = {
+                    dismissPlayer()
+                    if (navigator.visibleRoute() != AppRoute.Cider) navigator.push(AppRoute.Cider)
+                },
+                onListenTogether = {
+                    listenTogetherAfterPlayer = true
+                    dismissPlayer()
+                },
+            )
+        } else NowPlayingScreen(
             song = song,
             wantsPlayback = controller?.playWhenReady ?: player.isPlaying,
             layout = nowPlayingLayout,
@@ -2815,7 +2843,7 @@ private fun ShiftApp(
                         // under the bars, and across the whole window from here.
                         // Called in this scope, which already holds all it is
                         // given, so the app's root is no larger for it.
-                        MiniQueueSheet(player = player, controller = controller, controlsLocked = controlsLocked)
+                        MiniQueueSheet(player = player, controller = controller.takeUnless { player.song.fromCider }, controlsLocked = controlsLocked)
                         QueueActionNoticeHost(queueNotice)
                         ExpressiveBars(
                             tabs = tabs.tabs,
@@ -2850,7 +2878,7 @@ private fun ShiftApp(
                                             Unit
                                         }
                                     },
-                            ),
+                            ).orCider(),
                             sideBySide = sideBySideChrome,
                             // Settings and what it opens are left by going back.
                             showTabs = !(route != null && AppRoute.Settings in navigator),
@@ -3262,7 +3290,7 @@ private fun ShiftApp(
                         nowPlaying(playerSong)
                     }
                     Isolated {
-                        PlayerQueueSheet(player = player, controller = controller, controlsLocked = controlsLocked)
+                        PlayerQueueSheet(player = player, controller = controller.takeUnless { player.song.fromCider }, controlsLocked = controlsLocked)
                     }
                     ExpressiveMenuPopover(
                         item = songActions?.takeIf { songMenuOrigin == null && menuFromPlayer },
@@ -4339,7 +4367,7 @@ private fun SettingsAndIntegrationRoute(
     with(chromeModals) {
         when (pageRoute) {
             AppRoute.Discord -> DiscordScreen(
-                song = player.song,
+                song = player.song?.takeUnless { it.fromCider },
                 positionMs = player.position.positionMs,
                 durationMs = player.durationMs,
                 onOpenLogin = { showDiscordLogin = true },

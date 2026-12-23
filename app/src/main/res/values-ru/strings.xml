@@ -1939,9 +1939,6 @@
     <string name="cider_link_invalid">Это не публичная ссылка Cider. Проверьте её и вставьте снова.</string>
     <string name="cider_edit_link">Изменить ссылку</string>
     <string name="cider_nothing_playing">В Cider ничего не играет</string>
-    <string name="cider_playing">Играет в Cider</string>
-    <string name="cider_paused">На паузе в Cider</string>
-    <string name="cider_last_played">Последнее в Cider</string>
     <string name="cider_unreachable">Сейчас нет связи с Cider. Повторяем попытку…</string>
     <string name="cider_link_not_found">Эта ссылка больше не доступна. Вставьте новую из Cider.</string>
     <string name="cider_unsupported">Shift пока не может прочитать эту ссылку.</string>
@@ -1959,6 +1956,6 @@
     <string name="cider_pair_busy">Cider занят другим запросом. Повторите попытку чуть позже.</string>
     <string name="cider_pair_unreachable">Не удаётся связаться с Cider по этому адресу. Проверьте, что Cider открыт и разрешает подключения из вашей сети.</string>
     <string name="cider_address_invalid">Введите адрес в вашей сети, например my-pc.local.</string>
-    <string name="cider_seek">Позиция</string>
-    <string name="cider_volume">Громкость</string>
+    <string name="cider_open_player">Открыть в плеере</string>
+    <string name="cider_view_only">Управление работает, когда компьютер в той же сети.</string>
 </resources>

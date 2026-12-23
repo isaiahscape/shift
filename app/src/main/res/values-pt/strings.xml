@@ -1898,9 +1898,6 @@
     <string name="cider_link_invalid">Este não é um link público do Cider. Verifique e cole novamente.</string>
     <string name="cider_edit_link">Editar link</string>
     <string name="cider_nothing_playing">Nada está tocando no Cider</string>
-    <string name="cider_playing">Tocando no Cider</string>
-    <string name="cider_paused">Pausado no Cider</string>
-    <string name="cider_last_played">Última reprodução no Cider</string>
     <string name="cider_unreachable">Não é possível acessar o Cider agora. Tentando novamente…</string>
     <string name="cider_link_not_found">Este link não é mais compartilhado. Cole um novo do Cider.</string>
     <string name="cider_unsupported">O Shift ainda não consegue ler este link.</string>
@@ -1918,6 +1915,6 @@
     <string name="cider_pair_busy">O Cider está ocupado com outra solicitação. Tente novamente em instantes.</string>
     <string name="cider_pair_unreachable">Não é possível acessar o Cider neste endereço. Verifique se o Cider está aberto e permite conexões da sua rede.</string>
     <string name="cider_address_invalid">Digite um endereço da sua rede, como my-pc.local.</string>
-    <string name="cider_seek">Posição</string>
-    <string name="cider_volume">Volume</string>
+    <string name="cider_open_player">Abrir no player</string>
+    <string name="cider_view_only">Os controles funcionam quando o computador está na mesma rede.</string>
 </resources>

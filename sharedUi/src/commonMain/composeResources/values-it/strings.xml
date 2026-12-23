@@ -205,4 +205,5 @@
     <string name="back">Indietro</string>
     <string name="close">Chiudi</string>
     <string name="audio_pipeline_subtitle">Percorso del segnale in tempo reale, dal decoder all\'uscita</string>
+    <string name="remote_output_subtitle">Controlla la musica sul tuo computer</string>
 </resources>

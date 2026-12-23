@@ -11,13 +11,17 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -43,6 +47,15 @@ object CiderRemote {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val refresh = Channel<Unit>(Channel.CONFLATED)
     private val sending = Mutex()
+    private val volumes = Channel<Float>(Channel.CONFLATED)
+
+    @Volatile
+    private var volumeSetAt = 0L
+
+    private val _latest = MutableStateFlow<CiderPlayback?>(null)
+
+    /** The last answer, for whoever only needs to look at it: unlike [state], collecting it asks for nothing. */
+    val latest: StateFlow<CiderPlayback?> = _latest.asStateFlow()
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val state: StateFlow<CiderState> = combine(AppSettings.ciderLink, AppSettings.ciderPc, ::Pair)
@@ -57,18 +70,62 @@ object CiderRemote {
             }
             ciderStates(source, SystemClock::elapsedRealtime) { ms -> withTimeoutOrNull(ms) { refresh.receive() } }
         }
+        .onEach { answer ->
+            if (answer == CiderState.Loading) return@onEach
+            val playback = (answer as? CiderState.Showing)?.playback
+            // An answer from before the volume was moved must not move it back.
+            val moving = SystemClock.elapsedRealtime() - volumeSetAt < VOLUME_HOLD_MS
+            _latest.update { old -> if (moving) playback?.copy(volume = old?.volume) else playback }
+        }
         // Outlasts a rotation, and then forgets: coming back must not flash an old song.
         .stateIn(scope, SharingStarted.WhileSubscribed(2_000, replayExpirationMillis = 0), CiderState.Loading)
 
+    private val picked = MutableStateFlow(false)
+
+    /** Whether Now Playing and the mini player are Cider's: it was picked as the output, and is still connected. */
+    val inPlayer: StateFlow<Boolean> =
+        combine(picked, AppSettings.ciderLink, AppSettings.ciderPc) { on, link, pc -> on && isConnected(link, pc) }
+            .stateIn(scope, SharingStarted.Eagerly, false)
+
+    fun enterPlayer() {
+        picked.value = true
+    }
+
+    fun leavePlayer() {
+        picked.value = false
+    }
+
+    fun isConnected(link: String, pc: CiderPc?): Boolean = link.isNotEmpty() || pc != null
+
+    init {
+        // Dragging asks for far more levels than are worth sending: only the newest waits.
+        scope.launch { for (level in volumes) sendNow(CiderCommand.SetVolume(level)) }
+        // Disconnected is let go of, rather than taken up again by the next connection.
+        scope.launch {
+            combine(AppSettings.ciderLink, AppSettings.ciderPc, ::isConnected).collect { if (!it) leavePlayer() }
+        }
+    }
+
+    fun setVolume(level: Float) {
+        if (_latest.value?.volume == null) return
+        volumeSetAt = SystemClock.elapsedRealtime()
+        _latest.update { it?.copy(volume = level) }
+        volumes.trySend(level)
+    }
+
     /** Sends [command] to the paired computer, after any sent before it, and then looks what came of it. */
     fun send(command: CiderCommand) {
-        val pc = AppSettings.ciderPc.value ?: return
         scope.launch {
-            sending.withLock { pcClient(pc).send(command) }
+            sendNow(command)
             // Cider answers before its player has caught up.
             delay(150)
             refresh.trySend(Unit)
         }
+    }
+
+    private suspend fun sendNow(command: CiderCommand) {
+        val pc = AppSettings.ciderPc.value ?: return
+        sending.withLock { pcClient(pc).send(command) }
     }
 
     suspend fun pair(url: HttpUrl): CiderPairing = pairWithCider(url, Http.transportClient, ::cleartextPermitted)
@@ -92,7 +149,9 @@ internal class CiderSource(
     private var pcAgainAt = 0L
 
     suspend fun read(): CiderReading {
-        val link = readLink ?: return readPc()
+        val link = readLink ?: return readPc().let {
+            if (it is CiderReading.Failed && it.problem == CiderProblem.Unreachable) it.copy(retryMs = PC_RETRY_MS) else it
+        }
         if (pcProblem == null || nowMs() >= pcAgainAt) {
             when (val reading = readPc()) {
                 is CiderReading.Read -> {
@@ -161,9 +220,11 @@ internal fun ciderStates(
     }
 }
 
-/** The link's own answers are good for 5 seconds. */
-internal const val POLL_MS = 5_000L
+/** Cider asks for its public link to be read every 10 to 15 seconds. */
+internal const val POLL_MS = 10_000L
 internal const val PC_POLL_MS = 1_000L
 internal const val PC_AGAIN_MS = 15_000L
+private const val PC_RETRY_MS = 5_000L
 internal const val GRACE_MS = 15_000L
 private const val MAX_RETRY_MS = 30_000L
+private const val VOLUME_HOLD_MS = 1_500L

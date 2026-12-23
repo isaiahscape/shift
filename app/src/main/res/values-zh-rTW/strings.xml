@@ -1868,9 +1868,6 @@
     <string name="cider_link_invalid">這不是 Cider 公開連結。請檢查後再貼上一次。</string>
     <string name="cider_edit_link">編輯連結</string>
     <string name="cider_nothing_playing">Cider 目前沒有播放任何內容</string>
-    <string name="cider_playing">正在 Cider 播放</string>
-    <string name="cider_paused">已在 Cider 暫停</string>
-    <string name="cider_last_played">上次在 Cider 播放</string>
     <string name="cider_unreachable">目前無法連線到 Cider。正在重試…</string>
     <string name="cider_link_not_found">這個連結已不再分享。請從 Cider 貼上新的連結。</string>
     <string name="cider_unsupported">Shift 還無法讀取這個連結。</string>
@@ -1888,6 +1885,6 @@
     <string name="cider_pair_busy">Cider 正在處理另一個要求。請稍後再試。</string>
     <string name="cider_pair_unreachable">無法透過此位址連線到 Cider。請確認 Cider 已開啟，並允許來自你網路的連線。</string>
     <string name="cider_address_invalid">請輸入你網路上的位址，例如 my-pc.local。</string>
-    <string name="cider_seek">播放位置</string>
-    <string name="cider_volume">音量</string>
+    <string name="cider_open_player">在「正在播放」中開啟</string>
+    <string name="cider_view_only">電腦與這部裝置在同一個網路時即可控制播放。</string>
 </resources>

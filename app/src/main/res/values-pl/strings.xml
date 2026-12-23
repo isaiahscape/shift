@@ -1945,9 +1945,6 @@
     <string name="cider_link_invalid">To nie jest publiczny link Cider. Sprawdź go i wklej ponownie.</string>
     <string name="cider_edit_link">Edytuj link</string>
     <string name="cider_nothing_playing">W Cider nic nie jest odtwarzane</string>
-    <string name="cider_playing">Odtwarzane w Cider</string>
-    <string name="cider_paused">Wstrzymane w Cider</string>
-    <string name="cider_last_played">Ostatnio odtwarzane w Cider</string>
     <string name="cider_unreachable">Nie można teraz połączyć się z Cider. Ponawianie…</string>
     <string name="cider_link_not_found">Ten link nie jest już udostępniany. Wklej nowy z Cider.</string>
     <string name="cider_unsupported">Shift nie może jeszcze odczytać tego linku.</string>
@@ -1965,6 +1962,6 @@
     <string name="cider_pair_busy">Cider obsługuje inną prośbę. Spróbuj ponownie za chwilę.</string>
     <string name="cider_pair_unreachable">Nie można połączyć się z Cider pod tym adresem. Sprawdź, czy Cider jest otwarty i zezwala na połączenia z Twojej sieci.</string>
     <string name="cider_address_invalid">Wpisz adres w swojej sieci, np. my-pc.local.</string>
-    <string name="cider_seek">Pozycja</string>
-    <string name="cider_volume">Głośność</string>
+    <string name="cider_open_player">Otwórz w odtwarzaczu</string>
+    <string name="cider_view_only">Sterowanie działa, gdy komputer jest w tej samej sieci.</string>
 </resources>

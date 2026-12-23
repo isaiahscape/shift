@@ -1780,9 +1780,6 @@
     <string name="cider_link_invalid">Đây không phải là liên kết công khai của Cider. Hãy kiểm tra rồi dán lại.</string>
     <string name="cider_edit_link">Sửa liên kết</string>
     <string name="cider_nothing_playing">Không có gì đang phát trong Cider</string>
-    <string name="cider_playing">Đang phát trong Cider</string>
-    <string name="cider_paused">Đã tạm dừng trong Cider</string>
-    <string name="cider_last_played">Phát gần nhất trong Cider</string>
     <string name="cider_unreachable">Hiện không thể kết nối với Cider. Đang thử lại…</string>
     <string name="cider_link_not_found">Liên kết này không còn được chia sẻ. Hãy dán liên kết mới từ Cider.</string>
     <string name="cider_unsupported">Shift chưa thể đọc liên kết này.</string>
@@ -1800,6 +1797,6 @@
     <string name="cider_pair_busy">Cider đang bận xử lý một yêu cầu khác. Hãy thử lại sau giây lát.</string>
     <string name="cider_pair_unreachable">Không thể kết nối với Cider tại địa chỉ này. Hãy kiểm tra xem Cider có đang mở và cho phép kết nối từ mạng của bạn không.</string>
     <string name="cider_address_invalid">Nhập một địa chỉ trong mạng của bạn, ví dụ my-pc.local.</string>
-    <string name="cider_seek">Vị trí</string>
-    <string name="cider_volume">Âm lượng</string>
+    <string name="cider_open_player">Mở trong trình phát</string>
+    <string name="cider_view_only">Có thể điều khiển khi máy tính ở cùng mạng.</string>
 </resources>

@@ -148,6 +148,15 @@ interface PlayerHost {
     /** Make the watch the speaker. */
     fun selectWatchOutput() = Unit
 
+    /**
+     * Another player this app shows and controls but plays none of: Cider, on
+     * the phone. Absent, and so never drawn, where there is none.
+     */
+    val remoteOutput: StateFlow<RemoteOutputUi> get() = NoRemote
+
+    /** Hand the player over to [remoteOutput]. */
+    fun selectRemoteOutput() = Unit
+
     /** The device picker the output drawer's Cast row opens, in the pipeline dialog's card. */
     @Composable
     fun CastDialog(hazeState: HazeState, onDismiss: () -> Unit) = Unit
@@ -209,6 +218,17 @@ interface PlayerHost {
 private val NoCast = MutableStateFlow(CastUi())
 
 private val NoWatch = MutableStateFlow(WatchOutputUi())
+
+private val NoRemote = MutableStateFlow(RemoteOutputUi())
+
+/** What the output drawer needs to draw the other player's row. */
+data class RemoteOutputUi(
+    val available: Boolean = false,
+    /** The other player's own name, the same in every language. */
+    val name: String = "",
+    /** The player is showing it. */
+    val active: Boolean = false,
+)
 
 /** What the output drawer needs to draw the watch's row. */
 data class WatchOutputUi(

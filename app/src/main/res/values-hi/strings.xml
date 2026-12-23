@@ -1896,9 +1896,6 @@
     <string name="cider_link_invalid">यह Cider का सार्वजनिक लिंक नहीं है। इसे जाँचकर फिर से पेस्ट करें।</string>
     <string name="cider_edit_link">लिंक बदलें</string>
     <string name="cider_nothing_playing">Cider में कुछ नहीं चल रहा है</string>
-    <string name="cider_playing">Cider में चल रहा है</string>
-    <string name="cider_paused">Cider में रुका हुआ है</string>
-    <string name="cider_last_played">Cider में पिछली बार चला</string>
     <string name="cider_unreachable">अभी Cider से कनेक्ट नहीं हो पा रहा। फिर से कोशिश हो रही है…</string>
     <string name="cider_link_not_found">यह लिंक अब शेयर नहीं किया जा रहा। Cider से नया लिंक पेस्ट करें।</string>
     <string name="cider_unsupported">Shift अभी इस लिंक को नहीं पढ़ सकता।</string>
@@ -1916,6 +1913,6 @@
     <string name="cider_pair_busy">Cider दूसरे अनुरोध में व्यस्त है। थोड़ी देर में फिर से कोशिश करें।</string>
     <string name="cider_pair_unreachable">इस पते पर Cider से कनेक्ट नहीं हो पा रहा। देखें कि Cider खुला है और आपके नेटवर्क से कनेक्शन की अनुमति देता है।</string>
     <string name="cider_address_invalid">अपने नेटवर्क का पता डालें, जैसे my-pc.local।</string>
-    <string name="cider_seek">स्थिति</string>
-    <string name="cider_volume">वॉल्यूम</string>
+    <string name="cider_open_player">प्लेयर में खोलें</string>
+    <string name="cider_view_only">जब आपका कंप्यूटर उसी नेटवर्क पर हो, तब नियंत्रण काम करते हैं।</string>
 </resources>

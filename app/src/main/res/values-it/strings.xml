@@ -1807,9 +1807,6 @@
     <string name="cider_link_invalid">Questo non è un link pubblico di Cider. Controllalo e incollalo di nuovo.</string>
     <string name="cider_edit_link">Modifica link</string>
     <string name="cider_nothing_playing">Nessuna riproduzione in corso in Cider</string>
-    <string name="cider_playing">In riproduzione in Cider</string>
-    <string name="cider_paused">In pausa in Cider</string>
-    <string name="cider_last_played">Ultimo ascolto in Cider</string>
     <string name="cider_unreachable">Cider non è raggiungibile al momento. Nuovo tentativo…</string>
     <string name="cider_link_not_found">Questo link non è più condiviso. Incollane uno nuovo da Cider.</string>
     <string name="cider_unsupported">Shift non può ancora leggere questo link.</string>
@@ -1827,6 +1824,6 @@
     <string name="cider_pair_busy">Cider sta gestendo un’altra richiesta. Riprova tra poco.</string>
     <string name="cider_pair_unreachable">Cider non è raggiungibile a questo indirizzo. Controlla che Cider sia aperto e consenta connessioni dalla tua rete.</string>
     <string name="cider_address_invalid">Inserisci un indirizzo della tua rete, come my-pc.local.</string>
-    <string name="cider_seek">Posizione</string>
-    <string name="cider_volume">Volume</string>
+    <string name="cider_open_player">Apri nel player</string>
+    <string name="cider_view_only">I controlli funzionano quando il computer è sulla stessa rete.</string>
 </resources>

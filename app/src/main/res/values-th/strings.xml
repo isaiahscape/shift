@@ -1846,9 +1846,6 @@
     <string name="cider_link_invalid">นี่ไม่ใช่ลิงก์สาธารณะของ Cider ตรวจสอบแล้ววางอีกครั้ง</string>
     <string name="cider_edit_link">แก้ไขลิงก์</string>
     <string name="cider_nothing_playing">ไม่มีเพลงที่กำลังเล่นใน Cider</string>
-    <string name="cider_playing">กำลังเล่นใน Cider</string>
-    <string name="cider_paused">หยุดชั่วคราวใน Cider</string>
-    <string name="cider_last_played">เล่นล่าสุดใน Cider</string>
     <string name="cider_unreachable">ยังเชื่อมต่อ Cider ไม่ได้ในขณะนี้ กำลังลองอีกครั้ง…</string>
     <string name="cider_link_not_found">ลิงก์นี้ไม่ได้แชร์แล้ว วางลิงก์ใหม่จาก Cider</string>
     <string name="cider_unsupported">Shift ยังอ่านลิงก์นี้ไม่ได้</string>
@@ -1866,6 +1863,6 @@
     <string name="cider_pair_busy">Cider กำลังจัดการคำขออื่น ลองอีกครั้งในอีกสักครู่</string>
     <string name="cider_pair_unreachable">เชื่อมต่อ Cider ที่ที่อยู่นี้ไม่ได้ ตรวจสอบว่า Cider เปิดอยู่และอนุญาตการเชื่อมต่อจากเครือข่ายของคุณ</string>
     <string name="cider_address_invalid">ป้อนที่อยู่ในเครือข่ายของคุณ เช่น my-pc.local</string>
-    <string name="cider_seek">ตำแหน่ง</string>
-    <string name="cider_volume">ระดับเสียง</string>
+    <string name="cider_open_player">เปิดในหน้าจอเล่นเพลง</string>
+    <string name="cider_view_only">ควบคุมได้เมื่อคอมพิวเตอร์อยู่ในเครือข่ายเดียวกัน</string>
 </resources>

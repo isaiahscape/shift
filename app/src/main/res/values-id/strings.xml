@@ -1868,9 +1868,6 @@
     <string name="cider_link_invalid">Ini bukan tautan publik Cider. Periksa lalu tempel lagi.</string>
     <string name="cider_edit_link">Edit tautan</string>
     <string name="cider_nothing_playing">Tidak ada yang diputar di Cider</string>
-    <string name="cider_playing">Diputar di Cider</string>
-    <string name="cider_paused">Dijeda di Cider</string>
-    <string name="cider_last_played">Terakhir diputar di Cider</string>
     <string name="cider_unreachable">Tidak dapat menjangkau Cider saat ini. Mencoba lagi…</string>
     <string name="cider_link_not_found">Tautan ini tidak lagi dibagikan. Tempel yang baru dari Cider.</string>
     <string name="cider_unsupported">Shift belum dapat membaca tautan ini.</string>
@@ -1888,6 +1885,6 @@
     <string name="cider_pair_busy">Cider sedang memproses permintaan lain. Coba lagi sebentar lagi.</string>
     <string name="cider_pair_unreachable">Tidak dapat menjangkau Cider di alamat ini. Pastikan Cider terbuka dan mengizinkan koneksi dari jaringan Anda.</string>
     <string name="cider_address_invalid">Masukkan alamat di jaringan Anda, seperti my-pc.local.</string>
-    <string name="cider_seek">Posisi</string>
-    <string name="cider_volume">Volume</string>
+    <string name="cider_open_player">Buka di pemutar</string>
+    <string name="cider_view_only">Kontrol berfungsi saat komputer Anda berada di jaringan yang sama.</string>
 </resources>
