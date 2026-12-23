@@ -1,0 +1,267 @@
+package app.shift.player.data.cider
+
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+
+/** A Cider the user approved Shift in. [token] only ever goes to [address], so the two are saved as one. */
+@Serializable
+data class CiderPc(val address: String, val token: String, val canSetVolume: Boolean = false)
+
+sealed interface CiderCommand {
+    data class SetPlaying(val playing: Boolean) : CiderCommand
+    data object Next : CiderCommand
+    data object Previous : CiderCommand
+    data class Seek(val positionMs: Long) : CiderCommand
+    data class SetVolume(val level: Float) : CiderCommand
+    data class SetShuffle(val on: Boolean) : CiderCommand
+    data class SetRepeat(val mode: CiderRepeat) : CiderCommand
+}
+
+/**
+ * The address of a computer running Cider, from what was typed, or null when
+ * it is not one. Plain `http` only on the home network, as the token travels
+ * with every request; anywhere else it has to be `https`.
+ */
+fun ciderPcUrl(raw: String): HttpUrl? {
+    val text = raw.trim()
+    if (text.isEmpty()) return null
+    val url = (if ("://" in text) text else "http://$text").toHttpUrlOrNull() ?: return null
+    if (url.username.isNotEmpty() || url.password.isNotEmpty()) return null
+    if (url.encodedPath != "/" || url.query != null || url.fragment != null) return null
+    if (url.isHttps) return url
+    if (!isHomeHost(url.host)) return null
+    return if (url.port == 80) url.newBuilder().port(CIDER_PORT).build() else url
+}
+
+private fun isHomeHost(host: String): Boolean {
+    if (':' in host) return host == "::1" || Regex("f[cd]..:.*|fe[89ab].:.*").matches(host)
+    val parts = host.split('.').map { it.toIntOrNull() }
+    if (parts.size != 4 || parts.any { it == null }) return '.' !in host || host.endsWith(".local")
+    val (a, b) = parts.map { it!! }
+    return a == 10 || a == 127 || (a == 172 && b in 16..31) || (a == 192 && b == 168) ||
+        (a == 169 && b == 254) || (a == 100 && b in 64..127)
+}
+
+/** Reads what the computer is playing. [atMs] is when that was true, on the phone's monotonic clock. */
+internal fun parseCiderPc(json: String, atMs: Long, canSetVolume: Boolean): CiderPlayback? {
+    val data = requireNotNull(ciderJson.decodeFromString<PcAnswer>(json).data) { "not a Cider answer" }
+    val song = data.nowPlaying ?: return null
+    val title = song.name?.takeIf { it.isNotBlank() } ?: return null
+    return CiderPlayback(
+        status = if (data.state == "playing") CiderStatus.Playing else CiderStatus.Paused,
+        title = title,
+        artist = song.artistName.orEmpty(),
+        album = song.albumName.orEmpty(),
+        artworkUrl = song.artwork?.url?.replace("{w}", "600")?.replace("{h}", "600")
+            ?.takeIf { it.startsWith("https://") },
+        durationMs = (song.durationInMillis ?: 0.0).toLong().coerceAtLeast(0),
+        positionMs = ((data.time?.currentTime ?: 0.0) * 1_000).toLong().coerceAtLeast(0),
+        anchorMs = atMs,
+        rate = data.rate?.takeIf { it.isFinite() && it > 0 } ?: 1.0,
+        shuffle = data.shuffleMode == true,
+        repeat = when (data.repeatMode) {
+            "one" -> CiderRepeat.One
+            "all" -> CiderRepeat.All
+            else -> CiderRepeat.Off
+        },
+        volume = data.volume?.toFloat()?.takeIf { canSetVolume && it in 0f..1f },
+        canControl = true,
+    )
+}
+
+/** Cider's own API on the computer: what is playing, and the controls. The token is never logged. */
+internal class CiderPcClient(
+    private val pc: CiderPc,
+    baseClient: OkHttpClient,
+    private val elapsedMs: () -> Long,
+    private val httpAllowed: (String) -> Boolean,
+) {
+    private val http = baseClient.forCider(TIMEOUT_SEC)
+
+    suspend fun read(): CiderReading {
+        val request = request("api/v2/playback") ?: return CiderReading.Failed(CiderProblem.HttpBlocked)
+        val sentAt = elapsedMs()
+        return try {
+            http.fetch(request) { response ->
+                val answeredAt = elapsedMs()
+                when {
+                    response.code == 401 || response.code == 403 -> CiderReading.Failed(CiderProblem.NotPaired)
+                    !response.isSuccessful -> CiderReading.Failed(CiderProblem.Unreachable)
+                    else -> CiderReading.Read(
+                        parseCiderPc(response.cappedText().orEmpty(), (sentAt + answeredAt) / 2, pc.canSetVolume),
+                        nextMs = PC_POLL_MS,
+                    )
+                }
+            }
+        } catch (_: IOException) {
+            CiderReading.Failed(CiderProblem.Unreachable)
+        } catch (_: IllegalArgumentException) {
+            // Something else answers at this address.
+            CiderReading.Failed(CiderProblem.Unreachable)
+        }
+    }
+
+    /**
+     * Sent once and never repeated: a lost answer must not skip two songs.
+     * Whether it worked shows in the next [read].
+     */
+    suspend fun send(command: CiderCommand) {
+        val request = when (command) {
+            is CiderCommand.SetPlaying -> request("api/v2/playback/${if (command.playing) "play" else "pause"}", "POST")
+            CiderCommand.Next -> request("api/v2/playback/next", "POST")
+            CiderCommand.Previous -> request("api/v2/playback/previous", "POST")
+            is CiderCommand.Seek -> request("api/v2/playback/seek", "POST") { put("position", command.positionMs / 1_000.0) }
+            is CiderCommand.SetVolume -> request("api/v2/audio/volume", "PATCH") { put("volume", command.level.coerceIn(0f, 1f)) }
+            is CiderCommand.SetShuffle -> request("api/v2/playback/shuffle", "PUT") { put("enabled", command.on) }
+            is CiderCommand.SetRepeat -> request("api/v2/playback/repeat", "PUT") {
+                put(
+                    "mode",
+                    when (command.mode) {
+                        CiderRepeat.Off -> "none"
+                        CiderRepeat.One -> "one"
+                        CiderRepeat.All -> "all"
+                    },
+                )
+            }
+        } ?: return
+        try {
+            http.fetch(request) { }
+        } catch (_: IOException) {
+            // The next read tells.
+        }
+    }
+
+    private fun request(path: String, method: String = "GET", body: JsonObjectBuilder.() -> Unit = {}): Request? {
+        val url = ciderPcUrl(pc.address)?.takeIf { it.isHttps || httpAllowed(it.toString()) } ?: return null
+        return Request.Builder()
+            .url(url.newBuilder().addPathSegments(path).build())
+            .header("apptoken", pc.token)
+            .method(method, if (method == "GET") null else buildJsonObject(body).asBody())
+            .build()
+    }
+
+    private companion object {
+        const val TIMEOUT_SEC = 4L
+    }
+}
+
+sealed interface CiderPairing {
+    data class Paired(val pc: CiderPc) : CiderPairing
+    data class Failed(val reason: Reason) : CiderPairing
+
+    enum class Reason { Unreachable, NotApproved, Busy, HttpBlocked }
+}
+
+/**
+ * Asks the Cider at [url] to let Shift in. Cider opens a window on the computer
+ * and answers once the user has decided there, or after two minutes. Only the
+ * controls are asked for: not the library, and not the account.
+ */
+internal suspend fun pairWithCider(
+    url: HttpUrl,
+    baseClient: OkHttpClient,
+    httpAllowed: (String) -> Boolean,
+): CiderPairing {
+    if (!url.isHttps && !httpAllowed(url.toString())) return CiderPairing.Failed(CiderPairing.Reason.HttpBlocked)
+    val request = Request.Builder()
+        .url(url.newBuilder().addPathSegments("api/v2/auth/request").build())
+        .post(
+            buildJsonObject {
+                put("app_name", "Shift")
+                putJsonArray("scopes") {
+                    add("playback")
+                    add("audio")
+                }
+            }.asBody(),
+        )
+        .build()
+    return try {
+        baseClient.forCider(PAIRING_SEC).fetch(request) { response ->
+            when (response.code) {
+                200 -> {
+                    val data = ciderJson.decodeFromString<PairAnswer>(response.cappedText().orEmpty()).data
+                    val token = data?.token?.takeIf { it.isNotBlank() }
+                    when {
+                        data == null || token == null -> CiderPairing.Failed(CiderPairing.Reason.Unreachable)
+                        // Each can be unticked in Cider's window. Without this one nothing works.
+                        "playback" !in data.scopes -> CiderPairing.Failed(CiderPairing.Reason.NotApproved)
+                        else -> CiderPairing.Paired(CiderPc(url.toString(), token, "audio" in data.scopes))
+                    }
+                }
+                403, 408 -> CiderPairing.Failed(CiderPairing.Reason.NotApproved)
+                409, 429 -> CiderPairing.Failed(CiderPairing.Reason.Busy)
+                else -> CiderPairing.Failed(CiderPairing.Reason.Unreachable)
+            }
+        }
+    } catch (_: IOException) {
+        CiderPairing.Failed(CiderPairing.Reason.Unreachable)
+    } catch (_: IllegalArgumentException) {
+        CiderPairing.Failed(CiderPairing.Reason.Unreachable)
+    }
+}
+
+/** No redirects, which could take the token elsewhere, and no silent second try of a command. */
+private fun OkHttpClient.forCider(timeoutSec: Long): OkHttpClient = newBuilder()
+    .cache(null)
+    .followRedirects(false)
+    .followSslRedirects(false)
+    .retryOnConnectionFailure(false)
+    .connectTimeout(3, TimeUnit.SECONDS)
+    .readTimeout(timeoutSec, TimeUnit.SECONDS)
+    .callTimeout(timeoutSec, TimeUnit.SECONDS)
+    .build()
+
+private fun JsonObject.asBody() = toString().toRequestBody("application/json".toMediaType())
+
+private const val CIDER_PORT = 10767
+
+/** Cider itself gives up after two minutes. */
+private const val PAIRING_SEC = 125L
+
+@Serializable
+private data class PcAnswer(val data: PcPlayback? = null)
+
+@Serializable
+private data class PcPlayback(
+    val state: String? = null,
+    val nowPlaying: PcSong? = null,
+    val time: PcTime? = null,
+    val volume: Double? = null,
+    val repeatMode: String? = null,
+    val shuffleMode: Boolean? = null,
+    val rate: Double? = null,
+)
+
+@Serializable
+private data class PcSong(
+    val name: String? = null,
+    val artistName: String? = null,
+    val albumName: String? = null,
+    val artwork: PcArtwork? = null,
+    val durationInMillis: Double? = null,
+)
+
+@Serializable
+private data class PcArtwork(val url: String? = null)
+
+@Serializable
+private data class PcTime(val currentTime: Double? = null)
+
+@Serializable
+private data class PairAnswer(val data: PairData? = null)
+
+@Serializable
+private data class PairData(val token: String? = null, val scopes: List<String> = emptyList())

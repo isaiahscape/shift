@@ -1,7 +1,5 @@
 package app.shift.player.data.cider
 
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runInterruptible
 import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -9,11 +7,28 @@ import okhttp3.Response
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
-enum class CiderProblem { Unreachable, LinkNotFound, Unsupported }
+enum class CiderProblem {
+    Unreachable,
+    LinkNotFound,
+    Unsupported,
+
+    /** Cider no longer takes the token: it was removed there. */
+    NotPaired,
+
+    /** Android keeps this build from sending plain http to that address. */
+    HttpBlocked,
+}
 
 internal sealed interface CiderReading {
-    /** [playback] is null when nothing is playing. */
-    data class Read(val playback: CiderPlayback?) : CiderReading
+    /**
+     * [playback] is null when nothing is playing. [pcProblem] is why the
+     * computer itself did not answer, when it is paired and the link did.
+     */
+    data class Read(
+        val playback: CiderPlayback?,
+        val pcProblem: CiderProblem? = null,
+        val nextMs: Long = POLL_MS,
+    ) : CiderReading
 
     /** [retryMs] is how long the server asked to be left alone. */
     data class Failed(val problem: CiderProblem, val retryMs: Long? = null) : CiderReading
@@ -39,12 +54,12 @@ internal class CiderLinkClient(
     private var etag: String? = null
     private var last: CiderPlayback? = null
 
-    suspend fun read(): CiderReading = runInterruptible(Dispatchers.IO) {
+    suspend fun read(): CiderReading {
         val request = Request.Builder().url(url)
             .apply { etag?.let { header("If-None-Match", it) } }
             .build()
-        try {
-            http.newCall(request).execute().use(::answer)
+        return try {
+            http.fetch(request, ::answer)
         } catch (_: IOException) {
             CiderReading.Failed(CiderProblem.Unreachable)
         }
@@ -63,10 +78,9 @@ internal class CiderLinkClient(
     }
 
     private fun parse(response: Response): CiderReading {
-        val source = response.body.source()
-        if (source.request(MAX_BYTES + 1)) return CiderReading.Failed(CiderProblem.Unsupported)
+        val text = response.cappedText() ?: return CiderReading.Failed(CiderProblem.Unsupported)
         val playback = try {
-            parseCiderPlayback(source.readUtf8(), response.headers.getDate("Date")?.time, elapsedMs())
+            parseCiderPlayback(text, response.headers.getDate("Date")?.time, elapsedMs())
         } catch (_: IllegalArgumentException) {
             return CiderReading.Failed(CiderProblem.Unsupported)
         }
@@ -78,6 +92,5 @@ internal class CiderLinkClient(
     private companion object {
         const val TIMEOUT_SEC = 8L
         const val DEFAULT_WAIT_SEC = 30L
-        const val MAX_BYTES = 256L * 1024
     }
 }

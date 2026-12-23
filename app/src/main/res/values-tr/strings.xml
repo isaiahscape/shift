@@ -1831,4 +1831,20 @@
     <string name="cider_unreachable">Şu anda Cider\'a ulaşılamıyor. Yeniden deneniyor…</string>
     <string name="cider_link_not_found">Bu bağlantı artık paylaşılmıyor. Cider\'dan yeni bir bağlantı yapıştırın.</string>
     <string name="cider_unsupported">Shift bu bağlantıyı henüz okuyamıyor.</string>
+    <string name="cider_add_link">Herkese açık bağlantı ekle</string>
+    <string name="cider_link_subtitle">Evden uzaktayken bile çalan şarkıyı gösterir</string>
+    <string name="cider_control">Cider\'ı kontrol et</string>
+    <string name="cider_control_subtitle">Ev ağınızda bu cihazdan çalın, duraklatın ve atlayın</string>
+    <string name="cider_pc_away">Şu anda bilgisayarınıza ulaşılamıyor</string>
+    <string name="cider_pair_again">Cider artık Shift\'i tanımıyor. Yeniden eşleştirin.</string>
+    <string name="cider_http_blocked">Sayı yerine bilgisayarınızın .local ile biten adını kullanın.</string>
+    <string name="cider_pair_message">Bilgisayarınızın adresini girin. Ardından Cider\'ın açtığı pencerede Shift\'e izin verin.</string>
+    <string name="cider_pair">Eşleştir</string>
+    <string name="cider_pair_waiting">Bilgisayarınızdaki Cider\'da Shift\'e izin verin.</string>
+    <string name="cider_pair_denied">Shift\'e Cider\'da izin verilmedi.</string>
+    <string name="cider_pair_busy">Cider başka bir istekle meşgul. Biraz sonra yeniden deneyin.</string>
+    <string name="cider_pair_unreachable">Bu adreste Cider\'a ulaşılamıyor. Cider\'ın açık olduğunu ve ağınızdan bağlantılara izin verdiğini kontrol edin.</string>
+    <string name="cider_address_invalid">Ağınızdaki bir adresi girin, örneğin my-pc.local.</string>
+    <string name="cider_seek">Konum</string>
+    <string name="cider_volume">Ses düzeyi</string>
 </resources>

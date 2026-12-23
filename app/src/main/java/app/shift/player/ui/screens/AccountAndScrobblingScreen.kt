@@ -36,6 +36,7 @@ fun AccountAndScrobblingScreen(
     val listenBrainzToken by AppSettings.listenBrainzToken.collectAsStateWithLifecycle()
     val listenBrainzPrimaryArtistOnly by AppSettings.listenBrainzPrimaryArtistOnly.collectAsStateWithLifecycle()
     val ciderLink by AppSettings.ciderLink.collectAsStateWithLifecycle()
+    val ciderPc by AppSettings.ciderPc.collectAsStateWithLifecycle()
     val discordToken by AppSettings.discordToken.collectAsStateWithLifecycle()
     val discordUsername by AppSettings.discordUsername.collectAsStateWithLifecycle()
     val discordRpcEnabled by AppSettings.discordRpcEnabled.collectAsStateWithLifecycle()
@@ -113,7 +114,7 @@ fun AccountAndScrobblingScreen(
             SettingsRow(
                 icon = SfIcons.MusicNote,
                 title = "Cider",
-                subtitle = stringResource(if (ciderLink.isEmpty()) R.string.tap_to_connect else R.string.connected),
+                subtitle = stringResource(if (ciderLink.isEmpty() && ciderPc == null) R.string.tap_to_connect else R.string.connected),
                 onClick = onOpenCider,
             )
         }

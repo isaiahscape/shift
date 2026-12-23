@@ -1786,4 +1786,20 @@
     <string name="cider_unreachable">Hiện không thể kết nối với Cider. Đang thử lại…</string>
     <string name="cider_link_not_found">Liên kết này không còn được chia sẻ. Hãy dán liên kết mới từ Cider.</string>
     <string name="cider_unsupported">Shift chưa thể đọc liên kết này.</string>
+    <string name="cider_add_link">Thêm liên kết công khai</string>
+    <string name="cider_link_subtitle">Hiển thị bài hát hiện tại, kể cả khi xa nhà</string>
+    <string name="cider_control">Điều khiển Cider</string>
+    <string name="cider_control_subtitle">Phát, tạm dừng và chuyển bài từ thiết bị này trên mạng gia đình</string>
+    <string name="cider_pc_away">Hiện không thể kết nối với máy tính của bạn</string>
+    <string name="cider_pair_again">Cider không còn nhận ra Shift. Hãy ghép nối lại.</string>
+    <string name="cider_http_blocked">Hãy dùng tên máy tính kết thúc bằng .local thay cho địa chỉ số.</string>
+    <string name="cider_pair_message">Nhập địa chỉ máy tính của bạn. Sau đó cho phép Shift trong cửa sổ mà Cider mở.</string>
+    <string name="cider_pair">Ghép nối</string>
+    <string name="cider_pair_waiting">Hãy cho phép Shift trong Cider trên máy tính của bạn.</string>
+    <string name="cider_pair_denied">Shift chưa được cho phép trong Cider.</string>
+    <string name="cider_pair_busy">Cider đang bận xử lý một yêu cầu khác. Hãy thử lại sau giây lát.</string>
+    <string name="cider_pair_unreachable">Không thể kết nối với Cider tại địa chỉ này. Hãy kiểm tra xem Cider có đang mở và cho phép kết nối từ mạng của bạn không.</string>
+    <string name="cider_address_invalid">Nhập một địa chỉ trong mạng của bạn, ví dụ my-pc.local.</string>
+    <string name="cider_seek">Vị trí</string>
+    <string name="cider_volume">Âm lượng</string>
 </resources>

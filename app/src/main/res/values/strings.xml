@@ -1721,4 +1721,20 @@
     <string name="cider_unreachable">Can\'t reach Cider right now. Trying again…</string>
     <string name="cider_link_not_found">This link is no longer shared. Paste a new one from Cider.</string>
     <string name="cider_unsupported">Shift can\'t read this link yet.</string>
+    <string name="cider_add_link">Add public link</string>
+    <string name="cider_link_subtitle">Shows the current song, even away from home</string>
+    <string name="cider_control">Control Cider</string>
+    <string name="cider_control_subtitle">Play, pause and skip from this device on your home network</string>
+    <string name="cider_pc_away">Can\'t reach your computer right now</string>
+    <string name="cider_pair_again">Cider no longer recognizes Shift. Pair again.</string>
+    <string name="cider_http_blocked">Use your computer\'s name ending in .local instead of a number.</string>
+    <string name="cider_pair_message">Enter your computer\'s address. Then allow Shift in the window Cider opens.</string>
+    <string name="cider_pair">Pair</string>
+    <string name="cider_pair_waiting">Allow Shift in Cider on your computer.</string>
+    <string name="cider_pair_denied">Shift wasn\'t allowed in Cider.</string>
+    <string name="cider_pair_busy">Cider is busy with another request. Try again in a moment.</string>
+    <string name="cider_pair_unreachable">Can\'t reach Cider at this address. Check that Cider is open and allows connections from your network.</string>
+    <string name="cider_address_invalid">Enter an address on your network, like my-pc.local.</string>
+    <string name="cider_seek">Position</string>
+    <string name="cider_volume">Volume</string>
 </resources>

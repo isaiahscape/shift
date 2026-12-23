@@ -1707,4 +1707,20 @@
     <string name="cider_unreachable">지금은 Cider에 연결할 수 없습니다. 다시 시도하는 중…</string>
     <string name="cider_link_not_found">더 이상 공유되지 않는 링크입니다. Cider에서 새 링크를 붙여넣으세요.</string>
     <string name="cider_unsupported">Shift에서 아직 이 링크를 읽을 수 없습니다.</string>
+    <string name="cider_add_link">공개 링크 추가</string>
+    <string name="cider_link_subtitle">집 밖에서도 현재 곡을 표시합니다</string>
+    <string name="cider_control">Cider 제어</string>
+    <string name="cider_control_subtitle">홈 네트워크에서 이 기기로 재생, 일시정지, 건너뛰기를 할 수 있습니다</string>
+    <string name="cider_pc_away">지금은 컴퓨터에 연결할 수 없습니다</string>
+    <string name="cider_pair_again">Cider가 더 이상 Shift를 인식하지 않습니다. 다시 페어링하세요.</string>
+    <string name="cider_http_blocked">숫자 주소 대신 .local로 끝나는 컴퓨터 이름을 사용하세요.</string>
+    <string name="cider_pair_message">컴퓨터 주소를 입력한 다음 Cider에서 열리는 창에서 Shift를 허용하세요.</string>
+    <string name="cider_pair">페어링</string>
+    <string name="cider_pair_waiting">컴퓨터의 Cider에서 Shift를 허용하세요.</string>
+    <string name="cider_pair_denied">Cider에서 Shift가 허용되지 않았습니다.</string>
+    <string name="cider_pair_busy">Cider가 다른 요청을 처리 중입니다. 잠시 후 다시 시도하세요.</string>
+    <string name="cider_pair_unreachable">이 주소로 Cider에 연결할 수 없습니다. Cider가 열려 있고 네트워크 연결을 허용하는지 확인하세요.</string>
+    <string name="cider_address_invalid">my-pc.local과 같은 네트워크 주소를 입력하세요.</string>
+    <string name="cider_seek">재생 위치</string>
+    <string name="cider_volume">음량</string>
 </resources>

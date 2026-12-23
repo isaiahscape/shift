@@ -1951,4 +1951,20 @@
     <string name="cider_unreachable">Nie można teraz połączyć się z Cider. Ponawianie…</string>
     <string name="cider_link_not_found">Ten link nie jest już udostępniany. Wklej nowy z Cider.</string>
     <string name="cider_unsupported">Shift nie może jeszcze odczytać tego linku.</string>
+    <string name="cider_add_link">Dodaj publiczny link</string>
+    <string name="cider_link_subtitle">Pokazuje bieżący utwór, także poza domem</string>
+    <string name="cider_control">Steruj Cider</string>
+    <string name="cider_control_subtitle">Odtwarzaj, wstrzymuj i pomijaj utwory z tego urządzenia w sieci domowej</string>
+    <string name="cider_pc_away">Nie można teraz połączyć się z komputerem</string>
+    <string name="cider_pair_again">Cider nie rozpoznaje już Shift. Sparuj ponownie.</string>
+    <string name="cider_http_blocked">Użyj nazwy komputera z końcówką .local zamiast adresu liczbowego.</string>
+    <string name="cider_pair_message">Wpisz adres komputera, a potem zezwól na Shift w oknie, które otworzy Cider.</string>
+    <string name="cider_pair">Sparuj</string>
+    <string name="cider_pair_waiting">Zezwól na Shift w Cider na komputerze.</string>
+    <string name="cider_pair_denied">Nie zezwolono na Shift w Cider.</string>
+    <string name="cider_pair_busy">Cider obsługuje inną prośbę. Spróbuj ponownie za chwilę.</string>
+    <string name="cider_pair_unreachable">Nie można połączyć się z Cider pod tym adresem. Sprawdź, czy Cider jest otwarty i zezwala na połączenia z Twojej sieci.</string>
+    <string name="cider_address_invalid">Wpisz adres w swojej sieci, np. my-pc.local.</string>
+    <string name="cider_seek">Pozycja</string>
+    <string name="cider_volume">Głośność</string>
 </resources>

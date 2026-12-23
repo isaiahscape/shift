@@ -1945,4 +1945,20 @@
     <string name="cider_unreachable">Сейчас нет связи с Cider. Повторяем попытку…</string>
     <string name="cider_link_not_found">Эта ссылка больше не доступна. Вставьте новую из Cider.</string>
     <string name="cider_unsupported">Shift пока не может прочитать эту ссылку.</string>
+    <string name="cider_add_link">Добавить публичную ссылку</string>
+    <string name="cider_link_subtitle">Показывает текущую песню, даже вне дома</string>
+    <string name="cider_control">Управление Cider</string>
+    <string name="cider_control_subtitle">Воспроизведение, пауза и переключение песен с этого устройства в домашней сети</string>
+    <string name="cider_pc_away">Сейчас нет связи с компьютером</string>
+    <string name="cider_pair_again">Cider больше не узнаёт Shift. Выполните сопряжение снова.</string>
+    <string name="cider_http_blocked">Используйте имя компьютера с окончанием .local вместо числового адреса.</string>
+    <string name="cider_pair_message">Введите адрес компьютера, затем разрешите Shift в окне, которое откроет Cider.</string>
+    <string name="cider_pair">Сопрячь</string>
+    <string name="cider_pair_waiting">Разрешите Shift в Cider на компьютере.</string>
+    <string name="cider_pair_denied">Shift не получил разрешения в Cider.</string>
+    <string name="cider_pair_busy">Cider занят другим запросом. Повторите попытку чуть позже.</string>
+    <string name="cider_pair_unreachable">Не удаётся связаться с Cider по этому адресу. Проверьте, что Cider открыт и разрешает подключения из вашей сети.</string>
+    <string name="cider_address_invalid">Введите адрес в вашей сети, например my-pc.local.</string>
+    <string name="cider_seek">Позиция</string>
+    <string name="cider_volume">Громкость</string>
 </resources>

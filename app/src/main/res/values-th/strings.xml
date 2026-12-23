@@ -1852,4 +1852,20 @@
     <string name="cider_unreachable">ยังเชื่อมต่อ Cider ไม่ได้ในขณะนี้ กำลังลองอีกครั้ง…</string>
     <string name="cider_link_not_found">ลิงก์นี้ไม่ได้แชร์แล้ว วางลิงก์ใหม่จาก Cider</string>
     <string name="cider_unsupported">Shift ยังอ่านลิงก์นี้ไม่ได้</string>
+    <string name="cider_add_link">เพิ่มลิงก์สาธารณะ</string>
+    <string name="cider_link_subtitle">แสดงเพลงปัจจุบัน แม้อยู่นอกบ้าน</string>
+    <string name="cider_control">ควบคุม Cider</string>
+    <string name="cider_control_subtitle">เล่น หยุดชั่วคราว และข้ามเพลงจากอุปกรณ์นี้บนเครือข่ายในบ้าน</string>
+    <string name="cider_pc_away">ยังเชื่อมต่อคอมพิวเตอร์ของคุณไม่ได้ในขณะนี้</string>
+    <string name="cider_pair_again">Cider ไม่รู้จัก Shift แล้ว จับคู่อีกครั้ง</string>
+    <string name="cider_http_blocked">ใช้ชื่อคอมพิวเตอร์ที่ลงท้ายด้วย .local แทนตัวเลข</string>
+    <string name="cider_pair_message">ป้อนที่อยู่คอมพิวเตอร์ของคุณ แล้วอนุญาต Shift ในหน้าต่างที่ Cider เปิด</string>
+    <string name="cider_pair">จับคู่</string>
+    <string name="cider_pair_waiting">อนุญาต Shift ใน Cider บนคอมพิวเตอร์ของคุณ</string>
+    <string name="cider_pair_denied">Shift ไม่ได้รับอนุญาตใน Cider</string>
+    <string name="cider_pair_busy">Cider กำลังจัดการคำขออื่น ลองอีกครั้งในอีกสักครู่</string>
+    <string name="cider_pair_unreachable">เชื่อมต่อ Cider ที่ที่อยู่นี้ไม่ได้ ตรวจสอบว่า Cider เปิดอยู่และอนุญาตการเชื่อมต่อจากเครือข่ายของคุณ</string>
+    <string name="cider_address_invalid">ป้อนที่อยู่ในเครือข่ายของคุณ เช่น my-pc.local</string>
+    <string name="cider_seek">ตำแหน่ง</string>
+    <string name="cider_volume">ระดับเสียง</string>
 </resources>

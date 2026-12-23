@@ -1874,4 +1874,20 @@
     <string name="cider_unreachable">Tidak dapat menjangkau Cider saat ini. Mencoba lagi…</string>
     <string name="cider_link_not_found">Tautan ini tidak lagi dibagikan. Tempel yang baru dari Cider.</string>
     <string name="cider_unsupported">Shift belum dapat membaca tautan ini.</string>
+    <string name="cider_add_link">Tambahkan tautan publik</string>
+    <string name="cider_link_subtitle">Menampilkan lagu saat ini, bahkan saat jauh dari rumah</string>
+    <string name="cider_control">Kontrol Cider</string>
+    <string name="cider_control_subtitle">Putar, jeda, dan lewati lagu dari perangkat ini di jaringan rumah Anda</string>
+    <string name="cider_pc_away">Tidak dapat menjangkau komputer Anda saat ini</string>
+    <string name="cider_pair_again">Cider tidak lagi mengenali Shift. Sandingkan lagi.</string>
+    <string name="cider_http_blocked">Gunakan nama komputer Anda yang berakhiran .local, bukan angka.</string>
+    <string name="cider_pair_message">Masukkan alamat komputer Anda. Lalu izinkan Shift di jendela yang dibuka Cider.</string>
+    <string name="cider_pair">Sandingkan</string>
+    <string name="cider_pair_waiting">Izinkan Shift di Cider pada komputer Anda.</string>
+    <string name="cider_pair_denied">Shift tidak diizinkan di Cider.</string>
+    <string name="cider_pair_busy">Cider sedang memproses permintaan lain. Coba lagi sebentar lagi.</string>
+    <string name="cider_pair_unreachable">Tidak dapat menjangkau Cider di alamat ini. Pastikan Cider terbuka dan mengizinkan koneksi dari jaringan Anda.</string>
+    <string name="cider_address_invalid">Masukkan alamat di jaringan Anda, seperti my-pc.local.</string>
+    <string name="cider_seek">Posisi</string>
+    <string name="cider_volume">Volume</string>
 </resources>

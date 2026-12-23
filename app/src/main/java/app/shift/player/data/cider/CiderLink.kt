@@ -7,10 +7,13 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 enum class CiderStatus { Playing, Paused, LastPlayed }
 
+enum class CiderRepeat { Off, One, All }
+
 /**
- * The song in Cider, the desktop player, as its public link tells it. For
- * display only: it never becomes a `Song`, so it is not played, queued,
- * scrobbled or added to the listening history.
+ * The song in Cider, the desktop player, as its public link
+ * ([parseCiderPlayback]) or the computer itself ([parseCiderPc]) tells it. It
+ * never becomes a `Song`, so Shift does not play, queue or scrobble it, or add
+ * it to the listening history.
  *
  * [positionMs] was true at [anchorMs] on the phone's own monotonic clock.
  */
@@ -25,7 +28,11 @@ data class CiderPlayback(
     val anchorMs: Long,
     val rate: Double = 1.0,
     val shuffle: Boolean = false,
-    val repeat: Boolean = false,
+    val repeat: CiderRepeat = CiderRepeat.Off,
+    /** 0 to 1, or null where it can't be set from here. */
+    val volume: Float? = null,
+    /** Whether it came from the computer, which also takes a [CiderCommand]. */
+    val canControl: Boolean = false,
 ) {
     /** Where the song is at [nowMs], counted on from the last answer. */
     fun positionAt(nowMs: Long): Long {
@@ -89,11 +96,15 @@ internal fun parseCiderPlayback(json: String, serverNowMs: Long?, receivedAtMs: 
         anchorMs = receivedAtMs,
         rate = rate,
         shuffle = playback?.shuffle == true,
-        repeat = playback?.repeat.let { it != null && it != "off" },
+        repeat = when (playback?.repeat) {
+            null, "off" -> CiderRepeat.Off
+            "one" -> CiderRepeat.One
+            else -> CiderRepeat.All
+        },
     )
 }
 
-private val ciderJson = Json {
+internal val ciderJson = Json {
     ignoreUnknownKeys = true
     coerceInputValues = true
 }

@@ -1906,4 +1906,20 @@
     <string name="cider_unreachable">אי אפשר להגיע ל-Cider כרגע. מנסה שוב…</string>
     <string name="cider_link_not_found">הקישור הזה כבר לא משותף. הדביקו קישור חדש מ-Cider.</string>
     <string name="cider_unsupported">Shift עדיין לא יכול לקרוא את הקישור הזה.</string>
+    <string name="cider_add_link">הוספת קישור ציבורי</string>
+    <string name="cider_link_subtitle">מציג את השיר הנוכחי, גם מחוץ לבית</string>
+    <string name="cider_control">שליטה ב-Cider</string>
+    <string name="cider_control_subtitle">ניגון, השהיה ודילוג מהמכשיר הזה ברשת הביתית</string>
+    <string name="cider_pc_away">אי אפשר להגיע למחשב כרגע</string>
+    <string name="cider_pair_again">Cider כבר לא מזהה את Shift. בצעו צימוד מחדש.</string>
+    <string name="cider_http_blocked">השתמשו בשם המחשב שמסתיים ב-‎.local במקום במספר.</string>
+    <string name="cider_pair_message">הזינו את כתובת המחשב. לאחר מכן אשרו את Shift בחלון ש-Cider פותח.</string>
+    <string name="cider_pair">צימוד</string>
+    <string name="cider_pair_waiting">אשרו את Shift ב-Cider במחשב.</string>
+    <string name="cider_pair_denied">Shift לא אושר ב-Cider.</string>
+    <string name="cider_pair_busy">Cider עסוק בבקשה אחרת. נסו שוב בעוד רגע.</string>
+    <string name="cider_pair_unreachable">אי אפשר להגיע ל-Cider בכתובת הזו. ודאו ש-Cider פתוח ומאפשר חיבורים מהרשת שלכם.</string>
+    <string name="cider_address_invalid">הזינו כתובת ברשת שלכם, למשל my-pc.local.</string>
+    <string name="cider_seek">מיקום</string>
+    <string name="cider_volume">עוצמת קול</string>
 </resources>

@@ -1904,4 +1904,20 @@
     <string name="cider_unreachable">Não é possível acessar o Cider agora. Tentando novamente…</string>
     <string name="cider_link_not_found">Este link não é mais compartilhado. Cole um novo do Cider.</string>
     <string name="cider_unsupported">O Shift ainda não consegue ler este link.</string>
+    <string name="cider_add_link">Adicionar link público</string>
+    <string name="cider_link_subtitle">Mostra a música atual, mesmo fora de casa</string>
+    <string name="cider_control">Controlar o Cider</string>
+    <string name="cider_control_subtitle">Reproduza, pause e pule músicas neste dispositivo na sua rede doméstica</string>
+    <string name="cider_pc_away">Não é possível acessar seu computador agora</string>
+    <string name="cider_pair_again">O Cider não reconhece mais o Shift. Pareie novamente.</string>
+    <string name="cider_http_blocked">Use o nome do seu computador terminado em .local em vez de um número.</string>
+    <string name="cider_pair_message">Digite o endereço do seu computador. Depois, permita o Shift na janela que o Cider abrir.</string>
+    <string name="cider_pair">Parear</string>
+    <string name="cider_pair_waiting">Permita o Shift no Cider no seu computador.</string>
+    <string name="cider_pair_denied">O Shift não foi permitido no Cider.</string>
+    <string name="cider_pair_busy">O Cider está ocupado com outra solicitação. Tente novamente em instantes.</string>
+    <string name="cider_pair_unreachable">Não é possível acessar o Cider neste endereço. Verifique se o Cider está aberto e permite conexões da sua rede.</string>
+    <string name="cider_address_invalid">Digite um endereço da sua rede, como my-pc.local.</string>
+    <string name="cider_seek">Posição</string>
+    <string name="cider_volume">Volume</string>
 </resources>

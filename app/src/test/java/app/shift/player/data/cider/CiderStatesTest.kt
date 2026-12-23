@@ -66,6 +66,6 @@ class CiderStatesTest {
     fun `nothing playing is an answer, not a failure`() = runTest {
         answer = CiderReading.Read(null)
         watch()
-        assertEquals(CiderState.NothingPlaying, states.last())
+        assertEquals(CiderState.NothingPlaying(), states.last())
     }
 }

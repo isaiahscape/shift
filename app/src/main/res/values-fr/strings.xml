@@ -1903,4 +1903,20 @@
     <string name="cider_unreachable">Cider est injoignable pour le moment. Nouvel essai…</string>
     <string name="cider_link_not_found">Ce lien n’est plus partagé. Collez-en un nouveau depuis Cider.</string>
     <string name="cider_unsupported">Shift ne peut pas encore lire ce lien.</string>
+    <string name="cider_add_link">Ajouter un lien public</string>
+    <string name="cider_link_subtitle">Affiche le titre en cours, même hors de chez vous</string>
+    <string name="cider_control">Contrôler Cider</string>
+    <string name="cider_control_subtitle">Lecture, pause et changement de titre depuis cet appareil sur votre réseau domestique</string>
+    <string name="cider_pc_away">Votre ordinateur est injoignable pour le moment</string>
+    <string name="cider_pair_again">Cider ne reconnaît plus Shift. Associez-le à nouveau.</string>
+    <string name="cider_http_blocked">Utilisez le nom de votre ordinateur se terminant par .local plutôt qu’un numéro.</string>
+    <string name="cider_pair_message">Saisissez l’adresse de votre ordinateur, puis autorisez Shift dans la fenêtre ouverte par Cider.</string>
+    <string name="cider_pair">Associer</string>
+    <string name="cider_pair_waiting">Autorisez Shift dans Cider sur votre ordinateur.</string>
+    <string name="cider_pair_denied">Shift n’a pas été autorisé dans Cider.</string>
+    <string name="cider_pair_busy">Cider traite une autre demande. Réessayez dans un instant.</string>
+    <string name="cider_pair_unreachable">Cider est injoignable à cette adresse. Vérifiez que Cider est ouvert et autorise les connexions depuis votre réseau.</string>
+    <string name="cider_address_invalid">Saisissez une adresse de votre réseau, comme my-pc.local.</string>
+    <string name="cider_seek">Position</string>
+    <string name="cider_volume">Volume</string>
 </resources>

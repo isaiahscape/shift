@@ -1874,4 +1874,20 @@
     <string name="cider_unreachable">目前無法連線到 Cider。正在重試…</string>
     <string name="cider_link_not_found">這個連結已不再分享。請從 Cider 貼上新的連結。</string>
     <string name="cider_unsupported">Shift 還無法讀取這個連結。</string>
+    <string name="cider_add_link">加入公開連結</string>
+    <string name="cider_link_subtitle">顯示目前歌曲，出門在外也能看</string>
+    <string name="cider_control">控制 Cider</string>
+    <string name="cider_control_subtitle">在家用網路上從這部裝置播放、暫停和跳過歌曲</string>
+    <string name="cider_pc_away">目前無法連線到你的電腦</string>
+    <string name="cider_pair_again">Cider 已不再認得 Shift。請重新配對。</string>
+    <string name="cider_http_blocked">請使用以 .local 結尾的電腦名稱，不要使用數字位址。</string>
+    <string name="cider_pair_message">輸入電腦的位址，然後在 Cider 開啟的視窗中允許 Shift。</string>
+    <string name="cider_pair">配對</string>
+    <string name="cider_pair_waiting">請在電腦上的 Cider 允許 Shift。</string>
+    <string name="cider_pair_denied">Shift 未在 Cider 中獲得允許。</string>
+    <string name="cider_pair_busy">Cider 正在處理另一個要求。請稍後再試。</string>
+    <string name="cider_pair_unreachable">無法透過此位址連線到 Cider。請確認 Cider 已開啟，並允許來自你網路的連線。</string>
+    <string name="cider_address_invalid">請輸入你網路上的位址，例如 my-pc.local。</string>
+    <string name="cider_seek">播放位置</string>
+    <string name="cider_volume">音量</string>
 </resources>

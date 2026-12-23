@@ -176,6 +176,7 @@ import app.shift.player.ui.screens.AccountAndScrobblingScreen
 import app.shift.player.ui.screens.DiscordDialog
 import app.shift.player.ui.screens.DiscordDialogHost
 import app.shift.player.ui.screens.CiderLinkAlert
+import app.shift.player.ui.screens.CiderPairingAlert
 import app.shift.player.ui.screens.CiderScreen
 import app.shift.player.ui.screens.DiscordScreen
 import app.shift.player.ui.screens.EqualizerScreen
@@ -3831,7 +3832,7 @@ private fun ShiftApp(
             )
         }
 
-        if (showCiderLink) CiderLinkAlert(onDismiss = { showCiderLink = false })
+        CiderAlerts(chromeModals)
 
         if (showWebDavEditor) {
             BackHandler { showWebDavEditor = false }
@@ -4141,6 +4142,7 @@ private class AppChromeModals {
     var showTranslationLanguage by mutableStateOf(false)
     var showListenBrainzLogin by mutableStateOf(false)
     var showCiderLink by mutableStateOf(false)
+    var showCiderPairing by mutableStateOf(false)
     var showWebDavEditor by mutableStateOf(false)
     var showSmbEditor by mutableStateOf(false)
     var showDiscordLogin by mutableStateOf(false)
@@ -4293,6 +4295,13 @@ private fun TopBarMenus(
     )
 }
 
+/** Apart from [ShiftApp], which has no register to spare for them. */
+@Composable
+private fun CiderAlerts(modals: AppChromeModals) {
+    if (modals.showCiderLink) CiderLinkAlert(onDismiss = { modals.showCiderLink = false })
+    if (modals.showCiderPairing) CiderPairingAlert(onDismiss = { modals.showCiderPairing = false })
+}
+
 private fun isSettingsOrIntegrationRoute(route: AppRoute?): Boolean = when (route) {
     AppRoute.Discord,
     AppRoute.Cider,
@@ -4345,6 +4354,7 @@ private fun SettingsAndIntegrationRoute(
             )
             AppRoute.Cider -> CiderScreen(
                 onEditLink = { showCiderLink = true },
+                onPair = { showCiderPairing = true },
                 contentPadding = contentPadding,
             )
             AppRoute.Sources -> SourcesScreen(

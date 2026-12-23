@@ -42,7 +42,8 @@ class CiderLinkTest {
         assertEquals(15_000, playback.positionAt(3_050))
         assertEquals(60_000, playback.positionAt(9_999_999))
         assertEquals(12_000, playback.positionAt(0))
-        assertEquals(true, playback.repeat)
+        assertEquals(CiderRepeat.All, playback.repeat)
+        assertEquals(false, playback.canControl)
         assertEquals(false, playback.shuffle)
     }
 
