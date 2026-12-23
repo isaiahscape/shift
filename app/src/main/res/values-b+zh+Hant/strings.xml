@@ -1891,7 +1891,7 @@
     <string name="cider_no_playlists">Cider 裡還沒有播放清單</string>
     <string name="cider_no_songs">這個播放清單還沒有歌曲</string>
     <string name="cider_play_failed">Cider 無法播放這個播放清單。</string>
-    <string name="cider_scan_again">請再掃描一次 Cider 的代碼，讓 Shift 顯示你的播放清單。</string>
+    <string name="cider_scan_again">請重新與 Cider 配對，讓 Shift 取得完整存取權。</string>
     <string name="cider_playlists">Cider 播放清單</string>
     <string name="cider_playlists_of">%1$s 的 Cider 播放清單</string>
     <string name="cider_love">喜愛</string>

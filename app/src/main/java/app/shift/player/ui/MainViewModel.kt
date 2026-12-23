@@ -3,6 +3,9 @@ package app.shift.player.ui
 import app.shift.player.playback.isCiderSong
 import app.shift.player.data.cider.CiderRemote
 import app.shift.player.data.cider.CiderAnswer
+import app.shift.player.data.cider.CiderProblem
+import app.shift.player.playback.message
+import app.shift.player.ui.player.PlayerPlatform
 import app.shift.player.data.LocalArtwork
 import app.shift.player.data.LocalLibraryIndex
 import app.shift.player.data.LocalStorageVolumes
@@ -327,7 +330,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     ) {
         if (manualLyricsJobs[source]?.isActive == true) return
         if (source == LyricsSource.CIDER) {
-            manualLyricsJobs[source] = viewModelScope.launch { ciderLyrics(generation, request.title, request.artist) }
+            manualLyricsJobs[source] = viewModelScope.launch {
+                // Picked by hand, so it is answered: "unavailable" alone does not say what would help.
+                ciderLyrics(generation, request.title, request.artist) { problem ->
+                    PlayerPlatform.host.showMessage(text(problem.message))
+                }
+            }
             return
         }
         manualLyricsJobs[source] = viewModelScope.launch {
@@ -351,10 +359,19 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Asks the paired Cider, with the same reports the repository's sources give. */
-    private suspend fun ciderLyrics(generation: Long, title: String, artist: String): LyricsRepository.Result? {
+    private suspend fun ciderLyrics(
+        generation: Long,
+        title: String,
+        artist: String,
+        onFailed: (CiderProblem) -> Unit = {},
+    ): LyricsRepository.Result? {
         providerStarted(generation, LyricsSource.CIDER)
         return when (val answer = CiderRemote.lyrics(title, artist)) {
-            is CiderAnswer.Failed -> null.also { providerErrored(generation, LyricsSource.CIDER) }
+            is CiderAnswer.Failed -> {
+                providerErrored(generation, LyricsSource.CIDER)
+                onFailed(answer.problem)
+                null
+            }
             is CiderAnswer.Ok -> answer.value.takeIf { it.isNotEmpty() }
                 ?.let { LyricsRepository.Result(LyricsSource.CIDER, it) }
                 .also { providerFinished(generation, LyricsSource.CIDER, it) }

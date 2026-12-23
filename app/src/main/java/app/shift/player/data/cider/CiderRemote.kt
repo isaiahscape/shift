@@ -259,8 +259,8 @@ object CiderRemote {
 
     suspend fun pair(url: HttpUrl): CiderPairing = pairWithCider(url, Http.transportClient)
 
-    suspend fun pairFromCode(text: String): CiderPairing =
-        pairFromCode(text, Http.transportClient, SystemClock::elapsedRealtime)
+    suspend fun pairFromCode(text: String, onAsking: () -> Unit): CiderPairing =
+        pairFromCode(text, Http.transportClient, onAsking, SystemClock::elapsedRealtime)
 
     private fun pcClient(pc: CiderPc) =
         CiderPcClient(pc, Http.transportClient, SystemClock::elapsedRealtime)

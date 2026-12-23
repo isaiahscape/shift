@@ -183,6 +183,19 @@ internal class CiderPcClient(
         missing = emptyList(),
     )
 
+    /**
+     * Whether the token reaches all that Shift uses. Each part is asked for its
+     * smallest answer; one that fails for another reason is not held against it.
+     */
+    suspend fun hasFullAccess(): Boolean {
+        val parts = listOf<suspend () -> CiderAnswer<*>>(
+            { queue(0, 1) },
+            { songStatus() },
+            { ask({ addPathSegments("api/v2/lyrics/languages") }, { }) },
+        )
+        return parts.none { (it() as? CiderAnswer.Failed)?.problem == CiderProblem.NotAllowed }
+    }
+
     suspend fun songStatus(): CiderAnswer<CiderSongStatus> =
         ask({ addPathSegments("api/v2/library/now-playing/status") }, ::parseCiderSongStatus)
 
@@ -321,11 +334,29 @@ internal suspend fun pairWithCider(
  * Pairs from the code Cider draws for its own remote app (Connections, Legacy
  * pairing), which holds the address and a token already allowed. It is tried
  * before it is kept: a code can be old, or from a network this phone is not on.
+ *
+ * What its token may do is up to Cider, and scanning again gives the same one.
+ * Where it falls short, Cider is asked for the rest, which it puts to the user;
+ * [onAsking] says that it does. Without their yes the code's own token is kept.
  */
-internal suspend fun pairFromCode(text: String, baseClient: OkHttpClient, elapsedMs: () -> Long): CiderPairing {
+internal suspend fun pairFromCode(
+    text: String,
+    baseClient: OkHttpClient,
+    onAsking: () -> Unit = {},
+    elapsedMs: () -> Long,
+): CiderPairing {
     val pc = parseCiderCode(text) ?: return CiderPairing.Failed(CiderPairing.Reason.WrongCode)
-    return when (val reading = CiderPcClient(pc, baseClient, elapsedMs).read()) {
-        is CiderReading.Read -> CiderPairing.Paired(pc)
+    val client = CiderPcClient(pc, baseClient, elapsedMs)
+    return when (val reading = client.read()) {
+        is CiderReading.Read -> {
+            val address = ciderPcUrl(pc.address)
+            if (address == null || client.hasFullAccess()) {
+                CiderPairing.Paired(pc)
+            } else {
+                onAsking()
+                pairWithCider(address, baseClient) as? CiderPairing.Paired ?: CiderPairing.Paired(pc)
+            }
+        }
         is CiderReading.Failed -> CiderPairing.Failed(
             if (reading.problem == CiderProblem.NotPaired) CiderPairing.Reason.NotApproved else CiderPairing.Reason.Unreachable,
         )

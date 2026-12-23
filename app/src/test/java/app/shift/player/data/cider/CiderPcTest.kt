@@ -117,11 +117,35 @@ class CiderPcTest {
     }
 
     @Test
+    fun `what a code's token may not do is asked for`() {
+        val code = """{"address":"127.0.0.1:${server.port}","token":"abc","method":"lan"}"""
+        var asked = 0
+        fun scan(answer: MockResponse): CiderPairing {
+            server.enqueue(MockResponse().setBody(PLAYING))
+            server.enqueue(MockResponse().setBody("""{"data":{"items":[],"position":0}}"""))
+            server.enqueue(MockResponse().setBody("""{"data":{"inLibrary":false,"rating":0}}"""))
+            server.enqueue(MockResponse().setResponseCode(403).setBody("""{"error":{"code":"INSUFFICIENT_SCOPE"}}"""))
+            server.enqueue(answer)
+            return runBlocking { pairFromCode(code, OkHttpClient(), { asked++ }) { 0L } }
+        }
+        val full = MockResponse().setBody("""{"data":{"token":"full","scopes":["playback","audio","queue","library","lyrics"]}}""")
+        assertEquals(CiderPairing.Paired(CiderPc(address(), "full", true)), scan(full))
+        assertEquals(1, asked)
+        // Turned down, what the code gave still stands.
+        assertEquals(CiderPairing.Paired(CiderPc(address(), "abc", true)), scan(MockResponse().setResponseCode(403)))
+    }
+
+    @Test
     fun `a code is tried before it is kept`() {
         val code = """{"address":"127.0.0.1:${server.port}","token":"abc","method":"lan"}"""
         fun scan(text: String) = runBlocking { pairFromCode(text, OkHttpClient()) { 0L } }
         server.enqueue(MockResponse().setBody(PLAYING))
+        // The queue, the library and the lyrics: allowed, or failing for some other reason.
+        server.enqueue(MockResponse().setBody("""{"data":{"items":[],"position":0}}"""))
+        server.enqueue(MockResponse().setResponseCode(404))
+        server.enqueue(MockResponse().setBody("""{"data":{"languages":[]}}"""))
         assertEquals(CiderPairing.Paired(CiderPc(address(), "abc", true)), scan(code))
+        repeat(4) { server.takeRequest() }
         server.enqueue(MockResponse().setResponseCode(403))
         assertEquals(CiderPairing.Failed(CiderPairing.Reason.NotApproved), scan(code))
         assertEquals(CiderPairing.Failed(CiderPairing.Reason.WrongCode), scan("https://example.com"))

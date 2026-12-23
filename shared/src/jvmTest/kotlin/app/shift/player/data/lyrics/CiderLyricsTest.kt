@@ -35,6 +35,24 @@ class CiderLyricsTest {
         assertEquals("From lines", sung("""{"data":{"lines":[{"start":1,"end":3,"text":"From lines"}],"ttml":"<broken"}}""").single().text)
     }
 
+    /** As Cider 4.1 answers for a song timed by the line. */
+    @Test
+    fun aLineTimedDocumentIsReadAsLines() {
+        val ttml = """<tt xmlns=\"http://www.w3.org/ns/ttml\" xmlns:itunes=\"http://music.apple.com/lyric-ttml-internal\" """ +
+            """xmlns:ttm=\"http://www.w3.org/ns/ttml#metadata\" itunes:timing=\"Line\" xml:lang=\"tl\"><head><metadata>""" +
+            """<ttm:agent type=\"person\" xml:id=\"v1\"/></metadata></head><body dur=\"4:06.145\">""" +
+            """<div begin=\"16.951\" end=\"25.360\" itunes:songPart=\"Verse\">""" +
+            """<p begin=\"16.951\" end=\"21.097\" itunes:key=\"L1\" ttm:agent=\"v1\">One</p>""" +
+            """<p begin=\"21.286\" end=\"25.360\" itunes:key=\"L2\" ttm:agent=\"v1\">Two</p></div></body></tt>"""
+        val lines = sung(
+            """{"data":{"id":"1","lines":[{"empty":true,"end":16.941,"start":0,"text":""},
+            {"empty":false,"end":21.097,"start":16.951,"text":"One"}],
+            "source":{"language":"tl","provider":"Apple Music","timingType":"Line"},"ttml":"$ttml","writers":["W"]}}""",
+        )
+        assertEquals(listOf("One", "Two"), lines.map { it.text })
+        assertEquals(listOf(16_951L, 21_286L), lines.map { it.timeMs })
+    }
+
     @Test
     fun untimedLyricsClaimNoTimes() {
         val lines = sung("""{"data":{"source":{"timingType":"None"},"lines":[{"start":0,"end":0,"text":"One"},{"start":0,"end":0,"text":"Two"}]}}""")

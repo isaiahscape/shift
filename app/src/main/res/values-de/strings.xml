@@ -1920,7 +1920,7 @@
     <string name="cider_no_playlists">Noch keine Playlists in Cider</string>
     <string name="cider_no_songs">Noch keine Songs in dieser Playlist</string>
     <string name="cider_play_failed">Cider konnte diese Playlist nicht abspielen.</string>
-    <string name="cider_scan_again">Scanne den Code von Cider erneut, damit Shift deine Playlists anzeigen kann.</string>
+    <string name="cider_scan_again">Kopple Cider erneut, um Shift vollen Zugriff zu geben.</string>
     <string name="cider_playlists">Cider-Playlists</string>
     <string name="cider_playlists_of">Cider-Playlists von %1$s</string>
     <string name="cider_love">Lieben</string>

@@ -1725,7 +1725,7 @@
     <string name="cider_no_playlists">Cider에 아직 재생목록이 없습니다</string>
     <string name="cider_no_songs">이 재생목록에 아직 곡이 없습니다</string>
     <string name="cider_play_failed">Cider에서 이 재생목록을 재생하지 못했습니다.</string>
-    <string name="cider_scan_again">Shift에 재생목록을 표시하려면 Cider 코드를 다시 스캔하세요.</string>
+    <string name="cider_scan_again">Shift에 전체 접근 권한을 주려면 Cider와 다시 페어링하세요.</string>
     <string name="cider_playlists">Cider 재생목록</string>
     <string name="cider_playlists_of">%1$s님의 Cider 재생목록</string>
     <string name="cider_love">좋아요</string>

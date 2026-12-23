@@ -1924,7 +1924,7 @@
     <string name="cider_no_playlists">עדיין אין פלייליסטים ב-Cider</string>
     <string name="cider_no_songs">עדיין אין שירים בפלייליסט הזה</string>
     <string name="cider_play_failed">Cider לא הצליח לנגן את הפלייליסט הזה.</string>
-    <string name="cider_scan_again">סרקו שוב את הקוד של Cider כדי ש-Shift יציג את הפלייליסטים שלכם.</string>
+    <string name="cider_scan_again">בצעו צימוד מחדש עם Cider כדי לתת ל-Shift גישה מלאה.</string>
     <string name="cider_playlists">פלייליסטים של Cider</string>
     <string name="cider_playlists_of">הפלייליסטים של %1$s ב-Cider</string>
     <string name="cider_love">אהבתי</string>

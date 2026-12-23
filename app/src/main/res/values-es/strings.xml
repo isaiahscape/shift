@@ -1864,7 +1864,7 @@
     <string name="cider_no_playlists">Aún no hay listas en Cider</string>
     <string name="cider_no_songs">Aún no hay canciones en esta lista</string>
     <string name="cider_play_failed">Cider no pudo reproducir esta lista.</string>
-    <string name="cider_scan_again">Vuelve a escanear el código de Cider para que Shift muestre tus listas.</string>
+    <string name="cider_scan_again">Vuelve a vincular Cider para dar acceso completo a Shift.</string>
     <string name="cider_playlists">Listas de Cider</string>
     <string name="cider_playlists_of">Listas de Cider de %1$s</string>
     <string name="cider_love">Me encanta</string>

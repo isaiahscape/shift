@@ -1963,7 +1963,7 @@
     <string name="cider_no_playlists">В Cider пока нет плейлистов</string>
     <string name="cider_no_songs">В этом плейлисте пока нет песен</string>
     <string name="cider_play_failed">Cider не удалось воспроизвести этот плейлист.</string>
-    <string name="cider_scan_again">Отсканируйте код Cider ещё раз, чтобы Shift показал ваши плейлисты.</string>
+    <string name="cider_scan_again">Выполните сопряжение с Cider ещё раз, чтобы дать Shift полный доступ.</string>
     <string name="cider_playlists">Плейлисты Cider</string>
     <string name="cider_playlists_of">Плейлисты Cider: %1$s</string>
     <string name="cider_love">Нравится</string>

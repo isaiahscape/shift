@@ -232,7 +232,9 @@ fun CiderPairingAlert(onDismiss: () -> Unit) {
                     onClick = {
                         attempt(R.string.cast_device_connecting) {
                             try {
-                                scanner.scan()?.let { CiderRemote.pairFromCode(it) }
+                                scanner.scan()?.let { code ->
+                                    CiderRemote.pairFromCode(code) { waiting = R.string.cider_pair_waiting }
+                                }
                             } catch (cancelled: CancellationException) {
                                 throw cancelled
                             } catch (_: Exception) {
