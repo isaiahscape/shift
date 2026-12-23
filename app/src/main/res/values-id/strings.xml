@@ -1889,4 +1889,8 @@
     <string name="cider_wrong_code">Ini bukan kode penyandingan Cider.</string>
     <string name="cider_pair_message">Di Cider, buka Settings → Connections → Legacy pairing dan buat kode LAN. Lalu pindai kodenya atau masukkan alamat komputer Anda.</string>
     <string name="cider_pair_unreachable">Tidak dapat menjangkau Cider. Pastikan Anda telah membuat kode LAN di Legacy pairing dan kedua perangkat berada di jaringan yang sama.</string>
+    <string name="cider_no_playlists">Belum ada playlist di Cider</string>
+    <string name="cider_no_songs">Belum ada lagu di playlist ini</string>
+    <string name="cider_play_failed">Cider tidak dapat memutar playlist ini.</string>
+    <string name="cider_scan_again">Pindai lagi kode Cider agar Shift dapat menampilkan playlist Anda.</string>
 </resources>

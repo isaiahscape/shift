@@ -1867,4 +1867,8 @@
     <string name="cider_wrong_code">นี่ไม่ใช่โค้ดจับคู่ของ Cider</string>
     <string name="cider_pair_message">ใน Cider ให้เปิด Settings → Connections → Legacy pairing แล้วสร้างโค้ด LAN จากนั้นสแกนโค้ดหรือป้อนที่อยู่คอมพิวเตอร์ของคุณ</string>
     <string name="cider_pair_unreachable">เชื่อมต่อ Cider ไม่ได้ ตรวจสอบว่าคุณสร้างโค้ด LAN ใน Legacy pairing แล้ว และอุปกรณ์ทั้งสองอยู่ในเครือข่ายเดียวกัน</string>
+    <string name="cider_no_playlists">ยังไม่มีเพลย์ลิสต์ใน Cider</string>
+    <string name="cider_no_songs">ยังไม่มีเพลงในเพลย์ลิสต์นี้</string>
+    <string name="cider_play_failed">Cider เล่นเพลย์ลิสต์นี้ไม่ได้</string>
+    <string name="cider_scan_again">สแกนโค้ดของ Cider อีกครั้งเพื่อให้ Shift แสดงเพลย์ลิสต์ของคุณ</string>
 </resources>

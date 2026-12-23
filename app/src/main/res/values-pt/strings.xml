@@ -1919,4 +1919,8 @@
     <string name="cider_wrong_code">Este não é um código de pareamento do Cider.</string>
     <string name="cider_pair_message">No Cider, abra Settings → Connections → Legacy pairing e crie um código LAN. Depois, escaneie o código ou digite o endereço do seu computador.</string>
     <string name="cider_pair_unreachable">Não é possível acessar o Cider. Verifique se você criou um código LAN em Legacy pairing e se os dois dispositivos estão na mesma rede.</string>
+    <string name="cider_no_playlists">Ainda não há playlists no Cider</string>
+    <string name="cider_no_songs">Ainda não há músicas nesta playlist</string>
+    <string name="cider_play_failed">O Cider não conseguiu reproduzir esta playlist.</string>
+    <string name="cider_scan_again">Escaneie o código do Cider novamente para o Shift mostrar suas playlists.</string>
 </resources>

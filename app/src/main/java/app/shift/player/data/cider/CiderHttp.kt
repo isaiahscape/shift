@@ -22,10 +22,13 @@ internal suspend fun <T> OkHttpClient.fetch(request: Request, read: (Response) -
         })
     }
 
-/** The body, or null when it is longer than any answer of Cider's. */
-internal fun Response.cappedText(): String? {
+/** The body, or null when it is longer than any answer of its kind. */
+internal fun Response.cappedText(maxBytes: Long = MAX_ANSWER_BYTES): String? {
     val source = body.source()
-    return if (source.request(MAX_ANSWER_BYTES + 1)) null else source.readUtf8()
+    return if (source.request(maxBytes + 1)) null else source.readUtf8()
 }
 
 private const val MAX_ANSWER_BYTES = 256L * 1024
+
+/** For a page of songs, each with all Apple Music has to say about it. */
+internal const val MAX_LIST_BYTES = 4L * 1024 * 1024

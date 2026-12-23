@@ -4,9 +4,11 @@ import androidx.media3.common.Player
 import app.shift.player.R
 import app.shift.player.data.cider.CiderPlayback
 import app.shift.player.data.cider.CiderProblem
+import app.shift.player.data.cider.CiderQueue
 import app.shift.player.data.cider.CiderRepeat
 import app.shift.player.data.cider.CiderState
 import app.shift.player.data.cider.CiderStatus
+import app.shift.player.data.cider.CiderTrack
 import app.shift.player.data.model.Song
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -15,6 +17,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class CiderPlayerTest {
     private val position = PlaybackPosition()
@@ -78,5 +81,26 @@ class CiderPlayerTest {
         assertEquals("text ${R.string.cider_unreachable}", lost.song!!.artist)
         assertFalse(lost.isPlaying)
         assertNull(CiderState.Loading.shown())
+    }
+
+    @Test
+    fun `Cider's queue is shown around the song playing`() {
+        val tracks = listOf("Before", "Song", "After").map { CiderTrack(it, "Artist", "Another album", null, 3_725_000) }
+        val state = CiderState.Showing(playback).shown()!!
+        val shown = state.withQueue(CiderQueue(first = 4, current = 5, tracks = tracks))
+        assertEquals(1, shown.queueIndex)
+        assertEquals(state.song!!.videoId, shown.queue[1].videoId)
+        assertEquals("1:02:05", shown.queue[2].durationText)
+        assertTrue(shown.queue.all { it.fromCider && it.localUri == null })
+        // Between two songs the queue read last can be one that lacks the new one.
+        assertTrue(state.withQueue(CiderQueue(0, 0, tracks.take(1))).queue.isEmpty())
+        assertTrue(shown.withQueue(null).queue.isEmpty())
+    }
+
+    @Test
+    fun `Shift's queue is never measured against the one on screen`() {
+        val source = File("src/main/java/app/shift/player/MainActivity.kt").readText()
+        assertFalse(source.contains("player.queue.takeIf"))
+        assertTrue(source.contains("player.ownQueue.takeIf"))
     }
 }

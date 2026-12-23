@@ -14,6 +14,9 @@ enum class CiderProblem {
 
     /** Cider no longer takes the token: it was removed there. */
     NotPaired,
+
+    /** The token is good, but not for this: Shift was let in before it asked for as much. */
+    NotAllowed,
 }
 
 internal sealed interface CiderReading {

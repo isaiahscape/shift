@@ -20,17 +20,21 @@ import app.shift.player.R
 import app.shift.player.data.cider.CiderCommand
 import app.shift.player.data.cider.CiderPlayback
 import app.shift.player.data.cider.CiderProblem
+import app.shift.player.data.cider.CiderQueue
 import app.shift.player.data.cider.CiderRemote
 import app.shift.player.data.cider.CiderRepeat
 import app.shift.player.data.cider.CiderState
 import app.shift.player.data.cider.CiderStatus
+import app.shift.player.data.cider.CiderTrack
 import app.shift.player.data.model.PlaybackSourceType
 import app.shift.player.data.model.Song
 import app.shift.player.ui.player.PlayerPlatform
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 private const val CIDER_SONG_ID = "cider-"
@@ -65,7 +69,7 @@ fun rememberShownPlayer(controller: MediaController?): PlayerReads {
             CiderRemote.leavePlayer()
         }
     }
-    return remember(own) { PlayerReads(derivedStateOf { cider.value ?: own.value }) }
+    return remember(own) { PlayerReads(derivedStateOf { cider.value ?: own.value }, own) }
 }
 
 private suspend fun followCider(context: Context, position: PlaybackPosition, shown: MutableState<PlayerState?>) {
@@ -78,22 +82,31 @@ private suspend fun followCider(context: Context, position: PlaybackPosition, sh
             position.report(0L)
             shown.value = idleCider(position, context.getString(R.string.cast_device_connecting)).copy(isLoading = true)
         }
-        CiderRemote.state.collectLatest { state ->
-            val next = state.toPlayerState(position) { context.getString(it) } ?: return@collectLatest
-            val playback = (state as? CiderState.Showing)?.playback
-            val now = playback?.positionAt(SystemClock.elapsedRealtime()) ?: 0L
-            // Anything but time passing is a jump, which is what lets the lyrics follow it backwards.
-            if (shown.value?.song?.videoId != next.song?.videoId ||
-                abs(now - position.expectedNow(shown.value?.isPlaying == true)) > JUMP_MS
-            ) {
-                position.seeks++
-            }
-            position.report(now, isPlaying = next.isPlaying)
-            shown.value = next
-            while (playback != null && next.isPlaying) {
-                delay(TICK_MS)
-                position.report(playback.positionAt(SystemClock.elapsedRealtime()), isPlaying = true)
-            }
+        coroutineScope {
+            launch { CiderRemote.keepQueue() }
+            launch { CiderRemote.queue.collect { queue -> shown.value = shown.value?.withQueue(queue) } }
+            launch { followSong(context, position, shown) }
+        }
+    }
+}
+
+private suspend fun followSong(context: Context, position: PlaybackPosition, shown: MutableState<PlayerState?>) {
+    CiderRemote.state.collectLatest { state ->
+        val next = state.toPlayerState(position) { context.getString(it) }?.withQueue(CiderRemote.queue.value)
+            ?: return@collectLatest
+        val playback = (state as? CiderState.Showing)?.playback
+        val now = playback?.positionAt(SystemClock.elapsedRealtime()) ?: 0L
+        // Anything but time passing is a jump, which is what lets the lyrics follow it backwards.
+        if (shown.value?.song?.videoId != next.song?.videoId ||
+            abs(now - position.expectedNow(shown.value?.isPlaying == true)) > JUMP_MS
+        ) {
+            position.seeks++
+        }
+        position.report(now, isPlaying = next.isPlaying)
+        shown.value = next
+        while (playback != null && next.isPlaying) {
+            delay(TICK_MS)
+            position.report(playback.positionAt(SystemClock.elapsedRealtime()), isPlaying = true)
         }
     }
 }
@@ -116,11 +129,29 @@ internal fun CiderState.toPlayerState(position: PlaybackPosition, text: (Int) ->
             CiderRepeat.One -> Player.REPEAT_MODE_ONE
             CiderRepeat.All -> Player.REPEAT_MODE_ALL
         },
-        // The queue stays empty: songs are added to Shift's by the one shown here.
         hasPrevious = playback.canControl,
         hasNext = playback.canControl,
     )
 }
+
+/**
+ * With Cider's queue around the song playing. It is for the screens alone:
+ * what Shift adds to its own is measured against [PlayerReads.ownQueue].
+ */
+internal fun PlayerState.withQueue(queue: CiderQueue?): PlayerState {
+    val row = song?.let { queue?.rowOf(it.title, it.artist) } ?: -1
+    if (queue == null || row < 0) return copy(queue = emptyList(), queueIndex = 0)
+    return copy(queue = queue.shownSongs(), queueIndex = row)
+}
+
+/** The same list for the same queue: this is asked for with every answer of Cider's. */
+private fun CiderQueue.shownSongs(): List<Song> {
+    shownQueue?.let { (tracks, songs) -> if (tracks === this.tracks) return songs }
+    return tracks.map { it.toShownSong() }.also { shownQueue = tracks to it }
+}
+
+@Volatile
+private var shownQueue: Pair<List<CiderTrack>, List<Song>>? = null
 
 /** Keeps the player up while Cider has no song, so that another output can still be picked in it. */
 private fun idleCider(position: PlaybackPosition, notice: String) = PlayerState(
@@ -128,8 +159,26 @@ private fun idleCider(position: PlaybackPosition, notice: String) = PlayerState(
     position = position,
 )
 
+/** By name, as that is all the player, the library and the queue agree on. */
+private fun shownId(title: String, artist: String) = CIDER_SONG_ID + Integer.toHexString("$title\n$artist".hashCode())
+
+internal fun CiderTrack.toShownSong() = Song(
+    videoId = shownId(title, artist),
+    title = title,
+    artist = artist,
+    thumbnailUrl = artworkUrl,
+    durationText = durationMs.takeIf { it > 0 }?.let(::clock),
+    albumName = album.ifEmpty { null },
+)
+
+private fun clock(ms: Long): String {
+    val seconds = ms / 1_000
+    val rest = "${seconds / 60 % 60}:${(seconds % 60).toString().padStart(2, '0')}"
+    return if (seconds < 3_600) rest else "${seconds / 3_600}:${rest.padStart(5, '0')}"
+}
+
 internal fun CiderPlayback.toShownSong() = Song(
-    videoId = CIDER_SONG_ID + Integer.toHexString("$title\n$artist\n$album".hashCode()),
+    videoId = shownId(title, artist),
     title = title,
     artist = artist,
     thumbnailUrl = artworkUrl,
@@ -145,6 +194,7 @@ internal val CiderProblem.message: Int
         CiderProblem.LinkNotFound -> R.string.cider_link_not_found
         CiderProblem.Unsupported -> R.string.cider_unsupported
         CiderProblem.NotPaired -> R.string.cider_pair_again
+        CiderProblem.NotAllowed -> R.string.cider_scan_again
     }
 
 /** The player's buttons, sent to Cider. With only the public link there is nobody to send them to: [blocked] says so. */
@@ -163,6 +213,19 @@ internal class CiderTransport(val blocked: () -> Unit) {
                 CiderRepeat.One -> CiderRepeat.Off
             },
         )
+    }
+
+    /** Rows of the queue as shown; Cider counts from the start of all of it. */
+    fun jumpTo(row: Int) = send(row) { CiderCommand.Jump(it) }
+    fun remove(row: Int) = send(row) { CiderCommand.Remove(it) }
+    fun move(from: Int, to: Int) {
+        val queue = CiderRemote.queue.value ?: return
+        send { CiderCommand.Move(queue.first + from, queue.first + to) }
+    }
+
+    private fun send(row: Int, command: (Int) -> CiderCommand) {
+        val queue = CiderRemote.queue.value ?: return
+        send { command(queue.first + row) }
     }
 
     private fun send(command: (CiderPlayback) -> CiderCommand) {

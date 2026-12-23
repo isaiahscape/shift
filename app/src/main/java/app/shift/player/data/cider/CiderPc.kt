@@ -33,6 +33,11 @@ sealed interface CiderCommand {
     data class SetVolume(val level: Float) : CiderCommand
     data class SetShuffle(val on: Boolean) : CiderCommand
     data class SetRepeat(val mode: CiderRepeat) : CiderCommand
+
+    /** These three take places in the whole queue: see [CiderQueue]. */
+    data class Jump(val place: Int) : CiderCommand
+    data class Move(val from: Int, val to: Int) : CiderCommand
+    data class Remove(val place: Int) : CiderCommand
 }
 
 /**
@@ -96,6 +101,9 @@ internal class CiderPcClient(
     private val address = requireNotNull(ciderPcUrl(pc.address)) { "saved address is not one" }
     private val http = baseClient.forCider(address, TIMEOUT_SEC)
 
+    /** For what Cider has to ask Apple Music about first, which it takes up to 30 seconds for. */
+    private val patientHttp by lazy { baseClient.forCider(address, PATIENT_SEC) }
+
     suspend fun read(): CiderReading {
         val request = request("api/v2/playback")
         val sentAt = elapsedMs()
@@ -141,6 +149,12 @@ internal class CiderPcClient(
                     },
                 )
             }
+            is CiderCommand.Jump -> request("api/v2/queue/jump", "POST") { put("index", command.place) }
+            is CiderCommand.Move -> request("api/v2/queue/move", "POST") {
+                put("from", command.from)
+                put("to", command.to)
+            }
+            is CiderCommand.Remove -> request("api/v2/queue/items/${command.place}", "DELETE")
         }
         try {
             http.fetch(request) { }
@@ -149,15 +163,66 @@ internal class CiderPcClient(
         }
     }
 
+    suspend fun playlists(skip: Int): CiderAnswer<CiderPage<CiderPlaylist>> =
+        ask({ addPathSegments("api/v2/library/playlists").page(skip, CIDER_PAGE) }, ::parseCiderPlaylists)
+
+    suspend fun songs(playlistId: String, skip: Int): CiderAnswer<CiderPage<CiderTrack>> = ask(
+        { addPathSegments("api/v2/library/playlists").addPathSegment(playlistId).addPathSegment("songs").page(skip, CIDER_PAGE) },
+        ::parseCiderSongs,
+    )
+
+    suspend fun queue(first: Int, limit: Int): CiderAnswer<CiderQueue> =
+        ask({ addPathSegments("api/v2/queue").page(first, limit) }) { parseCiderQueue(it, first) }
+
+    /** Whether Cider took it on. It starts a few seconds later. */
+    suspend fun play(playlistId: String, shuffle: Boolean): Boolean {
+        val request = request("api/v2/playback/play-collection", "POST") {
+            put("type", "playlists")
+            put("id", playlistId)
+            put("shuffle", shuffle)
+        }
+        return try {
+            patientHttp.fetch(request) { it.isSuccessful }
+        } catch (_: IOException) {
+            false
+        }
+    }
+
+    private fun HttpUrl.Builder.page(skip: Int, limit: Int) =
+        addQueryParameter("offset", skip.toString()).addQueryParameter("limit", limit.toString())
+
+    private suspend fun <T> ask(url: HttpUrl.Builder.() -> Unit, parse: (String) -> T): CiderAnswer<T> {
+        val request = Request.Builder()
+            .url(address.reachable().newBuilder().apply(url).build())
+            .header("apptoken", pc.token)
+            .build()
+        return try {
+            patientHttp.fetch(request) { response ->
+                val text = response.cappedText(MAX_LIST_BYTES).orEmpty()
+                when {
+                    response.isSuccessful -> CiderAnswer.Ok(parse(text))
+                    response.code != 401 && response.code != 403 -> CiderAnswer.Failed(CiderProblem.Unreachable)
+                    "INSUFFICIENT_SCOPE" in text -> CiderAnswer.Failed(CiderProblem.NotAllowed)
+                    else -> CiderAnswer.Failed(CiderProblem.NotPaired)
+                }
+            }
+        } catch (_: IOException) {
+            CiderAnswer.Failed(CiderProblem.Unreachable)
+        } catch (_: IllegalArgumentException) {
+            CiderAnswer.Failed(CiderProblem.Unreachable)
+        }
+    }
+
     private fun request(path: String, method: String = "GET", body: JsonObjectBuilder.() -> Unit = {}): Request =
         Request.Builder()
             .url(address.reachable().newBuilder().addPathSegments(path).build())
             .header("apptoken", pc.token)
-            .method(method, if (method == "GET") null else buildJsonObject(body).asBody())
+            .method(method, if (method == "GET" || method == "DELETE") null else buildJsonObject(body).asBody())
             .build()
 
     private companion object {
         const val TIMEOUT_SEC = 4L
+        const val PATIENT_SEC = 35L
     }
 }
 

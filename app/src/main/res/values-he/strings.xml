@@ -1921,4 +1921,8 @@
     <string name="cider_wrong_code">זה לא קוד צימוד של Cider.</string>
     <string name="cider_pair_message">ב-Cider, פתחו את Settings → Connections → Legacy pairing וצרו קוד LAN. לאחר מכן סרקו אותו או הזינו את כתובת המחשב.</string>
     <string name="cider_pair_unreachable">אי אפשר להגיע ל-Cider. ודאו שיצרתם קוד LAN תחת Legacy pairing ושני המכשירים באותה רשת.</string>
+    <string name="cider_no_playlists">עדיין אין פלייליסטים ב-Cider</string>
+    <string name="cider_no_songs">עדיין אין שירים בפלייליסט הזה</string>
+    <string name="cider_play_failed">Cider לא הצליח לנגן את הפלייליסט הזה.</string>
+    <string name="cider_scan_again">סרקו שוב את הקוד של Cider כדי ש-Shift יציג את הפלייליסטים שלכם.</string>
 </resources>

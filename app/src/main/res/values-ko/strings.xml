@@ -1722,4 +1722,8 @@
     <string name="cider_wrong_code">Cider 페어링 코드가 아닙니다.</string>
     <string name="cider_pair_message">Cider에서 Settings → Connections → Legacy pairing을 열고 LAN 코드를 만드세요. 그런 다음 코드를 스캔하거나 컴퓨터 주소를 입력하세요.</string>
     <string name="cider_pair_unreachable">Cider에 연결할 수 없습니다. Legacy pairing에서 LAN 코드를 만들었는지, 두 기기가 같은 네트워크에 있는지 확인하세요.</string>
+    <string name="cider_no_playlists">Cider에 아직 재생목록이 없습니다</string>
+    <string name="cider_no_songs">이 재생목록에 아직 곡이 없습니다</string>
+    <string name="cider_play_failed">Cider에서 이 재생목록을 재생하지 못했습니다.</string>
+    <string name="cider_scan_again">Shift에 재생목록을 표시하려면 Cider 코드를 다시 스캔하세요.</string>
 </resources>

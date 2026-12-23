@@ -1960,4 +1960,8 @@
     <string name="cider_wrong_code">Это не код сопряжения Cider.</string>
     <string name="cider_pair_message">В Cider откройте Settings → Connections → Legacy pairing и создайте код LAN. Затем отсканируйте его или введите адрес компьютера.</string>
     <string name="cider_pair_unreachable">Не удаётся связаться с Cider. Проверьте, что вы создали код LAN в разделе Legacy pairing и что оба устройства в одной сети.</string>
+    <string name="cider_no_playlists">В Cider пока нет плейлистов</string>
+    <string name="cider_no_songs">В этом плейлисте пока нет песен</string>
+    <string name="cider_play_failed">Cider не удалось воспроизвести этот плейлист.</string>
+    <string name="cider_scan_again">Отсканируйте код Cider ещё раз, чтобы Shift показал ваши плейлисты.</string>
 </resources>

@@ -6,6 +6,7 @@ import app.shift.player.data.settings.AppSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -14,10 +15,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -47,6 +51,9 @@ object CiderRemote {
     private val refresh = Channel<Unit>(Channel.CONFLATED)
     private val sending = Mutex()
     private val volumes = Channel<Float>(Channel.CONFLATED)
+
+    /** One line for all: a dragged row is many moves, which only mean anything in their order. */
+    private val commands = Channel<CiderCommand>(Channel.UNLIMITED)
 
     @Volatile
     private var volumeSetAt = 0L
@@ -79,6 +86,16 @@ object CiderRemote {
         // Outlasts a rotation, and then forgets: coming back must not flash an old song.
         .stateIn(scope, SharingStarted.WhileSubscribed(2_000, replayExpirationMillis = 0), CiderState.Loading)
 
+    private val _queue = MutableStateFlow<CiderQueue?>(null)
+
+    /** Cider's queue around the song playing, kept up only while [keepQueue] runs. */
+    val queue: StateFlow<CiderQueue?> = _queue.asStateFlow()
+
+    @Volatile
+    private var queueEditedAt = 0L
+
+    private var starting: Job? = null
+
     private val picked = MutableStateFlow(false)
 
     /** Whether Now Playing and the mini player are Cider's: it was picked as the output, and is still connected. */
@@ -99,6 +116,17 @@ object CiderRemote {
     init {
         // Dragging asks for far more levels than are worth sending: only the newest waits.
         scope.launch { for (level in volumes) sendNow(CiderCommand.SetVolume(level)) }
+        scope.launch {
+            for (command in commands) {
+                sendNow(command)
+                launch {
+                    // Cider answers before its player has caught up.
+                    delay(150)
+                    refresh.trySend(Unit)
+                    if (command is CiderCommand.SetShuffle && _queue.value != null) loadQueue()
+                }
+            }
+        }
         // Disconnected is let go of, rather than taken up again by the next connection.
         scope.launch {
             combine(AppSettings.ciderLink, AppSettings.ciderPc, ::isConnected).collect { if (!it) leavePlayer() }
@@ -114,9 +142,74 @@ object CiderRemote {
 
     /** Sends [command] to the paired computer, after any sent before it, and then looks what came of it. */
     fun send(command: CiderCommand) {
-        scope.launch {
-            sendNow(command)
-            // Cider answers before its player has caught up.
+        // Shown at once: a row put down must not jump back while Cider is told.
+        when (command) {
+            is CiderCommand.Move -> editQueue { it.moved(command.from, command.to) }
+            is CiderCommand.Remove -> editQueue { it.without(command.place) }
+            else -> Unit
+        }
+        commands.trySend(command)
+    }
+
+    private fun editQueue(edit: (CiderQueue) -> CiderQueue) {
+        queueEditedAt = SystemClock.elapsedRealtime()
+        _queue.update { it?.let(edit) }
+    }
+
+    /** Keeps [queue] current for as long as it runs: read anew with every song, and now and then in between. */
+    suspend fun keepQueue() {
+        latest.map { it?.takeIf(CiderPlayback::canControl)?.let { song -> song.title to song.artist } }
+            .distinctUntilChanged()
+            .collectLatest { song ->
+                while (song != null) {
+                    loadQueue()
+                    delay(QUEUE_POLL_MS)
+                }
+                _queue.value = null
+            }
+    }
+
+    private suspend fun loadQueue() {
+        val client = pcClient(AppSettings.ciderPc.value ?: return)
+        val at = (client.queue(0, 1) as? CiderAnswer.Ok)?.value?.current
+        // One before the song playing, for the swipe back to it.
+        val read = at?.let { client.queue((it - 1).coerceAtLeast(0), CIDER_PAGE) as? CiderAnswer.Ok }?.value
+        // An answer from before an edit must not undo it.
+        if (SystemClock.elapsedRealtime() - queueEditedAt > EDIT_HOLD_MS) _queue.value = read
+    }
+
+    fun playlists(): Flow<CiderList<CiderPlaylist>> = fromPc { client -> ciderPages(client::playlists) }
+
+    fun songs(playlistId: String): Flow<CiderList<CiderTrack>> =
+        fromPc { client -> ciderPages { skip -> client.songs(playlistId, skip) } }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun <T> fromPc(list: (CiderPcClient) -> Flow<CiderList<T>>): Flow<CiderList<T>> =
+        AppSettings.ciderPc.flatMapLatest { pc ->
+            if (pc == null) flowOf(CiderList(problem = CiderProblem.NotPaired)) else list(pcClient(pc))
+        }
+
+    /**
+     * Plays a playlist on the computer, from its start or from [track], the
+     * song at [place] in it. Cider only starts one from the top, so for a song
+     * further down it is waited for and then jumped to.
+     */
+    fun play(playlistId: String, shuffle: Boolean, place: Int = 0, track: CiderTrack? = null, onFailed: () -> Unit) {
+        val client = pcClient(AppSettings.ciderPc.value ?: return)
+        starting?.cancel()
+        starting = scope.launch {
+            suspend fun around() = (client.queue(place / QUEUE_PAGE * QUEUE_PAGE, QUEUE_PAGE) as? CiderAnswer.Ok)?.value
+            val further = track != null && place > 0
+            val before = if (further) around() else null
+            // Out of line with the commands: it can take a while, and pause must not wait for it.
+            if (!client.play(playlistId, shuffle)) {
+                onFailed()
+                return@launch
+            }
+            if (track != null && further) {
+                placeOnceLoaded(track, place, before, SystemClock::elapsedRealtime, { delay(it) }) { around() }
+                    ?.let { sendNow(CiderCommand.Jump(it)) }
+            }
             delay(150)
             refresh.trySend(Unit)
         }
@@ -229,3 +322,8 @@ private const val PC_RETRY_MS = 5_000L
 internal const val GRACE_MS = 15_000L
 private const val MAX_RETRY_MS = 30_000L
 private const val VOLUME_HOLD_MS = 1_500L
+private const val QUEUE_POLL_MS = 10_000L
+private const val EDIT_HOLD_MS = 2_000L
+
+/** As many as Cider gives of its queue at once. */
+private const val QUEUE_PAGE = 200

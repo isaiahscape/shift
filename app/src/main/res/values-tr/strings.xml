@@ -1846,4 +1846,8 @@
     <string name="cider_wrong_code">Bu bir Cider eşleştirme kodu değil.</string>
     <string name="cider_pair_message">Cider\'da Settings → Connections → Legacy pairing bölümünü açın ve bir LAN kodu oluşturun. Ardından kodu tarayın veya bilgisayarınızın adresini girin.</string>
     <string name="cider_pair_unreachable">Cider\'a ulaşılamıyor. Legacy pairing altında bir LAN kodu oluşturduğunuzu ve iki cihazın aynı ağda olduğunu kontrol edin.</string>
+    <string name="cider_no_playlists">Cider\'da henüz çalma listesi yok</string>
+    <string name="cider_no_songs">Bu çalma listesinde henüz şarkı yok</string>
+    <string name="cider_play_failed">Cider bu çalma listesini çalamadı.</string>
+    <string name="cider_scan_again">Shift\'in çalma listelerinizi göstermesi için Cider kodunu yeniden tarayın.</string>
 </resources>

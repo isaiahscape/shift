@@ -1917,4 +1917,8 @@
     <string name="cider_wrong_code">यह Cider का पेयरिंग कोड नहीं है।</string>
     <string name="cider_pair_message">Cider में Settings → Connections → Legacy pairing खोलें और LAN कोड बनाएँ। फिर उसे स्कैन करें या अपने कंप्यूटर का पता डालें।</string>
     <string name="cider_pair_unreachable">Cider से कनेक्ट नहीं हो पा रहा। देखें कि आपने Legacy pairing में LAN कोड बनाया है और दोनों डिवाइस एक ही नेटवर्क पर हैं।</string>
+    <string name="cider_no_playlists">Cider में अभी कोई प्लेलिस्ट नहीं है</string>
+    <string name="cider_no_songs">इस प्लेलिस्ट में अभी कोई गाना नहीं है</string>
+    <string name="cider_play_failed">Cider यह प्लेलिस्ट नहीं चला सका।</string>
+    <string name="cider_scan_again">अपनी प्लेलिस्ट Shift में देखने के लिए Cider का कोड फिर से स्कैन करें।</string>
 </resources>

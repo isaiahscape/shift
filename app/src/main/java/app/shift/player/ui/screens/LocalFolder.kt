@@ -159,6 +159,8 @@ class LocalFolder(
      * register ceiling.
      */
     val onOpenCategory: ((LocalFolderTab?, String) -> Unit)? = null,
+    /** Library only: opens the paired Cider's playlists. */
+    val onOpenCider: () -> Unit = {},
     /** An album or artist held — its menu, with the rows it covers in hand. */
     val onGroupLongPress: (LocalGroup) -> Unit,
     val onDelete: ((List<Song>) -> Unit)? = null,

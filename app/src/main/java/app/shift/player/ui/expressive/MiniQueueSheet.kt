@@ -90,6 +90,8 @@ import app.shift.player.R
 import app.shift.player.data.model.Song
 import app.shift.player.data.model.artworkAt
 import app.shift.player.data.settings.AppSettings
+import app.shift.player.playback.fromCider
+import app.shift.player.playback.rememberCiderTransport
 import app.shift.player.playback.PlayerReads
 import app.shift.player.playback.jumpInQueue
 import app.shift.player.playback.setQueueDragActive
@@ -342,6 +344,7 @@ private fun QueuePanel(
         }
     }
 
+    val cider = rememberCiderTransport()
     val queue = player.queue
     val index = player.queueIndex
     val upcoming = remember(queue, index) { if (index < 0) emptyList() else queue.drop(index + 1) }
@@ -436,8 +439,8 @@ private fun QueuePanel(
             songs = upcoming,
             first = index + 1,
             locked = locked,
-            onJump = { at -> controller?.jumpInQueue(at, queue, scope) },
-            onMove = { from, to -> controller?.moveMediaItem(from, to) },
+            onJump = { at -> if (song.fromCider) cider.jumpTo(at) else controller?.jumpInQueue(at, queue, scope) },
+            onMove = { from, to -> if (song.fromCider) cider.move(from, to) else controller?.moveMediaItem(from, to) },
             onDragActive = { active -> controller?.setQueueDragActive(active) },
             modifier = Modifier.weight(1f),
         )

@@ -179,6 +179,8 @@ import app.shift.player.ui.screens.DiscordDialog
 import app.shift.player.ui.screens.DiscordDialogHost
 import app.shift.player.ui.screens.CiderLinkAlert
 import app.shift.player.ui.screens.CiderPairingAlert
+import app.shift.player.ui.screens.CiderPlaylistScreen
+import app.shift.player.ui.screens.CiderPlaylistsScreen
 import app.shift.player.ui.screens.CiderScreen
 import app.shift.player.ui.screens.DiscordScreen
 import app.shift.player.ui.screens.EqualizerScreen
@@ -1061,7 +1063,7 @@ private fun ShiftApp(
         scope.launch {
             if (refusedByHost()) return@launch
             val c = controller ?: return@launch
-            val currentTimeline = player.queue.takeIf { it.size == c.mediaItemCount }
+            val currentTimeline = player.ownQueue.takeIf { it.size == c.mediaItemCount }
                 ?: (0 until c.mediaItemCount).map { c.getMediaItemAt(it).toSong() }
             val currentIndex = c.currentMediaItemIndex
 
@@ -1134,7 +1136,7 @@ private fun ShiftApp(
                 return@launch
             }
             val c = controller ?: return@launch
-            val currentTimeline = player.queue.takeIf { it.size == c.mediaItemCount }
+            val currentTimeline = player.ownQueue.takeIf { it.size == c.mediaItemCount }
                 ?: (0 until c.mediaItemCount).map { c.getMediaItemAt(it).toSong() }
             val currentIndex = c.currentMediaItemIndex
             val oneOffQueue = QueueCoordinator.buildOneOffQueue(
@@ -1166,7 +1168,7 @@ private fun ShiftApp(
                     }
                 }
                 val current = it.currentMediaItem?.toSong()
-                val timeline = player.queue.takeIf { q -> q.size == it.mediaItemCount }
+                val timeline = player.ownQueue.takeIf { q -> q.size == it.mediaItemCount }
                     ?: (0 until it.mediaItemCount).map { idx -> it.getMediaItemAt(idx).toSong() }
                 val at = QueueCoordinator.findUserQueueInsertionIndex(
                     timeline = timeline,
@@ -1200,7 +1202,7 @@ private fun ShiftApp(
                     }
                 }
                 val current = it.currentMediaItem?.toSong()
-                val timeline = player.queue.takeIf { q -> q.size == it.mediaItemCount }
+                val timeline = player.ownQueue.takeIf { q -> q.size == it.mediaItemCount }
                     ?: (0 until it.mediaItemCount).map { idx -> it.getMediaItemAt(idx).toSong() }
                 val at = QueueCoordinator.findUserQueueInsertionIndex(
                     timeline = timeline,
@@ -1277,7 +1279,7 @@ private fun ShiftApp(
                     } else {
                         songs
                     }
-                    val timeline = player.queue.takeIf { q -> q.size == c.mediaItemCount }
+                    val timeline = player.ownQueue.takeIf { q -> q.size == c.mediaItemCount }
                         ?: (0 until c.mediaItemCount).map { idx -> c.getMediaItemAt(idx).toSong() }
                     val at = QueueCoordinator.findUserQueueInsertionIndex(
                         timeline = timeline,
@@ -2134,6 +2136,7 @@ private fun ShiftApp(
                                     collections = downloadCollections,
                                     selectable = isDownloads || isCache || isDevice,
                                     onOpenGroup = viewModel::openLocalGroup,
+                                    onOpenCider = { navigator.push(AppRoute.CiderPlaylists) },
                                     onOpenCategory = if (isDeviceHub) ({ tab, title ->
                                         if (tab != null) viewModel.openLocalCategory(tab, title)
                                         else onLibraryItemClick(downloadsItem(context))
@@ -2478,7 +2481,8 @@ private fun ShiftApp(
                     title = when (route) {
                         AppRoute.Downloads -> stringResource(R.string.downloads)
                         AppRoute.Discord -> "Discord"
-                        AppRoute.Cider -> "Cider"
+                        AppRoute.Cider, AppRoute.CiderPlaylists -> "Cider"
+                        is AppRoute.CiderPlaylistPage -> route.playlist.name
                         AppRoute.History -> stringResource(R.string.history)
                         is AppRoute.LibraryShowAll -> route.shelf.title
                         is AppRoute.ArtistShelf -> route.shelf.title
@@ -4333,6 +4337,8 @@ private fun CiderAlerts(modals: AppChromeModals) {
 private fun isSettingsOrIntegrationRoute(route: AppRoute?): Boolean = when (route) {
     AppRoute.Discord,
     AppRoute.Cider,
+    AppRoute.CiderPlaylists,
+    is AppRoute.CiderPlaylistPage,
     AppRoute.AccountScrobbling,
     AppRoute.Sources,
     AppRoute.Downloads,
@@ -4383,6 +4389,16 @@ private fun SettingsAndIntegrationRoute(
             AppRoute.Cider -> CiderScreen(
                 onEditLink = { showCiderLink = true },
                 onPair = { showCiderPairing = true },
+                contentPadding = contentPadding,
+            )
+            AppRoute.CiderPlaylists -> CiderPlaylistsScreen(
+                onOpen = { navigator.push(AppRoute.CiderPlaylistPage(it)) },
+                contentPadding = contentPadding,
+            )
+            is AppRoute.CiderPlaylistPage -> CiderPlaylistScreen(
+                playlist = pageRoute.playlist,
+                currentSong = player.song,
+                isPlaying = player.isPlaying,
                 contentPadding = contentPadding,
             )
             AppRoute.Sources -> SourcesScreen(

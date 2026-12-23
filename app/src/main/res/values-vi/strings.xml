@@ -1801,4 +1801,8 @@
     <string name="cider_wrong_code">Đây không phải là mã ghép nối của Cider.</string>
     <string name="cider_pair_message">Trong Cider, mở Settings → Connections → Legacy pairing và tạo mã LAN. Sau đó quét mã hoặc nhập địa chỉ máy tính của bạn.</string>
     <string name="cider_pair_unreachable">Không thể kết nối với Cider. Hãy kiểm tra rằng bạn đã tạo mã LAN trong Legacy pairing và cả hai thiết bị ở cùng một mạng.</string>
+    <string name="cider_no_playlists">Chưa có danh sách phát nào trong Cider</string>
+    <string name="cider_no_songs">Chưa có bài hát nào trong danh sách phát này</string>
+    <string name="cider_play_failed">Cider không thể phát danh sách phát này.</string>
+    <string name="cider_scan_again">Quét lại mã của Cider để Shift hiển thị danh sách phát của bạn.</string>
 </resources>

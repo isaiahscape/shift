@@ -111,6 +111,7 @@ private fun ciderPcStatus(): String {
     return stringResource(
         when (problem) {
             CiderProblem.NotPaired -> R.string.cider_pair_again
+            CiderProblem.NotAllowed -> R.string.cider_scan_again
             CiderProblem.Unreachable -> R.string.cider_pc_away
             else -> if (state == CiderState.Loading) R.string.cast_device_connecting else R.string.connected
         },

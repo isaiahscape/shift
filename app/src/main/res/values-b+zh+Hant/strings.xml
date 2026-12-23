@@ -1888,4 +1888,8 @@
     <string name="cider_wrong_code">這不是 Cider 配對代碼。</string>
     <string name="cider_pair_message">在 Cider 開啟「Settings → Connections → Legacy pairing」並建立 LAN 代碼，然後掃描代碼，或輸入電腦的位址。</string>
     <string name="cider_pair_unreachable">無法連線到 Cider。請確認已在 Legacy pairing 建立 LAN 代碼，且兩部裝置位於同一個網路。</string>
+    <string name="cider_no_playlists">Cider 裡還沒有播放清單</string>
+    <string name="cider_no_songs">這個播放清單還沒有歌曲</string>
+    <string name="cider_play_failed">Cider 無法播放這個播放清單。</string>
+    <string name="cider_scan_again">請再掃描一次 Cider 的代碼，讓 Shift 顯示你的播放清單。</string>
 </resources>

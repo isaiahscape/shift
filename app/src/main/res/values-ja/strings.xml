@@ -1890,4 +1890,8 @@
     <string name="cider_wrong_code">Cider のペア設定コードではありません。</string>
     <string name="cider_pair_message">Cider で Settings → Connections → Legacy pairing を開いて LAN コードを作成し、そのコードをスキャンするか、パソコンのアドレスを入力してください。</string>
     <string name="cider_pair_unreachable">Cider に接続できません。Legacy pairing で LAN コードを作成したこと、両方のデバイスが同じネットワークにあることを確認してください。</string>
+    <string name="cider_no_playlists">Cider にはまだプレイリストがありません</string>
+    <string name="cider_no_songs">このプレイリストにはまだ曲がありません</string>
+    <string name="cider_play_failed">Cider でこのプレイリストを再生できませんでした。</string>
+    <string name="cider_scan_again">Shift にプレイリストを表示するには、Cider のコードをもう一度スキャンしてください。</string>
 </resources>

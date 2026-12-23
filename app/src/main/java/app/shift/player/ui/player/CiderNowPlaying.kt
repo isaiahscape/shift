@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.map
 
 /**
  * Now Playing as Cider's: the same screen, with its controls going to the
- * computer. What is about music on this phone (the queue, likes, the song's
+ * computer. What is about music on this phone (likes, playlists, the song's
  * menu) has nothing to act on here and does nothing.
  */
 @Composable
@@ -77,9 +77,9 @@ internal fun CiderNowPlaying(
         onSeekFraction = transport::seekFraction,
         onToggleShuffle = transport::toggleShuffle,
         onCycleRepeat = transport::cycleRepeat,
-        onJumpTo = {},
-        onRemoveFromQueue = {},
-        onMoveInQueue = { _, _ -> },
+        onJumpTo = transport::jumpTo,
+        onRemoveFromQueue = transport::remove,
+        onMoveInQueue = transport::move,
         onClearQueue = {},
         onOpenMenu = onOpenCider,
         onOpenAlbum = {},
