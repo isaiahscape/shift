@@ -21,7 +21,7 @@ class CiderStatesTest {
 
     private fun TestScope.watch() {
         backgroundScope.launch {
-            ciderStates({ reads++; answer }) { currentTime }.collect { states += it }
+            ciderStates({ reads++; answer }, { currentTime }).collect { states += it }
         }
         runCurrent()
     }
