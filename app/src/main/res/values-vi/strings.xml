@@ -1805,4 +1805,6 @@
     <string name="cider_no_songs">Chưa có bài hát nào trong danh sách phát này</string>
     <string name="cider_play_failed">Cider không thể phát danh sách phát này.</string>
     <string name="cider_scan_again">Quét lại mã của Cider để Shift hiển thị danh sách phát của bạn.</string>
+    <string name="cider_playlists">Danh sách phát Cider</string>
+    <string name="cider_playlists_of">Danh sách phát Cider của %1$s</string>
 </resources>

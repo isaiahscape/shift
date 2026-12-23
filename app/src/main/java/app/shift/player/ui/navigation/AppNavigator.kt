@@ -30,8 +30,7 @@ sealed interface AppRoute {
     /** Account & scrobbling → what the Cider desktop player is playing. */
     data object Cider : AppRoute
 
-    /** Library → the playlists of the paired computer's Cider, and one of them. */
-    data object CiderPlaylists : AppRoute
+    /** Playlists → one of the paired computer's Cider. */
     data class CiderPlaylistPage(val playlist: CiderPlaylist) : AppRoute
     data object Downloads : AppRoute
 

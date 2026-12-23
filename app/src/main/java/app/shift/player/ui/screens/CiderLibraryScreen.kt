@@ -1,110 +1,204 @@
 package app.shift.player.ui.screens
 
+import android.os.SystemClock
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Shuffle
-import androidx.compose.material3.Button
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.shift.player.R
+import app.shift.player.data.LocalGroup
 import app.shift.player.data.cider.CiderList
+import app.shift.player.data.cider.CiderPc
 import app.shift.player.data.cider.CiderPlaylist
 import app.shift.player.data.cider.CiderProblem
 import app.shift.player.data.cider.CiderRemote
 import app.shift.player.data.cider.CiderTrack
+import app.shift.player.data.listentogether.ListenTogether
+import app.shift.player.data.model.BrowseType
+import app.shift.player.data.model.DetailPage
 import app.shift.player.data.model.Song
+import app.shift.player.data.model.UiState
+import app.shift.player.data.settings.AppSettings
 import app.shift.player.playback.fromCider
 import app.shift.player.playback.message
 import app.shift.player.playback.toShownSong
 import app.shift.player.ui.components.MessageState
+import app.shift.player.ui.components.PAGE_GUTTER
 import app.shift.player.ui.components.SongRow
-import app.shift.player.ui.components.thumbnailBorder
-import app.shift.player.ui.graphics.rememberCompactArtworkRequest
-import app.shift.player.ui.icons.SfIcons
+import app.shift.player.ui.components.horizontalSafeInsets
+import app.shift.player.ui.components.listCard
 import app.shift.player.ui.player.PlayerPlatform
-import coil3.compose.AsyncImage
+import app.shift.player.ui.theme.ArtworkPalette
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
 
-private val COVER_SHAPE = RoundedCornerShape(12.dp)
-private const val COVER_PX = 400
+/** The page id of a Cider playlist: nothing is looked up by it. */
+internal const val CIDER_PAGE_ID = "cider:"
 
-/** The playlists of the paired computer's Cider. They play there: nothing of them is on this device. */
-@Composable
-fun CiderPlaylistsScreen(
+/**
+ * The paired Cider's playlists, as the Playlists list shows them. Kept between
+ * visits, so that the list stands at once and is only brought up to date.
+ */
+internal object CiderPlaylists {
+    /** Null while no computer is paired. */
+    var list by mutableStateOf<CiderList<CiderPlaylist>?>(null)
+        private set
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var reading: Job? = null
+    private var pc: CiderPc? = null
+    private var readAt = 0L
+
+    /** On the main thread. [again] asks even where the last answer is recent. */
+    fun refresh(pc: CiderPc?, again: Boolean = false) {
+        if (pc != this.pc) {
+            reading?.cancel()
+            reading = null
+            this.pc = pc
+            list = null
+        }
+        if (pc == null || reading?.isActive == true) return
+        val recent = SystemClock.elapsedRealtime() - readAt < FRESH_MS
+        if (recent && !again && list != null && list?.problem == null) return
+        reading = scope.launch {
+            CiderRemote.playlists().onEach { next ->
+                // What was there stays up until there is as much of it again.
+                if (!next.loading || next.items.size >= (list?.items?.size ?: 0)) {
+                    list = next.copy(items = next.items.filter { it.id.isNotEmpty() }.distinctBy { it.id })
+                }
+            }.first { !it.loading }
+            readAt = SystemClock.elapsedRealtime()
+        }
+    }
+
+    private const val FRESH_MS = 30_000L
+}
+
+/**
+ * The paired Cider's playlists under a heading of their own, after Shift's.
+ * They look like the rows above them, without a menu: there is nothing in one
+ * that could be done to a playlist of Cider's.
+ */
+internal fun LazyListScope.ciderPlaylistItems(
+    grid: Boolean,
+    columns: Int,
+    query: String,
+    palette: ArtworkPalette,
     onOpen: (CiderPlaylist) -> Unit,
-    contentPadding: PaddingValues,
-    modifier: Modifier = Modifier,
 ) {
-    var attempt by remember { mutableIntStateOf(0) }
-    val list by remember(attempt) { CiderRemote.playlists() }
-        .collectAsState(CiderList<CiderPlaylist>(loading = true))
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(140.dp),
-        modifier = modifier.fillMaxSize().padding(horizontal = GROUP_INSET),
-        contentPadding = contentPadding,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        items(list.items) { playlist ->
-            Column(Modifier.clip(COVER_SHAPE).clickable { onOpen(playlist) }) {
-                CiderCover(playlist.artworkUrl, Modifier.fillMaxWidth().aspectRatio(1f))
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = playlist.name,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+    val list = CiderPlaylists.list
+    val shown = list?.items.orEmpty().filter { it.name.contains(query.trim(), ignoreCase = true) }
+    // Always there, as it is what asks for the list.
+    item(key = "cider-heading") {
+        val pc by AppSettings.ciderPc.collectAsStateWithLifecycle()
+        LaunchedEffect(pc) { CiderPlaylists.refresh(pc) }
+        if (pc != null && (query.isBlank() || shown.isNotEmpty())) CiderHeading(palette)
+    }
+    if (list == null) return
+    if (grid) {
+        gridRows(shown, columns, key = { CIDER_PAGE_ID + it.id }) { playlist ->
+            AlbumGridCard(
+                group = playlist.asGroup(),
+                palette = palette,
+                selected = false,
+                selecting = false,
+                onClick = { onOpen(playlist) },
+                onLongPress = null,
+                onMore = null,
+                subtitle = playlist.subtitle(),
+            )
+        }
+    } else {
+        itemsIndexed(shown, key = { _, it -> CIDER_PAGE_ID + it.id }, contentType = { _, _ -> "local-album" }) { index, playlist ->
+            Box(Modifier.fillMaxWidth().listCard(index, shown.size, folderCardFill(palette))) {
+                AlbumRow(
+                    group = playlist.asGroup(),
+                    palette = palette,
+                    selected = false,
+                    selecting = false,
+                    onClick = { onOpen(playlist) },
+                    onLongPress = null,
+                    onMore = null,
+                    subtitle = playlist.subtitle(),
                 )
-                SongCount(playlist.songCount)
             }
         }
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            ListEnd(list, empty = R.string.cider_no_playlists) { attempt++ }
+    }
+    if (query.isBlank()) {
+        item(key = "cider-end") {
+            CiderListEnd(list, empty = R.string.cider_no_playlists) {
+                CiderPlaylists.refresh(AppSettings.ciderPc.value, again = true)
+            }
         }
     }
 }
 
-/** One playlist: a tap plays from that song on, on the computer, and hands Now Playing to Cider. */
+@Composable
+private fun CiderHeading(palette: ArtworkPalette) {
+    val name = remember { ListenTogether.nickname().trim() }
+    Text(
+        text = if (name.isEmpty()) stringResource(R.string.cider_playlists) else stringResource(R.string.cider_playlists_of, name),
+        style = MaterialTheme.typography.titleLarge,
+        color = palette.onBackground,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, top = 26.dp, bottom = 10.dp),
+    )
+}
+
+private fun CiderPlaylist.asGroup() = LocalGroup(
+    browseId = CIDER_PAGE_ID + id,
+    title = name,
+    subtitle = "",
+    thumbnailUrl = artworkUrl,
+    type = BrowseType.PLAYLIST,
+    songs = emptyList(),
+)
+
+/** A count of none is one Cider did not give. */
+@Composable
+private fun CiderPlaylist.subtitle(): String {
+    val kind = stringResource(R.string.playlist)
+    return if (songCount > 0) "$kind · ${pluralStringResource(R.plurals.song_count_plural, songCount, songCount)}" else kind
+}
+
+/**
+ * One of Cider's playlists, on the page Shift's own have. A tap plays from that
+ * song on, on the computer, and hands Now Playing to Cider.
+ */
 @Composable
 fun CiderPlaylistScreen(
     playlist: CiderPlaylist,
@@ -116,6 +210,19 @@ fun CiderPlaylistScreen(
     var attempt by remember { mutableIntStateOf(0) }
     val list by remember(playlist.id, attempt) { CiderRemote.songs(playlist.id) }
         .collectAsState(CiderList<CiderTrack>(loading = true))
+    val songs = remember(list.items) { list.items.map { it.toShownSong() } }
+    val page = remember(playlist) {
+        DetailPage(
+            browseId = CIDER_PAGE_ID + playlist.id,
+            title = playlist.name,
+            subtitle = "",
+            thumbnailUrl = playlist.artworkUrl,
+            songs = UiState.Loading,
+            type = BrowseType.PLAYLIST,
+        )
+    }
+    val palette = rememberDetailPalette(imageUrl = playlist.artworkUrl, canUseMesh = false, page = page).palette
+    val fullBleedArtwork by AppSettings.fullBleedDetailArtwork.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val play: (Boolean, Int, CiderTrack?) -> Unit = { shuffle, place, track ->
         val host = PlayerPlatform.host
@@ -125,75 +232,52 @@ fun CiderPlaylistScreen(
         // In a party the player stays Shift's: see [PlayerHost.remoteOutput].
         if (host.remoteOutput.value.available) host.selectRemoteOutput()
     }
-    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = contentPadding) {
-        item(key = "header") {
-            Column(Modifier.fillMaxWidth().padding(horizontal = GROUP_INSET)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    CiderCover(playlist.artworkUrl, Modifier.size(112.dp))
-                    Spacer(Modifier.width(16.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            text = playlist.name,
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = MaterialTheme.colorScheme.onBackground,
-                            maxLines = 3,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        SongCount(maxOf(playlist.songCount, list.items.size))
-                    }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    val any = list.items.isNotEmpty()
-                    Button(onClick = { play(false, 0, null) }, enabled = any, modifier = Modifier.weight(1f)) {
-                        ButtonLabel(Icons.Rounded.PlayArrow, stringResource(R.string.play))
-                    }
-                    FilledTonalButton(onClick = { play(true, 0, null) }, enabled = any, modifier = Modifier.weight(1f)) {
-                        ButtonLabel(Icons.Rounded.Shuffle, stringResource(R.string.shuffle))
-                    }
-                }
+    BoxWithConstraints(modifier.fillMaxSize().background(palette.background)) {
+        val sleeveSize = (maxWidth * SLEEVE_FRACTION).coerceAtMost(maxHeight * SLEEVE_MAX_HEIGHT)
+        val fullBleed = fullBleedArtwork && maxWidth <= maxHeight * FULL_BLEED_MAX_HEIGHT
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().windowInsetsPadding(horizontalSafeInsets),
+            // The header clears the top bar itself: a full-width cover runs under it.
+            contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
+        ) {
+            item(key = "header") {
+                ReleaseHeader(
+                    page = page,
+                    palette = palette,
+                    sleeveSize = sleeveSize,
+                    fullBleed = fullBleed,
+                    songs = songs,
+                    onPlay = { play(false, 0, null) },
+                    onShuffle = { play(true, 0, null) },
+                    onArtistClick = null,
+                )
             }
+            items(songs.size, key = { it }, contentType = { "track" }) { place ->
+                val song = songs[place]
+                val current = currentSong.fromCider && currentSong?.videoId == song.videoId
+                SongRow(
+                    song = song,
+                    modifier = Modifier.listCard(place, songs.size, palette.cardFill()),
+                    onClick = { play(false, place, list.items.getOrNull(place)) },
+                    rowBackground = Color.Transparent,
+                    titleColor = palette.onBackground,
+                    subtitleColor = palette.onBackgroundVariant,
+                    downloadedTint = null,
+                    isCurrent = current,
+                    isPlaying = current && isPlaying,
+                    activeTint = palette.accent,
+                    searchPlayingStyle = true,
+                    playsElsewhere = true,
+                )
+            }
+            item(key = "end") { CiderListEnd(list, empty = R.string.cider_no_songs) { attempt++ } }
         }
-        items(list.items.size, key = { it }, contentType = { "song" }) { place ->
-            val track = list.items[place]
-            val song = remember(track) { track.toShownSong() }
-            val current = currentSong.fromCider && currentSong?.videoId == song.videoId
-            SongRow(
-                song = song,
-                onClick = { play(false, place, track) },
-                downloadedTint = null,
-                isCurrent = current,
-                isPlaying = current && isPlaying,
-                playsElsewhere = true,
-            )
-        }
-        item(key = "end") { ListEnd(list, empty = R.string.cider_no_songs) { attempt++ } }
     }
-}
-
-@Composable
-private fun ButtonLabel(icon: ImageVector, text: String) {
-    Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
-    Spacer(Modifier.width(8.dp))
-    Text(text, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
-}
-
-@Composable
-private fun SongCount(count: Int) {
-    Text(
-        text = pluralStringResource(R.plurals.song_count_plural, count, count),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-    )
 }
 
 /** What stands under a list: that more is coming, what went wrong, or that there is nothing. */
 @Composable
-private fun ListEnd(list: CiderList<*>, empty: Int, onRetry: () -> Unit) {
+private fun CiderListEnd(list: CiderList<*>, empty: Int, onRetry: () -> Unit) {
     val problem = list.problem
     when {
         problem != null -> MessageState(
@@ -202,32 +286,12 @@ private fun ListEnd(list: CiderList<*>, empty: Int, onRetry: () -> Unit) {
             actionLabel = stringResource(R.string.retry).takeIf { problem == CiderProblem.Unreachable },
             onAction = onRetry.takeIf { problem == CiderProblem.Unreachable },
         )
-        list.loading -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+        list.loading && list.items.isEmpty() -> Box(
+            Modifier.fillMaxWidth().padding(24.dp),
+            contentAlignment = Alignment.Center,
+        ) {
             CircularProgressIndicator(Modifier.size(28.dp))
         }
-        list.items.isEmpty() -> MessageState(message = stringResource(empty))
-    }
-}
-
-@Composable
-private fun CiderCover(url: String?, modifier: Modifier) {
-    Box(
-        modifier = modifier.clip(COVER_SHAPE).background(MaterialTheme.colorScheme.surfaceContainerHigh),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = SfIcons.MusicNote,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(32.dp),
-        )
-        if (url != null) {
-            AsyncImage(
-                model = rememberCompactArtworkRequest(url, COVER_PX),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize().thumbnailBorder(COVER_SHAPE),
-            )
-        }
+        !list.loading && list.items.isEmpty() -> MessageState(message = stringResource(empty))
     }
 }

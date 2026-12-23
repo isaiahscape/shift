@@ -243,10 +243,10 @@ private const val ARTIST_ROW_MAX_ITEMS = 5
 private const val ARTIST_PHOTO_RATIO = 0.95f
 
 /** The framed sleeve on a release page, as a fraction of the page width. */
-private const val SLEEVE_FRACTION = 0.76f
+internal const val SLEEVE_FRACTION = 0.76f
 
 /** ...and of its height, so a landscape window still shows the title under it. */
-private const val SLEEVE_MAX_HEIGHT = 0.5f
+internal const val SLEEVE_MAX_HEIGHT = 0.5f
 
 private val SLEEVE_SHAPE = RoundedCornerShape(12.dp)
 private val SLEEVE_SHADOW = 18.dp
@@ -257,7 +257,7 @@ private val SLEEVE_SHADOW = 18.dp
  * window, a wide tablet — keeps the framed sleeve, so the title is never
  * pushed off the bottom of the screen.
  */
-private const val FULL_BLEED_MAX_HEIGHT = 0.62f
+internal const val FULL_BLEED_MAX_HEIGHT = 0.62f
 
 /** How much of a full-bleed sleeve's foot dissolves into the page — the player's banner's share. */
 private const val FULL_BLEED_FADE_FRACTION = 0.42f
@@ -1895,7 +1895,7 @@ private fun LibraryListHeader(
  * bar's, not this header's.
  */
 @Composable
-private fun ReleaseHeader(
+internal fun ReleaseHeader(
     page: DetailPage,
     palette: ArtworkPalette,
     /** Apple Music motion art for this release, played over the sleeve where it may. */
@@ -2567,7 +2567,7 @@ private fun ArtistHeader(
     }
 }
 
-private class DetailPaletteState(
+internal class DetailPaletteState(
     val palette: ArtworkPalette,
     val useMesh: Boolean,
 )
@@ -2598,7 +2598,7 @@ internal fun rememberDetailChromePalette(page: DetailPage?): ArtworkPalette {
 }
 
 @Composable
-private fun rememberDetailPalette(
+internal fun rememberDetailPalette(
     imageUrl: String?,
     canUseMesh: Boolean,
     page: DetailPage,
@@ -3622,7 +3622,8 @@ private fun DetailPage.headerLines(trackCount: Int, playtime: String? = null): P
         year,
         trackCount.takeIf { it > 0 }?.let {
             // A device's own library says songs, as its Albums and Artists cards do.
-            val count = if (browseId.startsWith("local:")) R.plurals.song_count_plural else R.plurals.track_count_plural
+            val songs = browseId.startsWith("local:") || browseId.startsWith(CIDER_PAGE_ID)
+            val count = if (songs) R.plurals.song_count_plural else R.plurals.track_count_plural
             pluralStringResource(count, it, it).capitalizeWords()
         },
         playtime,

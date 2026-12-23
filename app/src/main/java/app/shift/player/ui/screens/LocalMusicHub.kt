@@ -29,7 +29,6 @@ import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.Category
-import androidx.compose.material.icons.rounded.Computer
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Folder
@@ -72,7 +71,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import app.shift.player.data.settings.AppSettings
 import app.shift.player.ui.graphics.rememberCompactArtworkRequest
 import app.shift.player.R
 import app.shift.player.data.LocalGroup
@@ -198,7 +196,6 @@ internal fun LazyListScope.localMusicHubItems(
         }
         // Add-on songs may be saved long before the phone's own files are scanned.
         downloadsRowItem(folder)
-        ciderRowItem(folder)
         return
     }
 
@@ -368,8 +365,6 @@ internal fun LazyListScope.localMusicHubItems(
         }
     }
 
-    ciderRowItem(folder)
-
     if (recent.entries.isEmpty()) return
     item(key = "hub-recent-hdr", contentType = "hub-header") {
         val title = LocalFolderTab.RECENTLY_ADDED.label()
@@ -445,23 +440,6 @@ internal fun LazyListScope.downloadsRowItem(folder: LocalFolder?) {
             onClick = { onOpen(null, title) },
             modifier = Modifier.padding(horizontal = PAGE_GUTTER, vertical = 12.dp).fillMaxWidth(),
         )
-    }
-}
-
-/** What Cider plays, apart from the categories, which are of what is on this device. Nothing while no Cider is paired. */
-private fun LazyListScope.ciderRowItem(folder: LocalFolder) {
-    if (folder.onOpenCategory == null) return
-    item(key = "hub-cider") {
-        val pc by AppSettings.ciderPc.collectAsStateWithLifecycle()
-        if (pc != null) {
-            HubCategoryRow(
-                icon = Icons.Rounded.Computer,
-                title = "Cider",
-                corners = Corners(LIST_CARD_OUTER),
-                onClick = folder.onOpenCider,
-                modifier = Modifier.padding(horizontal = PAGE_GUTTER, vertical = 8.dp).fillMaxWidth(),
-            )
-        }
     }
 }
 

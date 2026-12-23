@@ -1871,4 +1871,6 @@
     <string name="cider_no_songs">ยังไม่มีเพลงในเพลย์ลิสต์นี้</string>
     <string name="cider_play_failed">Cider เล่นเพลย์ลิสต์นี้ไม่ได้</string>
     <string name="cider_scan_again">สแกนโค้ดของ Cider อีกครั้งเพื่อให้ Shift แสดงเพลย์ลิสต์ของคุณ</string>
+    <string name="cider_playlists">เพลย์ลิสต์ Cider</string>
+    <string name="cider_playlists_of">เพลย์ลิสต์ Cider ของ %1$s</string>
 </resources>

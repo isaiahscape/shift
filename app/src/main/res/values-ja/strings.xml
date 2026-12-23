@@ -1894,4 +1894,6 @@
     <string name="cider_no_songs">このプレイリストにはまだ曲がありません</string>
     <string name="cider_play_failed">Cider でこのプレイリストを再生できませんでした。</string>
     <string name="cider_scan_again">Shift にプレイリストを表示するには、Cider のコードをもう一度スキャンしてください。</string>
+    <string name="cider_playlists">Cider のプレイリスト</string>
+    <string name="cider_playlists_of">%1$s の Cider プレイリスト</string>
 </resources>

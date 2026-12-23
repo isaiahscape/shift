@@ -1832,4 +1832,6 @@
     <string name="cider_no_songs">Ancora nessun brano in questa playlist</string>
     <string name="cider_play_failed">Cider non è riuscito a riprodurre questa playlist.</string>
     <string name="cider_scan_again">Scansiona di nuovo il codice di Cider per mostrare le tue playlist in Shift.</string>
+    <string name="cider_playlists">Playlist di Cider</string>
+    <string name="cider_playlists_of">Playlist di Cider di %1$s</string>
 </resources>

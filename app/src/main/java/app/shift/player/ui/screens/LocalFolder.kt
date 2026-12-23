@@ -58,6 +58,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.shift.player.data.cider.CiderPlaylist
 import app.shift.player.data.LocalLibraryIndex
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -159,8 +160,8 @@ class LocalFolder(
      * register ceiling.
      */
     val onOpenCategory: ((LocalFolderTab?, String) -> Unit)? = null,
-    /** Library only: opens the paired Cider's playlists. */
-    val onOpenCider: () -> Unit = {},
+    /** Opens a playlist of the paired Cider's, listed under those of this device. */
+    val onOpenCider: (CiderPlaylist) -> Unit = {},
     /** An album or artist held — its menu, with the rows it covers in hand. */
     val onGroupLongPress: (LocalGroup) -> Unit,
     val onDelete: ((List<Song>) -> Unit)? = null,
@@ -714,6 +715,13 @@ internal fun LazyListScope.localFolderItems(
         }
     }
 
+    // Only the list a playlist is made in: the Downloads folder's is of downloads.
+    val ciderPlaylists: () -> Unit = {
+        if (state.tab == LocalFolderTab.PLAYLISTS && folder.onCreatePlaylist != null && !state.selecting) {
+            ciderPlaylistItems(grid, columns, query, palette, folder.onOpenCider)
+        }
+    }
+
     val empty = when {
         state.tab.isTrackList -> songs.isEmpty()
         else -> groups.isEmpty()
@@ -746,6 +754,7 @@ internal fun LazyListScope.localFolderItems(
                 )
             }
         }
+        ciderPlaylists()
         return
     }
 
@@ -895,6 +904,7 @@ internal fun LazyListScope.localFolderItems(
             }
         }
     }
+    ciderPlaylists()
 }
 
 @Composable
@@ -1476,7 +1486,7 @@ internal fun <T> LazyListScope.gridRows(
 
 /** Library's own card colour, or one that goes with the page where that is tinted from its artwork. */
 @Composable
-private fun folderCardFill(palette: ArtworkPalette): Color =
+internal fun folderCardFill(palette: ArtworkPalette): Color =
     if (palette.background == MaterialTheme.colorScheme.background) MaterialTheme.colorScheme.surfaceContainerHigh else palette.cardFill()
 
 /** Tinted behind a card that is part of the Downloads selection. */
@@ -1720,9 +1730,12 @@ internal fun AlbumGridCard(
     selecting: Boolean,
     /** Handed the group with the cover this card found, so its page opens on the same one. */
     onClick: (LocalGroup) -> Unit,
-    onLongPress: () -> Unit,
-    onMore: () -> Unit,
+    /** Null for a card with no menu. */
+    onLongPress: (() -> Unit)?,
+    onMore: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    /** Where [group] holds no songs to count. */
+    subtitle: String? = null,
 ) {
     val collage = remember(group.browseId, group.songs) {
         if (group.usesFourTileCollage()) {
@@ -1780,7 +1793,7 @@ internal fun AlbumGridCard(
                     }
                 }
             }
-            GridCardCornerAction(
+            if (onMore != null) GridCardCornerAction(
                 selected = selected,
                 selecting = selecting,
                 onMore = onMore,
@@ -1796,7 +1809,7 @@ internal fun AlbumGridCard(
             overflow = TextOverflow.Ellipsis,
         )
         Text(
-            text = group.albumSubtitle(),
+            text = subtitle ?: group.albumSubtitle(),
             style = MaterialTheme.typography.bodySmall,
             color = palette.onBackgroundVariant,
             maxLines = 1,
@@ -1807,14 +1820,17 @@ internal fun AlbumGridCard(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun AlbumRow(
+internal fun AlbumRow(
     group: LocalGroup,
     palette: ArtworkPalette,
     selected: Boolean,
     selecting: Boolean,
     onClick: (LocalGroup) -> Unit,
-    onLongPress: () -> Unit,
-    onMore: () -> Unit,
+    /** Null for a row with no menu. */
+    onLongPress: (() -> Unit)?,
+    onMore: (() -> Unit)?,
+    /** Where [group] holds no songs to count. */
+    subtitle: String? = null,
 ) {
     val collage = remember(group.browseId, group.songs) {
         if (group.usesFourTileCollage()) {
@@ -1876,11 +1892,11 @@ private fun AlbumRow(
         Spacer(Modifier.width(16.dp))
         GroupLabels(
             title = group.title,
-            subtitle = group.albumSubtitle(),
+            subtitle = subtitle ?: group.albumSubtitle(),
             palette = palette,
             modifier = Modifier.weight(1f),
         )
-        RowTrailingAction(selected = selected, selecting = selecting, palette = palette, onMore = onMore)
+        if (onMore != null) RowTrailingAction(selected = selected, selecting = selecting, palette = palette, onMore = onMore)
     }
 }
 

@@ -1893,4 +1893,6 @@
     <string name="cider_no_songs">此播放列表还没有歌曲</string>
     <string name="cider_play_failed">Cider 无法播放此播放列表。</string>
     <string name="cider_scan_again">请再次扫描 Cider 的代码，让 Shift 显示你的播放列表。</string>
+    <string name="cider_playlists">Cider 播放列表</string>
+    <string name="cider_playlists_of">%1$s 的 Cider 播放列表</string>
 </resources>

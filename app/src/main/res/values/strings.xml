@@ -1740,4 +1740,6 @@
     <string name="cider_no_songs">No songs in this playlist yet</string>
     <string name="cider_play_failed">Cider couldn\'t play this playlist.</string>
     <string name="cider_scan_again">Scan Cider\'s code again to let Shift show your playlists.</string>
+    <string name="cider_playlists">Cider playlists</string>
+    <string name="cider_playlists_of">%1$s\'s Cider playlists</string>
 </resources>

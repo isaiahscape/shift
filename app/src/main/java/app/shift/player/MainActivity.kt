@@ -180,7 +180,6 @@ import app.shift.player.ui.screens.DiscordDialogHost
 import app.shift.player.ui.screens.CiderLinkAlert
 import app.shift.player.ui.screens.CiderPairingAlert
 import app.shift.player.ui.screens.CiderPlaylistScreen
-import app.shift.player.ui.screens.CiderPlaylistsScreen
 import app.shift.player.ui.screens.CiderScreen
 import app.shift.player.ui.screens.DiscordScreen
 import app.shift.player.ui.screens.EqualizerScreen
@@ -2136,7 +2135,7 @@ private fun ShiftApp(
                                     collections = downloadCollections,
                                     selectable = isDownloads || isCache || isDevice,
                                     onOpenGroup = viewModel::openLocalGroup,
-                                    onOpenCider = { navigator.push(AppRoute.CiderPlaylists) },
+                                    onOpenCider = { navigator.push(AppRoute.CiderPlaylistPage(it)) },
                                     onOpenCategory = if (isDeviceHub) ({ tab, title ->
                                         if (tab != null) viewModel.openLocalCategory(tab, title)
                                         else onLibraryItemClick(downloadsItem(context))
@@ -2481,7 +2480,7 @@ private fun ShiftApp(
                     title = when (route) {
                         AppRoute.Downloads -> stringResource(R.string.downloads)
                         AppRoute.Discord -> "Discord"
-                        AppRoute.Cider, AppRoute.CiderPlaylists -> "Cider"
+                        AppRoute.Cider -> "Cider"
                         is AppRoute.CiderPlaylistPage -> route.playlist.name
                         AppRoute.History -> stringResource(R.string.history)
                         is AppRoute.LibraryShowAll -> route.shelf.title
@@ -4337,7 +4336,6 @@ private fun CiderAlerts(modals: AppChromeModals) {
 private fun isSettingsOrIntegrationRoute(route: AppRoute?): Boolean = when (route) {
     AppRoute.Discord,
     AppRoute.Cider,
-    AppRoute.CiderPlaylists,
     is AppRoute.CiderPlaylistPage,
     AppRoute.AccountScrobbling,
     AppRoute.Sources,
@@ -4389,10 +4387,6 @@ private fun SettingsAndIntegrationRoute(
             AppRoute.Cider -> CiderScreen(
                 onEditLink = { showCiderLink = true },
                 onPair = { showCiderPairing = true },
-                contentPadding = contentPadding,
-            )
-            AppRoute.CiderPlaylists -> CiderPlaylistsScreen(
-                onOpen = { navigator.push(AppRoute.CiderPlaylistPage(it)) },
                 contentPadding = contentPadding,
             )
             is AppRoute.CiderPlaylistPage -> CiderPlaylistScreen(

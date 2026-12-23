@@ -1921,4 +1921,6 @@
     <string name="cider_no_songs">इस प्लेलिस्ट में अभी कोई गाना नहीं है</string>
     <string name="cider_play_failed">Cider यह प्लेलिस्ट नहीं चला सका।</string>
     <string name="cider_scan_again">अपनी प्लेलिस्ट Shift में देखने के लिए Cider का कोड फिर से स्कैन करें।</string>
+    <string name="cider_playlists">Cider प्लेलिस्ट</string>
+    <string name="cider_playlists_of">%1$s की Cider प्लेलिस्ट</string>
 </resources>
