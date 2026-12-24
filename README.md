@@ -9,13 +9,14 @@
     <img src="https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-1F2937?style=flat-square" alt="Android 8.0+" />
   </p>
   <p>
-    <a href="#features">Features</a> · <a href="#screenshots">Screenshots</a> · <a href="#download">Download</a> · <a href="#community">Community</a> · <a href="#build-from-source">Build</a> · <a href="#credits">Credits</a> · <a href="#license">License</a>
+    <a href="#cider-connect">Cider Connect</a> · <a href="#features">Features</a> · <a href="#screenshots">Screenshots</a> · <a href="#download">Download</a> · <a href="#community">Community</a> · <a href="#build-from-source">Build</a> · <a href="#credits">Credits</a> · <a href="#license">License</a>
   </p>
 </div>
 
 <p align="center">
   <strong>Drop the needle, shift the mood.</strong><br />
-  An open-source, bit-perfect Android music player for your own library and self-hosted servers.
+  An open-source, bit-perfect Android music player for your own library and self-hosted servers.<br />
+  Now with <a href="#cider-connect"><strong>Cider Connect</strong></a>: the music on your computer, from the phone in your hand.
 </p>
 
 ## What Shift Is
@@ -23,8 +24,27 @@
 Shift plays **your own music**: local files on your phone or DAP, SMB and WebDAV shares, and your own **Jellyfin** and **Plex** servers.
 
 - No built-in online music catalogue and no streaming-service login (Plex sign-in is used only to discover your own servers).
+- **Cider Connect** shows and controls the [Cider](https://cider.sh) app on your computer. That music plays on the computer, never through Shift.
 - Optional, read-only artist and album metadata and animated covers are fetched without sign-in or tokens — never used for playback, search, or downloads — and can be turned off with one switch.
 - Free and open-source under **GPL-3.0**, with no ads, no paywalls, and local backups that also restore exports from ReChord and BitChord.
+
+## Cider Connect
+
+Listen with [Cider](https://cider.sh), the desktop Apple Music client? Pick it as an output in Shift, and Now Playing becomes its remote.
+
+- **In Now Playing** — Cider's song, cover, progress, and lyrics in the player layout you already use, and in the mini player. Your own queue waits where you left it.
+- **Full control** — Play, pause, skip, seek, volume, shuffle, and repeat, plus Cider's queue: jump ahead, reorder, or remove songs.
+- **Your Cider playlists** — Listed beside Shift's own in **Library → Playlists**. Tap a song and it plays on your computer.
+- **Love it, or suggest less** — Rate the song or add it to your Apple Music library from the **⋯** menu.
+- **Away from home** — Add your Cider public link to see what's playing from anywhere (display only).
+
+**Set it up** (phone and computer on the same network):
+
+1. In Cider, open **Settings → Connections → Legacy pairing** and create a LAN code.
+2. In Shift, open **Settings → Account & integrations → Cider → Control Cider**, then scan the code or enter your computer's address.
+3. In **Now Playing → Audio output**, choose **Cider**.
+
+<sub>Shift talks straight to Cider over your home network, with no Shift account or server in between. The pairing is stored encrypted on your device and left out of backups. Cider's songs stay out of Shift's queue, history, and scrobbles. Shift is not affiliated with Cider.</sub>
 
 ## Screenshots
 
@@ -130,7 +150,7 @@ Licensed as a whole under **GNU General Public License v3.0 (GPL-3.0)** — see 
 - **Derivative Work:** Modified from [BitChord](https://github.com/kushagrasinghx/BitChord) (© BitChord / Kushagra Singh & contributors) by way of [ReChord](https://github.com/dabestakoh/ReChord) (© 2026 [@dabestakoh](https://github.com/dabestakoh) & contributors); Shift changes © 2026 [@isaiahscape](https://github.com/isaiahscape) & contributors.
 - **Copyleft:** Free to use, study, share, and modify under GPL-3.0 while preserving credits, marking changes, and sharing Corresponding Source under GPL-3.0.
 - **No Warranty:** Provided **"as is"**, without warranty of any kind.
-- **Independence:** Not affiliated with YouTube, Google, Spotify, Apple, Qobuz, or any music service. Hosts no copyrighted media; users are responsible for local laws and service terms.
+- **Independence:** Not affiliated with YouTube, Google, Spotify, Apple, Cider, Qobuz, or any music service. Hosts no copyrighted media; users are responsible for local laws and service terms.
 
 ## Support
 
