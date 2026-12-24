@@ -87,6 +87,15 @@ class PageChangesTest {
     }
 
     @Test
+    fun aPageLiesOverEveryPageItCanBeSwipedAwayTo() {
+        val start = home.layer(startTab = 0)
+        val library = AppDestination.Tab(1).layer(startTab = 0)
+        assertTrue(library > start)
+        assertTrue(album.layer(startTab = 0) > library)
+        assertTrue(AppDestination.Release("artist", depth = 2).layer(startTab = 0) > album.layer(startTab = 0))
+    }
+
+    @Test
     fun aPictureCoversItsBoxWhateverTheirShapes() {
         assertEquals(0.5f, coverScale(Size(200f, 200f), Size(400f, 400f)), 0f)
         assertEquals(2f, coverScale(Size(200f, 100f), Size(100f, 100f)), 0f)

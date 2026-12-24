@@ -340,6 +340,8 @@ private fun ArtworkPageActions(
             // its new width in a single frame.
             .animateContentSize(
                 animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+                // The last action stays where it is, too, while the pill closes up on fewer of them.
+                alignment = Alignment.TopEnd,
             )
             // One profile target with no inset is a true circle, the back
             // button's size. Once another action exists, Apple's inset opens at

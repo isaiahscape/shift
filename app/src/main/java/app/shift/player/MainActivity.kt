@@ -1991,7 +1991,7 @@ private fun ShiftApp(
                     // change, which is not a different page.
                     contentKey = { it.key },
                     transitionSpec = {
-                        with(pages) { ownSpec() } ?: pageTransitionSpec(reducePlayerMotion)
+                        with(pages) { ownSpec() } ?: pageTransitionSpec(reducePlayerMotion, pages::layerOf)
                     },
                     modifier = Modifier.clipToBounds().nestedScroll(artworkScroll),
                 ) { destination ->
@@ -5184,20 +5184,22 @@ private const val PAGE_GIVE = 30
  */
 private fun AnimatedContentTransitionScope<AppDestination>.pageTransitionSpec(
     reduceAnimation: Boolean,
+    layerOf: (AppDestination) -> Float,
 ): ContentTransform {
-    if (reduceAnimation) {
-        return ContentTransform(EnterTransition.None, ExitTransition.None)
-    }
     val initial = initialState
     val target = targetState
-    val tabs = initial is AppDestination.Tab && target is AppDestination.Tab
+    val layer = layerOf(target)
+    if (reduceAnimation) {
+        return ContentTransform(EnterTransition.None, ExitTransition.None, targetContentZIndex = layer)
+    }
     val slide = PageMotion.defaultSpatialSpec<IntOffset>()
     val fade = PageMotion.defaultEffectsSpec<Float>()
-    if (!tabs && target.depth < initial.depth) {
+    // Down to a page that lies lower, the first tab from another one included: the one on top goes.
+    if (layer < layerOf(initial)) {
         return ContentTransform(
             targetContentEnter = slideInHorizontally(slide) { -it / PAGE_GIVE },
             initialContentExit = slideOutHorizontally(slide) { it / PAGE_TRAVEL } + fadeOut(fade),
-            targetContentZIndex = target.depth.toFloat(),
+            targetContentZIndex = layer,
         )
     }
     val backwards = initial is AppDestination.Tab && target is AppDestination.Tab &&
@@ -5208,7 +5210,7 @@ private fun AnimatedContentTransitionScope<AppDestination>.pageTransitionSpec(
         initialContentExit = slideOutHorizontally(slide) { -from * it / PAGE_GIVE } +
             ExitTransition.KeepUntilTransitionsFinished,
         // As deep as it lies: a page under two others stays under both while they leave.
-        targetContentZIndex = target.depth.toFloat(),
+        targetContentZIndex = layer,
     )
 }
 

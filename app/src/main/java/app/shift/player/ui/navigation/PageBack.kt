@@ -1,5 +1,6 @@
 package app.shift.player.ui.navigation
 
+import app.shift.player.ui.components.FloatingBarAutoHide
 import app.shift.player.ui.components.CoverTaps
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.runtime.snapshotFlow
@@ -72,9 +73,13 @@ internal class PageBack(
     val transition: Transition<AppDestination>,
     private val hand: BackHand,
     val taps: CoverTaps,
+    private val startTab: Int,
 ) {
     private val stages = HashMap<String, PageStage>()
     private val changes = PageChanges(taps) { stages[it]?.targetInSight() == true }
+
+    /** Where [page] lies among the others: see [AppDestination.layer]. */
+    fun layerOf(page: AppDestination): Float = page.layer(startTab)
 
     /** The change that is on, or null at rest. */
     private fun changeNow(): PageChange? {
@@ -89,17 +94,11 @@ internal class PageBack(
      * them is [pageMotion].
      */
     fun AnimatedContentTransitionScope<AppDestination>.ownSpec(): ContentTransform? {
-        val change = changeNow()?.takeIf { it.swiped || it.flier != null } ?: return null
-        val opened = change.flier == targetState.key
+        changeNow()?.takeIf { it.swiped || it.flier != null } ?: return null
         return ContentTransform(
             targetContentEnter = EnterTransition.None,
             initialContentExit = ExitTransition.KeepUntilTransitionsFinished,
-            // Under the page that leaves, between two tabs as well, which lie equally deep.
-            targetContentZIndex = if (opened) {
-                targetState.depth.toFloat()
-            } else {
-                minOf(targetState.depth, initialState.depth - 1).toFloat()
-            },
+            targetContentZIndex = layerOf(targetState),
         )
     }
 
@@ -186,7 +185,7 @@ internal fun rememberPageBack(
         taps.window = window
         taps.still = still
     }
-    val pages = remember(transition, hand, taps) { PageBack(transition, hand, taps) }
+    val pages = remember(transition, hand, taps, startTab) { PageBack(transition, hand, taps, startTab) }
     LaunchedEffect(pages) {
         snapshotFlow { state.currentState == state.targetState }.collect { if (it) pages.rest() }
     }
@@ -213,6 +212,8 @@ internal fun rememberPageBack(
                     hand.reach = HAND_EASING.transform(event.progress.coerceIn(0f, 1f))
                     // The navigation bar's back button, held, moves the page with no finger to follow.
                     hand.lift = (event.touchY - began).takeUnless { it.isNaN() } ?: 0f
+                    // A bar that is up doesn't time out under the finger.
+                    if (FloatingBarAutoHide.visible) FloatingBarAutoHide.show()
                     if (seek != null) return@collect
                     seek = launch {
                         // A page goes on settling after it looks to have arrived. Swiped back by
@@ -236,7 +237,7 @@ internal fun rememberPageBack(
 
     LaunchedEffect(current, hand.letGo) {
         if (state.currentState != current) {
-            state.animateTo(current, if (current == hand.toward) tween(LEAVE_MS, easing = LEAVE_EASING) else null)
+            state.animateTo(current, if (current == hand.toward) tween(LEAVE_MS, easing = LinearEasing) else null)
         } else if (state.targetState != current || hand.reach > 0f) {
             val along = if (state.targetState != current) state.fraction else 0f
             val reach = hand.reach
@@ -259,9 +260,8 @@ internal fun rememberPageBack(
 /** Android's own: quick to answer the finger, and slower the further it goes. */
 private val HAND_EASING = CubicBezierEasing(0.1f, 0.1f, 0f, 1f)
 
-/** A page let go of: off at once, and long in settling. */
-private val LEAVE_EASING = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
-private const val LEAVE_MS = 380
+/** How long a page that was let go of takes. Even: [PageStage] gives each part of it a pace of its own. */
+private const val LEAVE_MS = 420
 
 /** Only the proportions of it count: a finger sets the pace. */
 private const val GESTURE_MS = 300

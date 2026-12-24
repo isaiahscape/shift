@@ -1,5 +1,6 @@
 package app.shift.player.ui.navigation
 
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.spring
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -53,6 +54,14 @@ internal val AppDestination.cover: String?
         is AppDestination.Route -> (entry.route as? AppRoute.CiderPlaylistPage)?.let { CIDER_PAGE_ID + it.playlist.id }
         is AppDestination.Tab -> null
     }
+
+/**
+ * Where a page lies among the others: always the same place, as a page that is still
+ * there from the last change keeps the one it was given then. The tab Back ends on is
+ * the lowest, as every other page can be swiped away from over it.
+ */
+internal fun AppDestination.layer(startTab: Int): Float =
+    if (this is AppDestination.Tab && index == startTab) -1f else depth.toFloat()
 
 /** One page making way for another. */
 internal class PageChange(
@@ -134,12 +143,24 @@ internal class PageStage(
     /** The picture the cover becomes. */
     var target: LayoutCoordinates? = null
 
+    /** How far in the page is. A swipe is counted evenly, so what it moves is given its pace here. */
+    private fun along(change: PageChange): Float {
+        val at = progress.value
+        return when {
+            !change.swiped -> at
+            change.to == key -> LEAVE_EASING.transform(at)
+            else -> 1f - LEAVE_EASING.transform(1f - at)
+        }
+    }
+
     /** Runs [block] with the cover this page is on its way from or to, and how far it is. Not at all while it isn't. */
     inline fun flying(block: (tap: CoverTap, at: Float) -> Unit) {
-        val at = progress.value
+        val at = flight()
         val tap = flierTap()
         if (at < 1f && tap != null) block(tap, at)
     }
+
+    fun flight(): Float = changes.current?.let(::along) ?: progress.value
 
     fun flierTap(): CoverTap? = changes.current?.takeIf { it.flier == key }?.tap
 
@@ -159,10 +180,12 @@ internal class PageStage(
     }
 
     fun GraphicsLayerScope.move() {
-        val at = progress.value
+        // Read first, so that a change that isn't worked out yet is drawn once it is.
+        val even = progress.value
         val reach = hand.reach
         val lift = hand.lift
         val change = changes.current ?: return
+        val at = along(change)
         val way = if (hand.fromRight) -1f else 1f
         when {
             change.flier == key -> {
@@ -185,7 +208,7 @@ internal class PageStage(
                 if (at >= 1f && reach <= 0f) return
                 hold(reach, way, lift)
                 translationX += way * PAGE_ASIDE.toPx() * (1f - at)
-                alpha = (1f - (1f - at) * FADE_PACE).coerceIn(0f, 1f)
+                alpha = (1f - (1f - even) * FADE_PACE).coerceIn(0f, 1f)
                 cut(Rect(Offset.Zero, size), PAGE_CORNER.toPx() * cornerShown(reach))
             }
             // Under a page that goes back into its cover it stands still, or the cover would miss.
@@ -202,9 +225,9 @@ internal class PageStage(
 
     /** How dark the page under a swiped one is. */
     fun dim(): Float {
-        val at = progress.value
-        val change = changes.current ?: return 0f
-        return if (change.swiped && change.to == key) DIM * (1f - at).coerceIn(0f, 1f) else 0f
+        val even = progress.value
+        val change = changes.current?.takeIf { it.swiped && it.to == key && even < 1f } ?: return 0f
+        return DIM * (1f - along(change)).coerceIn(0f, 1f)
     }
 
     /** A page in the hand: a little smaller, towards the side the finger is going, and up or down with it. */
@@ -315,8 +338,11 @@ private val HELD_MARGIN = 8.dp
 private val PAGE_ASIDE = 96.dp
 private val PAGE_CORNER = 28.dp
 
-/** A page swiped away has faded out by a quarter of the way it goes after that. */
-private const val FADE_PACE = 4f
+/** A page let go of sets off gently and is long in settling. */
+private val LEAVE_EASING = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+
+/** It has faded out by a third of that time. */
+private const val FADE_PACE = 3f
 private const val DIM = 0.4f
 
 /** The last of the way into a cover, over which the page fades into the card under it. */
