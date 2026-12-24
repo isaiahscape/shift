@@ -1,7 +1,7 @@
 package app.shift.player.ui.navigation
 
 import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State
@@ -201,7 +201,7 @@ internal class PageStage(
                 val whole = Rect(Offset.Zero, size)
                 val round = PAGE_CORNER.toPx() *
                     max(cornerShown(1f - at), if (change.swiped) cornerShown(reach) else 0f)
-                cut(lerp(card, whole, at), lerp(change.tap?.corner ?: 0f, round, (at * 2f).coerceIn(0f, 1f)))
+                cut(lerp(card, whole, (at * CUT_AHEAD).coerceAtMost(1f)), lerp(change.tap?.corner ?: 0f, round, (at * 2f).coerceIn(0f, 1f)))
                 alpha = (at / LANDING).coerceIn(0f, 1f)
             }
             change.swiped && change.from == key -> {
@@ -329,8 +329,11 @@ internal fun Modifier.coverAside(): Modifier {
 internal fun coverScale(box: Size, over: Size): Float =
     if (over.width <= 0f || over.height <= 0f) 1f else max(box.width / over.width, box.height / over.height)
 
-/** Quick off the card and slow into place, without a bounce: the page would show its edges. */
-internal val CoverSpec = spring(dampingRatio = 1f, stiffness = 380f, visibilityThreshold = 0.001f)
+/** Quick off the card and slow into place. Timed, as a spring's long end left a sliver of the page under it showing. */
+internal val CoverSpec = tween<Float>(durationMillis = 400, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f))
+
+/** The page has filled the screen a little before its picture has come to rest. */
+private const val CUT_AHEAD = 1.06f
 
 /** Android's own measures for a window in the hand. */
 private const val HELD_SCALE = 0.9f
@@ -345,8 +348,8 @@ private val LEAVE_EASING = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 private const val FADE_PACE = 3f
 private const val DIM = 0.4f
 
-/** The last of the way into a cover, over which the page fades into the card under it. */
-private const val LANDING = 0.15f
+/** The very last of the way into a cover, over which the page fades into the card: sooner, and both pictures show. */
+private const val LANDING = 0.03f
 private const val PICTURE_HELD = 0.35f
 private const val PICTURE_FADE = 0.5f
 private const val ASIDE_FROM = 0.35f

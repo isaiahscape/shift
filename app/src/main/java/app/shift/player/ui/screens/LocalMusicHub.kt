@@ -148,12 +148,16 @@ internal fun computeLocalHubSearch(
  * What Library's grid shows, or nothing while it is not [active]. Grouped off
  * the main thread, as it sorts the whole library into albums to find the newest
  * of them, and one snapshot at a time: a scan hands over many, and only the
- * latest is worth the work. The cards on screen stay until the next are ready.
+ * latest is worth the work. The cards on screen stay until the next are ready,
+ * and so do the last ones shown for a Library that is come back to: without
+ * them its list would be too short, for a moment, to stand where it was left.
  */
 @Composable
 internal fun rememberHubRecentlyAdded(active: Boolean, songs: List<Song>): RecentlyAdded {
     val latest by rememberUpdatedState(if (active) songs else emptyList())
-    var recent by remember { mutableStateOf(RecentlyAdded.EMPTY) }
+    var recent by remember {
+        mutableStateOf(if (active && songs.isNotEmpty()) lastHubRecent else RecentlyAdded.EMPTY)
+    }
     LaunchedEffect(Unit) {
         snapshotFlow { latest }.conflate().collect { pending ->
             recent = if (pending.isEmpty()) {
@@ -161,10 +165,15 @@ internal fun rememberHubRecentlyAdded(active: Boolean, songs: List<Song>): Recen
             } else {
                 withContext(Dispatchers.Default) { recentlyAdded(pending) }
             }
+            // Not the nothing of a library still being read.
+            if (pending.isNotEmpty()) lastHubRecent = recent
         }
     }
     return recent
 }
+
+/** What Library's grid last showed. On the main thread. */
+private var lastHubRecent = RecentlyAdded.EMPTY
 
 /**
  * Library's front page (`local:all`): its categories as one joined list, in two
