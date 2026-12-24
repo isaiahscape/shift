@@ -129,11 +129,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import app.shift.player.ui.icons.ShiftIcons
 import app.shift.player.data.sources.SourceRegistry
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.material3.IconButton
 import androidx.compose.foundation.shape.CircleShape
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.rememberCoroutineScope
@@ -157,6 +154,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -177,6 +175,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import coil3.SingletonImageLoader
+import app.shift.player.ui.components.PAGE_GUTTER
 import app.shift.player.ui.components.PillSegmentedControl
 import app.shift.player.ui.components.languageDisplayNameRes
 import app.shift.player.ui.components.MessageState
@@ -263,6 +262,8 @@ fun SettingsScreen(
     onOpenSection: (SettingsCategory) -> Unit = {},
     /** Opens a choice with more options than its row can show, as a page. */
     onOpenChoice: (SettingsChoiceKind) -> Unit = {},
+    /** Handed the main page's search while that page is up, for the top bar's button, and null once it is gone. */
+    onSearchBox: (SettingsSearchBox?) -> Unit = {},
 ) {
     val context = LocalContext.current
     val prefs = rememberSettingsPrefs()
@@ -286,8 +287,7 @@ fun SettingsScreen(
 
     // Filters the rows below — see [SettingsSearch]. Blank shows everything,
     // exactly as if the field weren't there.
-    // Saveable so a search survives a trip into one of the pages it found.
-    var searchQuery by rememberSaveable { mutableStateOf("") }
+    val searchBox = rememberSettingsSearchBox(onSearchBox.takeIf { section == null })
     // What the last export or import did, shown on the row that did it rather
     // than as a toast: a backup is the one action here whose outcome nobody can
     // check by looking at the app afterwards. Held per direction, or an import's
@@ -366,8 +366,8 @@ fun SettingsScreen(
     // A category page shows all of its rows, so it searches for nothing. The
     // main page searches every category at once: typed into, it lays out the
     // rows that answer from all of them, as the single page Settings once was.
-    val search = SettingsSearch(if (section == null) searchQuery else "", inPage = section != null)
-    val searching = section == null && searchQuery.isNotBlank()
+    val search = SettingsSearch(if (section == null) searchBox.query else "", inPage = section != null)
+    val searching = section == null && searchBox.query.isNotBlank()
     fun shows(category: SettingsCategory) = section == category || searching
     val watchAvailable = remember { WatchInstaller.available(context) }
 
@@ -375,7 +375,7 @@ fun SettingsScreen(
     // last one was scrolled to means nothing in it.
     val scrollState = rememberSaveable(saver = ScrollState.Saver) { ScrollState(0) }
     var isFirstSearchComposition by remember { mutableStateOf(true) }
-    LaunchedEffect(searchQuery) {
+    LaunchedEffect(searchBox.query) {
         if (isFirstSearchComposition) {
             // Skip the initial composition — on Activity recreation, and on
             // coming back from a page opened here: rememberSaveable already
@@ -396,7 +396,7 @@ fun SettingsScreen(
         if (section != null) {
             SettingsPageTitle(stringResource(section.title))
         } else {
-            SettingsMainHeading(query = searchQuery, onQueryChange = { searchQuery = it })
+            SettingsMainHeading(searchBox, scrollState)
 
             // Nameless while searching: a header answers for all its rows, and
             // "music" would turn up the account.
@@ -1184,12 +1184,12 @@ fun SettingsScreen(
         // Read after every group above has had its turn at the query, which is
         // what makes this an accurate "nothing here" rather than a guess.
         if (searching && !search.anyMatch) {
-            MessageState(stringResource(R.string.settings_search_empty, searchQuery))
+            MessageState(stringResource(R.string.settings_search_empty, searchBox.query))
         }
 
         // The version line is the page's colophon, not a setting: it belongs to
         // the whole list, so it goes when the list is narrowed to a few rows.
-        if (section == null && searchQuery.isBlank()) {
+        if (section == null && searchBox.query.isBlank()) {
             SettingsColophon(
                 version = version,
                 onOpenCredits = { onOpenSection(SettingsCategory.CREDITS) },
@@ -2929,16 +2929,22 @@ private inline fun SearchableSettingsGroup(
 }
 
 /**
- * The large heading a Settings page leads with, under the bar's own small one —
- * the main page's "Settings", and every page opened from it.
+ * The large heading a Settings page leads with — the main page's "Settings",
+ * and every page opened from it — written as Home writes its greeting and in
+ * its place under the top bar. A phone on its side gets a smaller one, as
+ * Library's lists do, so the page keeps most of the little height there is.
  */
 @Composable
 internal fun SettingsPageTitle(text: String) {
+    val window = LocalConfiguration.current
+    val compact = window.screenWidthDp > window.screenHeightDp && window.screenHeightDp < 480
     Text(
         text = text,
-        style = MaterialTheme.typography.headlineMedium,
+        style = if (compact) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.displayLarge,
         color = MaterialTheme.colorScheme.onBackground,
-        modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 14.dp),
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, top = 8.dp, bottom = 14.dp),
     )
 }
 
@@ -3568,59 +3574,28 @@ private fun localFoldersSummary(
 }
 
 /**
- * The main page's heading, with the search at its end. The field opens under it
- * on a tap and goes with Back or once it is closed, taking its query along.
+ * The main page's heading. The search field opens under it from the top bar's
+ * button — see [SettingsSearchBox] — and goes with Back or that same button.
  */
 @Composable
-private fun SettingsMainHeading(query: String, onQueryChange: (String) -> Unit) {
-    var opened by rememberSaveable { mutableStateOf(false) }
-    // Only a tap brings the keyboard up: not coming back to a search that was left open.
-    var focusWanted by remember { mutableStateOf(false) }
-    val open = opened || query.isNotEmpty()
+private fun SettingsMainHeading(search: SettingsSearchBox, scrollState: ScrollState) {
     val focusRequester = remember { FocusRequester() }
-    val close = {
-        opened = false
-        onQueryChange("")
-    }
-    BackHandler(enabled = open, onBack = close)
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(end = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.weight(1f)) { SettingsPageTitle(stringResource(R.string.settings)) }
-        IconButton(
-            onClick = {
-                if (open) {
-                    close()
-                } else {
-                    focusWanted = true
-                    opened = true
-                }
-            },
-        ) {
-            Icon(
-                imageVector = if (open) Icons.Rounded.Close else ShiftIcons.Search,
-                contentDescription = stringResource(if (open) R.string.close_search else R.string.settings_search_hint),
-                tint = MaterialTheme.colorScheme.onSurface,
-            )
-        }
-    }
-    if (open) {
+    BackHandler(enabled = search.open, onBack = search::close)
+    SettingsPageTitle(stringResource(R.string.settings))
+    if (search.open) {
         SearchField(
-            query = query,
-            onQueryChange = {
-                // Emptied by hand, it stays to be typed into again.
-                opened = true
-                onQueryChange(it)
-            },
+            query = search.query,
+            onQueryChange = search::type,
             onSubmit = {},
             focusRequester = focusRequester,
             placeholder = stringResource(R.string.settings_search_hint),
             modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp),
         )
         LaunchedEffect(Unit) {
-            if (focusWanted) {
-                focusWanted = false
+            if (search.focusWanted) {
+                search.focusWanted = false
+                // The bar's button is there however far down the page is, the field only at its head.
+                scrollState.scrollTo(0)
                 focusRequester.requestFocus()
             }
         }

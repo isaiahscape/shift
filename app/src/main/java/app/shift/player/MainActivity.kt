@@ -193,6 +193,7 @@ import app.shift.player.ui.screens.ListenTogetherScreen
 import app.shift.player.ui.screens.PartyServerEditor
 import app.shift.player.ui.screens.SignatureApiEditor
 import app.shift.player.ui.screens.SettingsScreen
+import app.shift.player.ui.screens.SettingsSearchBox
 import app.shift.player.ui.screens.SourceEditorAlert
 import app.shift.player.ui.screens.SourcesScreen
 import app.shift.player.playback.AudioCache
@@ -2642,8 +2643,9 @@ private fun ShiftApp(
                                 }
                             }
                         }
-                        // None on Settings or the pages opened from it, which the
-                        // button would only reopen.
+                        if (route == AppRoute.Settings) SettingsBarActions(chromeModals)
+                        // None on the pages opened from Settings, which are read
+                        // and left again by the back button.
                         if (!(route != null && AppRoute.Settings in navigator)) {
                             // Only on Home itself: a history is a record of what
                             // was played, which reads as that tab's business rather
@@ -4177,6 +4179,9 @@ private class AppChromeModals {
 
     /** How each device folder is sorted and laid out: the page and the top bar's menu both read it. */
     val folderViews = FolderViews()
+
+    /** The search on Settings' main page while that page is up: the page draws its field, the top bar its button. */
+    var settingsSearch by mutableStateOf<SettingsSearchBox?>(null)
     var showLyricsSources by mutableStateOf(false)
     var showAppLanguage by mutableStateOf(false)
     var showTranslationLanguage by mutableStateOf(false)
@@ -4333,6 +4338,21 @@ private fun TopBarMenus(
         onSortApplied = onSortApplied,
         onDismiss = { modals.folderMenuOpen = false },
     )
+}
+
+/** The top bar's pill on Settings: its search, and the listener's picture as on Home. */
+@Composable
+private fun SettingsBarActions(modals: AppChromeModals) {
+    val search = modals.settingsSearch
+    val open = search?.open == true
+    IconButton(onClick = { search?.toggle() }) {
+        Icon(
+            imageVector = if (open) Icons.Rounded.Close else ShiftIcons.Search,
+            contentDescription = stringResource(if (open) R.string.close_search else R.string.settings_search_hint),
+            tint = MaterialTheme.colorScheme.onSurface,
+        )
+    }
+    TopBarProfileButton(onClick = { modals.profileOpen = true })
 }
 
 /** The player's ⋯ menu while it is Cider's. */
@@ -4500,6 +4520,7 @@ private fun SettingsAndIntegrationRoute(
                 onAppLanguage = { showAppLanguage = true },
                 onEditSignatureApi = { editingSignatureApi = true },
                 contentPadding = contentPadding,
+                onSearchBox = { settingsSearch = it },
             )
             else -> Unit
         }
