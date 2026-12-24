@@ -1,5 +1,7 @@
 package app.shift.player.ui.screens
 
+import app.shift.player.ui.components.rememberCoverSource
+import app.shift.player.ui.components.coverSource
 import app.shift.player.ui.components.AlertWindow
 import app.shift.player.ui.components.AlertSwitchRow
 import app.shift.player.ui.components.AlertHeader
@@ -533,15 +535,20 @@ private fun LocalGroupSearchRow(
         collage.firstOrNull() ?: group.thumbnailUrl?.takeIf(String::isNotBlank) ?: LocalGroups.bestCover(group.songs)
     }
     val thumbShape = if (isArtistGroup) CircleShape else RoundedCornerShape(8.dp)
+    val cover = rememberCoverSource(group.browseId, if (isArtistGroup) Dp.Infinity else 8.dp)
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable {
+                cover.tapped()
+                onClick()
+            }
             .padding(start = PAGE_GUTTER, end = 6.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier = Modifier
+                .coverSource(cover)
                 .size(44.dp)
                 .clip(thumbShape)
                 .background(palette.onBackground.copy(alpha = 0.08f))

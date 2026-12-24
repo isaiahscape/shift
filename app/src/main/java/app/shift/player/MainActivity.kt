@@ -1,5 +1,8 @@
 package app.shift.player
 
+import app.shift.player.ui.navigation.pageMotion
+import app.shift.player.ui.navigation.LocalPageStage
+import app.shift.player.ui.components.LocalCoverTaps
 import app.shift.player.ui.screens.SettingsChoiceKind
 import app.shift.player.ui.screens.SettingsChoiceAlert
 import android.Manifest
@@ -1988,7 +1991,7 @@ private fun ShiftApp(
                     // change, which is not a different page.
                     contentKey = { it.key },
                     transitionSpec = {
-                        with(pages) { gestureSpec() } ?: pageTransitionSpec(reducePlayerMotion)
+                        with(pages) { ownSpec() } ?: pageTransitionSpec(reducePlayerMotion)
                     },
                     modifier = Modifier.clipToBounds().nestedScroll(artworkScroll),
                 ) { destination ->
@@ -2434,7 +2437,9 @@ private fun ShiftApp(
                     // the background, or this page on its way out: each frame of
                     // them redraws the page, for nobody.
                     PageDestinationSlot(
-                        barsMotion = artworkMotion && transition.targetState == EnterExitState.Visible,
+                        pages = pages,
+                        shown = transition,
+                        artworkMotion = artworkMotion,
                         destination = destination,
                         pageRoute = pageRoute,
                         key = key,
@@ -5088,7 +5093,9 @@ private fun rememberDownloadStarter(
 
 @Composable
 private fun PageDestinationSlot(
-    barsMotion: Boolean,
+    pages: app.shift.player.ui.navigation.PageBack,
+    shown: androidx.compose.animation.core.Transition<EnterExitState>,
+    artworkMotion: Boolean,
     destination: AppDestination,
     pageRoute: AppRoute?,
     key: String,
@@ -5096,6 +5103,8 @@ private fun PageDestinationSlot(
     pageStates: androidx.compose.runtime.saveable.SaveableStateHolder,
     pageContent: @Composable () -> Unit,
 ) {
+    val barsMotion = artworkMotion && shown.targetState == EnterExitState.Visible
+    val stage = pages.stageOf(destination, shown)
     // Album, Artist, Playlist, and Local Detail pages paint their own colored
     // backdrops/hero art edge-to-edge and keep their foreground content safely
     // inside `horizontalSafeInsets`. All other pages share `windowBackground`
@@ -5107,11 +5116,16 @@ private fun PageDestinationSlot(
     // [FloatingBarAutoHide]. Up again too whenever this page becomes the one on
     // show: uncovered by the page or the player over it, or the app coming back.
     LaunchedEffect(key, barsMotion) { if (barsMotion) FloatingBarAutoHide.show() }
-    CompositionLocalProvider(LocalPlayingBarsMotion provides barsMotion) {
+    CompositionLocalProvider(
+        LocalPlayingBarsMotion provides barsMotion,
+        LocalCoverTaps provides pages.taps,
+        LocalPageStage provides stage,
+    ) {
         if (destination is AppDestination.Tab) {
             Box(
                 Modifier
                     .fillMaxSize()
+                    .pageMotion(stage)
                     .drivesFloatingBar()
                     .background(MaterialTheme.colorScheme.background)
                     .then(
@@ -5126,6 +5140,7 @@ private fun PageDestinationSlot(
             Box(
                 Modifier
                     .fillMaxSize()
+                    .pageMotion(stage)
                     .drivesFloatingBar()
                     .background(MaterialTheme.colorScheme.background)
                     .windowInsetsPadding(app.shift.player.ui.components.horizontalSafeInsets),
@@ -5137,6 +5152,7 @@ private fun PageDestinationSlot(
             Box(
                 Modifier
                     .fillMaxSize()
+                    .pageMotion(stage)
                     .drivesFloatingBar()
                     .background(MaterialTheme.colorScheme.background)
                     .then(

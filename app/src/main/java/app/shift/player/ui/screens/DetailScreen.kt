@@ -1,5 +1,10 @@
 package app.shift.player.ui.screens
 
+import app.shift.player.ui.navigation.coverTarget
+import app.shift.player.ui.navigation.coverAside
+import androidx.compose.ui.zIndex
+import app.shift.player.ui.components.rememberCoverSource
+import app.shift.player.ui.components.coverSource
 import app.shift.player.data.metadata.applemusic.AppleMusicParser
 import app.shift.player.data.metadata.applemusic.AmMotionArt
 import app.shift.player.ui.LocalPages
@@ -1146,6 +1151,8 @@ fun DetailScreen(
                         LazyColumn(
                             state = effectiveListState,
                             modifier = Modifier
+                                // An artist's photo is behind the list, which lies over it.
+                                .then(if (localArtistPage) Modifier.coverAside() else Modifier)
                                 .fillMaxSize()
                                 .windowInsetsPadding(horizontalSafeInsets),
                             // The artist photo runs edge-to-edge up under the glass bar;
@@ -1954,6 +1961,8 @@ internal fun ReleaseHeader(
         val buttonSize = 42.dp
         Row(
             modifier = Modifier
+                // Over the rows under it, which the cover passes on its way here.
+                .zIndex(1f)
                 .fillMaxWidth()
                 .padding(
                     top = topBarContentPadding(),
@@ -1965,6 +1974,7 @@ internal fun ReleaseHeader(
         ) {
             Box(
                 Modifier
+                    .coverTarget()
                     .size(sideSleeveSize)
                     .shadow(10.dp, SLEEVE_SHAPE)
                     .background(palette.elevated)
@@ -2070,6 +2080,7 @@ internal fun ReleaseHeader(
 
     Column(
         modifier = Modifier
+            .zIndex(1f)
             .fillMaxWidth()
             // Clear of the floating bar, which only a full-bleed sleeve runs under.
             .padding(
@@ -2090,7 +2101,8 @@ internal fun ReleaseHeader(
                         val height = (placeable.height - FULL_BLEED_TITLE_OVERLAP.roundToPx()).coerceAtLeast(0)
                         layout(placeable.width, height) { placeable.place(0, 0) }
                     }
-                    .aspectRatio(1f),
+                    .aspectRatio(1f)
+                    .coverTarget(),
             ) {
                 AsyncImage(
                     model = rememberHighResArtRequest(page.thumbnailUrl, maxPx = sleeveMaxPx),
@@ -2113,6 +2125,7 @@ internal fun ReleaseHeader(
             }
         } else Box(
             Modifier
+                .coverTarget()
                 .size(sleeveSize)
                 .shadow(SLEEVE_SHADOW, SLEEVE_SHAPE)
                 .background(palette.elevated)
@@ -2689,7 +2702,8 @@ private fun PageBackground(
             Modifier
                 .fillMaxWidth()
                 .height(artHeight)
-                .offset { IntOffset(0, listState.headerTop(artHeight.toPx()).roundToInt()) },
+                .offset { IntOffset(0, listState.headerTop(artHeight.toPx()).roundToInt()) }
+                .coverTarget(),
         ) {
             AsyncImage(
                 model = art,
@@ -3404,6 +3418,7 @@ private fun TopReleaseCard(
     onClick: () -> Unit,
     onLongPress: (() -> Unit)?,
 ) {
+    val cover = rememberCoverSource(item.browseId, TOP_RELEASE_CORNER - TOP_RELEASE_INSET)
     val shape = remember { RoundedCornerShape(TOP_RELEASE_CORNER).continuous() }
     // Concentric with the panel: its corner less the inset the sleeve sits at.
     val coverShape = remember { RoundedCornerShape(TOP_RELEASE_CORNER - TOP_RELEASE_INSET).continuous() }
@@ -3418,7 +3433,13 @@ private fun TopReleaseCard(
             .background(MaterialTheme.colorScheme.onSurface.copy(alpha = LIGHT_FILL_ALPHA), shape)
             .thinEdge(1.dp, Color.White.copy(alpha = TOP_RELEASE_EDGE_ALPHA), shape)
             .clip(shape)
-            .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
+            .longPressMenuClickable(
+                onClick = {
+                    cover.tapped()
+                    onClick()
+                },
+                onLongClick = onLongPress,
+            )
             .padding(TOP_RELEASE_INSET),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -3426,6 +3447,7 @@ private fun TopReleaseCard(
             model = rememberCompactArtworkRequest(item.thumbnailUrl.artworkAt(CARD_ART_PX), CARD_ART_PX),
             contentDescription = null,
             modifier = Modifier
+                .coverSource(cover)
                 .size(96.dp)
                 .clip(coverShape)
                 .thinEdge(1.dp, Color.White.copy(alpha = TOP_RELEASE_COVER_EDGE_ALPHA), coverShape)
@@ -3491,14 +3513,22 @@ private fun SectionCard(
     modifier: Modifier = Modifier.width(SHELF_CARD_WIDTH),
     onLongPress: (() -> Unit)? = null,
 ) {
+    val cover = rememberCoverSource(item.browseId, 10.dp)
     Column(
         modifier = modifier
-            .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress),
+            .longPressMenuClickable(
+                onClick = {
+                    cover.tapped()
+                    onClick()
+                },
+                onLongClick = onLongPress,
+            ),
     ) {
         AsyncImage(
             model = rememberCompactArtworkRequest(item.thumbnailUrl.artworkAt(CARD_ART_PX), CARD_ART_PX),
             contentDescription = null,
             modifier = Modifier
+                .coverSource(cover)
                 .fillMaxWidth()
                 .aspectRatio(1f)
                 .clip(RoundedCornerShape(10.dp))

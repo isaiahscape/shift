@@ -1,5 +1,9 @@
 package app.shift.player.ui.screens
 
+import androidx.compose.ui.unit.Dp
+import app.shift.player.ui.components.rememberCoverSource
+import app.shift.player.ui.components.coverSource
+import app.shift.player.ui.components.CoverSource
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
@@ -1569,9 +1573,9 @@ internal fun SongGridCard(
 
 /** An artist's avatar: real artwork from the artist's tracks, in a circle. */
 @Composable
-private fun ArtistAvatar(group: LocalGroup, modifier: Modifier) {
+private fun ArtistAvatar(group: LocalGroup, modifier: Modifier, cover: CoverSource) {
     val art = group.coverArt()
-    Box(modifier.clip(CircleShape).thumbnailBorder(CircleShape)) {
+    Box(modifier.coverSource(cover).clip(CircleShape).thumbnailBorder(CircleShape)) {
         CoverPlaceholder(Icons.Rounded.Person, Modifier.fillMaxSize(), iconFraction = 0.5f)
         if (art != null) {
             AsyncImage(
@@ -1595,19 +1599,23 @@ private fun ArtistRow(
     onLongPress: () -> Unit,
     onMore: () -> Unit,
 ) {
+    val cover = rememberCoverSource(group.browseId, Dp.Infinity)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(selectionFill(selected))
             .longPressMenuClickable(
-                onClick = onClick,
+                onClick = {
+                    if (!selecting) cover.tapped()
+                    onClick()
+                },
                 onLongClick = onLongPress,
                 liftPadding = PaddingValues(horizontal = PAGE_GUTTER),
             )
             .padding(start = PAGE_GUTTER, end = if (selecting) PAGE_GUTTER else 6.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ArtistAvatar(group, Modifier.size(52.dp))
+        ArtistAvatar(group, Modifier.size(52.dp), cover)
         Spacer(Modifier.width(16.dp))
         GroupLabels(
             title = group.title,
@@ -1631,16 +1639,23 @@ private fun ArtistGridCard(
     onMore: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val cover = rememberCoverSource(group.browseId, Dp.Infinity)
     Column(
         modifier = modifier
             .clip(CARD_SHAPE)
             .background(selectionFill(selected))
-            .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
+            .longPressMenuClickable(
+                onClick = {
+                    if (!selecting) cover.tapped()
+                    onClick()
+                },
+                onLongClick = onLongPress,
+            )
             .padding(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            ArtistAvatar(group, Modifier.fillMaxWidth(0.88f).aspectRatio(1f))
+            ArtistAvatar(group, Modifier.fillMaxWidth(0.88f).aspectRatio(1f), cover)
             GridCardCornerAction(
                 selected = selected,
                 selecting = selecting,
@@ -1737,6 +1752,7 @@ internal fun AlbumGridCard(
     /** Where [group] holds no songs to count. */
     subtitle: String? = null,
 ) {
+    val cover = rememberCoverSource(group.browseId, 12.dp)
     val collage = remember(group.browseId, group.songs) {
         if (group.usesFourTileCollage()) {
             LocalGroups.getOrComputeCollageCovers(
@@ -1752,11 +1768,18 @@ internal fun AlbumGridCard(
         modifier = modifier
             .clip(CARD_SHAPE)
             .background(selectionFill(selected))
-            .longPressMenuClickable(onClick = { onClick(group.copy(thumbnailUrl = art)) }, onLongClick = onLongPress)
+            .longPressMenuClickable(
+                onClick = {
+                    if (!selecting) cover.tapped()
+                    onClick(group.copy(thumbnailUrl = art))
+                },
+                onLongClick = onLongPress,
+            )
             .padding(4.dp),
     ) {
         Box(
             Modifier
+                .coverSource(cover)
                 .fillMaxWidth()
                 .aspectRatio(1f)
                 .clip(CARD_SHAPE)
@@ -1832,6 +1855,7 @@ internal fun AlbumRow(
     /** Where [group] holds no songs to count. */
     subtitle: String? = null,
 ) {
+    val cover = rememberCoverSource(group.browseId, 8.dp)
     val collage = remember(group.browseId, group.songs) {
         if (group.usesFourTileCollage()) {
             LocalGroups.getOrComputeCollageCovers(
@@ -1849,14 +1873,17 @@ internal fun AlbumRow(
             .fillMaxWidth()
             .background(selectionFill(selected))
             .longPressMenuClickable(
-                onClick = { onClick(group.copy(thumbnailUrl = art)) },
+                onClick = {
+                    if (!selecting) cover.tapped()
+                    onClick(group.copy(thumbnailUrl = art))
+                },
                 onLongClick = onLongPress,
                 liftPadding = PaddingValues(horizontal = PAGE_GUTTER),
             )
             .padding(start = PAGE_GUTTER, end = if (selecting) PAGE_GUTTER else 6.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(52.dp).clip(shape).thumbnailBorder(shape)) {
+        Box(Modifier.coverSource(cover).size(52.dp).clip(shape).thumbnailBorder(shape)) {
             when {
                 isLikedOffline -> Box(
                     modifier = Modifier
