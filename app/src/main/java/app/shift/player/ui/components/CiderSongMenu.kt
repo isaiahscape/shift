@@ -118,12 +118,11 @@ private fun AppleMusicRows(song: Song, onDismiss: () -> Unit) {
         status = (CiderRemote.songStatus(song.title, song.artist) as? CiderAnswer.Ok)?.value
     }
     // Shown at once and taken back if Cider would not have it.
-    val change: (CiderSongChange, CiderSongStatus) -> Unit = { asked, next ->
-        val before = status
+    val change: (CiderSongChange, CiderSongStatus, CiderSongStatus) -> Unit = { asked, before, next ->
         status = next
         scope.launch {
             if (!CiderRemote.change(asked, song.title, song.artist)) {
-                status = before
+                status = status?.without(before, next)
                 PlayerPlatform.host.showMessage(context.getString(R.string.cider_change_failed))
             }
         }
@@ -136,7 +135,7 @@ private fun AppleMusicRows(song: Song, onDismiss: () -> Unit) {
         icon = if (loved) MenuIcons.Star else MenuIcons.StarOutline,
         enabled = known != null,
         onClick = {
-            known?.let { change(if (loved) CiderSongChange.ClearRating else CiderSongChange.Love, it.copy(rating = if (loved) 0 else 1)) }
+            known?.let { change(if (loved) CiderSongChange.ClearRating else CiderSongChange.Love, it, it.copy(rating = if (loved) 0 else 1)) }
         },
         modifier = Modifier.semantics { toggleableState = ToggleableState(loved) },
     )
@@ -146,7 +145,7 @@ private fun AppleMusicRows(song: Song, onDismiss: () -> Unit) {
         enabled = known != null,
         onClick = {
             if (disliked) {
-                known?.let { change(CiderSongChange.ClearRating, it.copy(rating = 0)) }
+                known?.let { change(CiderSongChange.ClearRating, it, it.copy(rating = 0)) }
             } else {
                 // Cider goes on to the next song by itself. Not in this menu's scope, which ends here.
                 CiderRemote.dislike(song.title, song.artist) {
@@ -158,26 +157,31 @@ private fun AppleMusicRows(song: Song, onDismiss: () -> Unit) {
         modifier = Modifier.semantics { toggleableState = ToggleableState(disliked) },
     )
     val saved = known?.inLibrary == true
+    // Only a song that is there can be asked about: adding it may have failed since the first tap.
+    val confirming = removing && saved
     MenuRow(
         // Asked twice, as the song leaves the library's playlists with it.
         label = stringResource(
             when {
-                removing -> R.string.cider_library_confirm
+                confirming -> R.string.cider_library_confirm
                 saved -> R.string.cider_library_remove
                 else -> R.string.cider_library_add
             },
         ),
         icon = if (saved) MenuIcons.RemoveFromPlaylist else MenuIcons.AddToPlaylist,
-        iconTint = if (removing) MaterialTheme.colorScheme.error else null,
+        iconTint = if (confirming) MaterialTheme.colorScheme.error else null,
         enabled = known != null,
         onClick = {
             when {
                 known == null -> Unit
-                !saved -> change(CiderSongChange.AddToLibrary, known.copy(inLibrary = true))
-                !removing -> removing = true
+                !saved -> {
+                    removing = false
+                    change(CiderSongChange.AddToLibrary, known, known.copy(inLibrary = true))
+                }
+                !confirming -> removing = true
                 else -> {
                     removing = false
-                    change(CiderSongChange.RemoveFromLibrary, known.copy(inLibrary = false))
+                    change(CiderSongChange.RemoveFromLibrary, known, known.copy(inLibrary = false))
                 }
             }
         },

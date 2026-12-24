@@ -202,4 +202,24 @@ class CiderLibraryTest {
         server.enqueue(MockResponse().setResponseCode(502))
         assertFalse(client.change(CiderSongChange.Love))
     }
+
+    @Test
+    fun `a song that is in the queue twice is found nearest to where it should be`() {
+        val twice = queue("a", "b", "c", "d", "a", "e", first = 10)
+        assertEquals(14, twice.placeOf(track("a"), 15))
+        assertEquals(10, twice.placeOf(track("a"), 11))
+        assertEquals(12, twice.placeOf(track("c"), 12))
+        assertEquals(null, twice.placeOf(track("z"), 12))
+    }
+
+    @Test
+    fun `a change Cider would not have is taken back without the ones made since`() {
+        val before = CiderSongStatus(inLibrary = false, rating = 0)
+        val loved = before.copy(rating = 1)
+        assertEquals(before, loved.without(before, loved))
+        // Added to the library before the answer to the rating came.
+        assertEquals(before.copy(inLibrary = true), loved.copy(inLibrary = true).without(before, loved))
+        // Rated again since.
+        assertEquals(before.copy(rating = -1), before.copy(rating = -1).without(before, loved))
+    }
 }

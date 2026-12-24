@@ -113,6 +113,8 @@ class CiderPcTest {
         listOf(
             "", "https://cider.example", "[]", "{}", """{"address":"192.168.1.20"}""",
             code("", "lan"), code("8.8.8.8", "lan"),
+            // A tunnel is only ever https, on the home network too.
+            code("http://192.168.1.20:10767", "tunnel"),
         ).forEach { assertNull(it, parseCiderCode(it)) }
     }
 

@@ -372,7 +372,10 @@ internal fun parseCiderCode(text: String): CiderPc? {
     val token = code.token?.takeIf { it.isNotBlank() } ?: return null
     val address = code.address?.trim()?.takeIf { it.isNotEmpty() } ?: return null
     // Over a tunnel Cider is reached from anywhere, and only by https.
-    val url = ciderPcUrl(if (code.method == "tunnel" && "://" !in address) "https://$address" else address) ?: return null
+    val tunnel = code.method == "tunnel"
+    val url = ciderPcUrl(if (tunnel && "://" !in address) "https://$address" else address)
+        ?.takeIf { it.isHttps || !tunnel }
+        ?: return null
     // Such a token is not limited to parts of Cider.
     return CiderPc(url.toString(), token, canSetVolume = true)
 }

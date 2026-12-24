@@ -175,6 +175,8 @@ object CiderRemote {
         val at = (client.queue(0, 1) as? CiderAnswer.Ok)?.value?.current
         // One before the song playing, for the swipe back to it.
         val read = at?.let { client.queue((it - 1).coerceAtLeast(0), CIDER_PAGE) as? CiderAnswer.Ok }?.value
+        // One that did not come is no reason to empty the list: a computer out of reach ends [keepQueue]'s song.
+        if (read == null) return
         // An answer from before an edit must not undo it.
         if (SystemClock.elapsedRealtime() - queueEditedAt > EDIT_HOLD_MS) _queue.value = read
     }

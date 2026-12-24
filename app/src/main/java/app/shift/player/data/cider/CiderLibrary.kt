@@ -26,16 +26,14 @@ data class CiderTrack(
 data class CiderQueue(val first: Int, val current: Int, val tracks: List<CiderTrack>) {
 
     /** The row of [tracks] that is playing, looked for around where Cider says it is; -1 when it is not among them. */
-    fun rowOf(title: String, artist: String): Int {
-        val told = current - first
-        return tracks.indices.filter { tracks[it].isSameAs(title, artist) }.minByOrNull { kotlin.math.abs(it - told) } ?: -1
-    }
+    fun rowOf(title: String, artist: String): Int = nearest(title, artist, current - first) ?: -1
 
-    /** The place of [track], which should be [place]. */
-    fun placeOf(track: CiderTrack, place: Int): Int? {
-        if (tracks.getOrNull(place - first)?.isSameAs(track.title, track.artist) == true) return place
-        return tracks.indexOfFirst { it.isSameAs(track.title, track.artist) }.takeIf { it >= 0 }?.plus(first)
-    }
+    private fun nearest(title: String, artist: String, row: Int): Int? =
+        tracks.indices.filter { tracks[it].isSameAs(title, artist) }.minByOrNull { kotlin.math.abs(it - row) }
+
+    /** The place of [track], which should be [place]: the nearest to it, where the song is in here more than once. */
+    fun placeOf(track: CiderTrack, place: Int): Int? =
+        nearest(track.title, track.artist, place - first)?.plus(first)
 
     fun moved(from: Int, to: Int): CiderQueue {
         val rows = tracks.toMutableList()
@@ -60,7 +58,16 @@ data class CiderQueue(val first: Int, val current: Int, val tracks: List<CiderTr
 }
 
 /** How the song playing stands in the listener's Apple Music. [rating] is 1 for loved, -1 for disliked, else 0. */
-internal data class CiderSongStatus(val inLibrary: Boolean, val rating: Int)
+internal data class CiderSongStatus(val inLibrary: Boolean, val rating: Int) {
+    /**
+     * This without the change from [before] to [asked], which Cider would not have.
+     * What was changed since, by another tap, stays.
+     */
+    fun without(before: CiderSongStatus, asked: CiderSongStatus) = CiderSongStatus(
+        inLibrary = if (asked.inLibrary != before.inLibrary && inLibrary == asked.inLibrary) before.inLibrary else inLibrary,
+        rating = if (asked.rating != before.rating && rating == asked.rating) before.rating else rating,
+    )
+}
 
 /** Cider makes these to the song it is playing, whichever that is by then: see [CiderRemote.change]. */
 internal enum class CiderSongChange { Love, Dislike, ClearRating, AddToLibrary, RemoveFromLibrary }
