@@ -30,7 +30,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -67,7 +66,6 @@ import app.shift.player.data.LocalFileOps
 import app.shift.player.data.LocalTagWriter
 import app.shift.player.data.model.Song
 import app.shift.player.data.settings.AppSettings
-import app.shift.player.ui.theme.AccentRed
 import java.io.File
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
@@ -568,16 +566,22 @@ internal fun LocalDeleteFromDeviceDialog(
         stringResource(R.string.local_delete_confirm_multi, songs.size, sizeText)
     }
 
-    AlertDialog(
-        onDismissRequest = { if (!deleting) onDismiss() },
-        containerColor = scheme.surface,
-        titleContentColor = scheme.onSurface,
-        textContentColor = scheme.onSurfaceVariant,
-        tonalElevation = 0.dp,
-        title = { Text(stringResource(R.string.local_delete_confirm_title), fontWeight = FontWeight.SemiBold) },
-        text = { Text(message) },
-        confirmButton = {
-            TextButton(
+    AlertWindow(onDismiss = { if (!deleting) onDismiss() }) {
+        AlertHeader(title = stringResource(R.string.local_delete_confirm_title), message = message)
+        AlertButtons {
+            AlertAction(
+                label = stringResource(R.string.cancel),
+                emphasised = false,
+                enabled = !deleting,
+                onClick = onDismiss,
+                closes = true,
+            )
+            // Stays up until the files are gone, or Android has asked about them.
+            AlertAction(
+                label = stringResource(R.string.local_delete_from_device),
+                emphasised = false,
+                destructive = true,
+                enabled = !deleting,
                 onClick = {
                     if (!LocalFileOps.hasAllFilesAccess() &&
                         !AppSettings.localAllFilesPromptShown.value &&
@@ -588,22 +592,9 @@ internal fun LocalDeleteFromDeviceDialog(
                         startDelete()
                     }
                 },
-                enabled = !deleting,
-                colors = ButtonDefaults.textButtonColors(contentColor = AccentRed),
-            ) {
-                Text(stringResource(R.string.local_delete_from_device), fontWeight = FontWeight.SemiBold)
-            }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                enabled = !deleting,
-                colors = ButtonDefaults.textButtonColors(contentColor = scheme.onSurface),
-            ) {
-                Text(stringResource(R.string.cancel))
-            }
-        },
-    )
+            )
+        }
+    }
 }
 
 @Composable
@@ -613,31 +604,26 @@ private fun LocalAllFilesAccessPromptDialog(
     onDismiss: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = scheme.surface,
-        titleContentColor = scheme.onSurface,
-        textContentColor = scheme.onSurfaceVariant,
-        tonalElevation = 0.dp,
-        title = { Text(stringResource(R.string.local_all_files_prompt_title), fontWeight = FontWeight.SemiBold) },
-        text = { Text(stringResource(R.string.local_all_files_prompt_message)) },
-        confirmButton = {
-            TextButton(
-                onClick = onOpenSettings,
-                colors = ButtonDefaults.textButtonColors(contentColor = scheme.primary),
-            ) {
-                Text(stringResource(R.string.local_all_files_open_settings), fontWeight = FontWeight.SemiBold)
-            }
-        },
-        dismissButton = {
-            TextButton(
+    AlertWindow(onDismiss = onDismiss) {
+        AlertHeader(
+            title = stringResource(R.string.local_all_files_prompt_title),
+            message = stringResource(R.string.local_all_files_prompt_message),
+        )
+        AlertButtons {
+            AlertAction(
+                label = stringResource(R.string.local_all_files_continue_prompt),
+                emphasised = false,
                 onClick = onContinueWithPrompt,
-                colors = ButtonDefaults.textButtonColors(contentColor = scheme.onSurfaceVariant),
-            ) {
-                Text(stringResource(R.string.local_all_files_continue_prompt))
-            }
-        },
-    )
+                closes = true,
+            )
+            AlertAction(
+                label = stringResource(R.string.local_all_files_open_settings),
+                emphasised = true,
+                onClick = onOpenSettings,
+                closes = true,
+            )
+        }
+    }
 }
 
 private fun formatCompactSize(bytes: Long): String {

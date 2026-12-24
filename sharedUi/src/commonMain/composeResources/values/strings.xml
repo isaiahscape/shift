@@ -213,4 +213,5 @@
     <string name="back">Back</string>
     <string name="close">Close</string>
     <string name="audio_pipeline_subtitle">Live signal path, decoder to output</string>
+    <string name="remote_output_subtitle">Control the music on your computer</string>
 </resources>

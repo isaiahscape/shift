@@ -1,5 +1,11 @@
 package app.shift.player.ui.screens
 
+import app.shift.player.ui.components.ConfirmationAlert
+import app.shift.player.ui.components.AlertWindow
+import app.shift.player.ui.components.AlertHeader
+import app.shift.player.ui.components.AlertButtons
+import app.shift.player.ui.components.AlertBody
+import app.shift.player.ui.components.AlertAction
 import app.shift.player.ui.expressive.CardGap
 import app.shift.player.ui.expressive.SoftTextField
 import app.shift.player.ui.icons.SfIcons
@@ -35,12 +41,10 @@ import androidx.compose.material.icons.automirrored.rounded.ShowChart
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material.icons.rounded.Waves
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
 import app.shift.player.ui.expressive.ExpressiveSwitch
 import androidx.compose.material3.Text
@@ -1073,25 +1077,17 @@ fun EqualizerPresetPage(
     }
 
     deleting?.let { target ->
-        AlertDialog(
-            onDismissRequest = { deleting = null },
-            title = { Text(stringResource(R.string.delete), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-            text = { Text(target.name) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        AppSettings.deleteCustomEqualizerPreset(target.id)
-                        deleting = null
-                    },
-                ) {
-                    Text(stringResource(R.string.delete), maxLines = 1, softWrap = false)
-                }
+        ConfirmationAlert(
+            title = stringResource(R.string.delete),
+            description = target.name,
+            confirmLabel = stringResource(R.string.delete),
+            onConfirm = {
+                AppSettings.deleteCustomEqualizerPreset(target.id)
+                deleting = null
             },
-            dismissButton = {
-                TextButton(onClick = { deleting = null }) {
-                    Text(stringResource(R.string.cancel), maxLines = 1, softWrap = false)
-                }
-            },
+            onDismiss = { deleting = null },
+            destructive = true,
+            inOwnWindow = true,
         )
     }
 }
@@ -1104,34 +1100,28 @@ private fun SaveEqualizerPresetDialog(
     onConfirm: (String) -> Unit,
 ) {
     var text by remember(initialName) { mutableStateOf(initialName) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-        text = {
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-                SoftTextField(
-                    value = text,
-                    onValueChange = { text = it },
-                    label = { Text(stringResource(R.string.equalizer_preset_name_hint)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(
+    AlertWindow(onDismiss = onDismiss) {
+        AlertHeader(title = title)
+        AlertBody {
+            SoftTextField(
+                value = text,
+                onValueChange = { text = it },
+                label = { Text(stringResource(R.string.equalizer_preset_name_hint)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        AlertButtons {
+            AlertAction(label = stringResource(R.string.cancel), emphasised = false, onClick = onDismiss, closes = true)
+            AlertAction(
+                label = stringResource(R.string.save),
+                emphasised = true,
                 enabled = text.isNotBlank(),
                 onClick = { onConfirm(text.trim()) },
-            ) {
-                Text(stringResource(R.string.save), maxLines = 1, softWrap = false)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.cancel), maxLines = 1, softWrap = false)
-            }
-        },
-    )
+                closes = true,
+            )
+        }
+    }
 }
 
 @Composable

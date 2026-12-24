@@ -205,4 +205,5 @@
     <string name="back">Retour</string>
     <string name="close">Fermer</string>
     <string name="audio_pipeline_subtitle">Chemin du signal en direct, du décodeur à la sortie</string>
+    <string name="remote_output_subtitle">Contrôlez la musique de votre ordinateur</string>
 </resources>

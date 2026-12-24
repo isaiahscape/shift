@@ -1,5 +1,14 @@
 package app.shift.player.ui.screens
 
+import app.shift.player.playback.audio.bitperfect.usb.UsbDirectTransport
+import app.shift.player.playback.audio.bitperfect.usb.UsbBusQueue
+import app.shift.player.ui.components.ConfirmationAlert
+import app.shift.player.ui.components.AlertWindow
+import app.shift.player.ui.components.AlertSwitchRow
+import app.shift.player.ui.components.AlertHeader
+import app.shift.player.ui.components.AlertButtons
+import app.shift.player.ui.components.AlertBody
+import app.shift.player.ui.components.AlertAction
 import app.shift.player.ui.applemusic.MotionArtPlayers
 import app.shift.player.playback.smart.AutomixPack
 import app.shift.player.ui.expressive.ExpressiveChoice
@@ -104,8 +113,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
 import app.shift.player.data.lyrics.translationLanguageName
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -120,7 +127,6 @@ import app.shift.player.ui.expressive.JoinedCards
 import app.shift.player.ui.expressive.LocalJoinedCards
 import app.shift.player.ui.expressive.joinedCards
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -129,11 +135,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import app.shift.player.ui.icons.ShiftIcons
 import app.shift.player.data.sources.SourceRegistry
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.material3.IconButton
 import androidx.compose.foundation.shape.CircleShape
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.rememberCoroutineScope
@@ -157,6 +160,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -177,6 +181,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import coil3.SingletonImageLoader
+import app.shift.player.ui.components.PAGE_GUTTER
 import app.shift.player.ui.components.PillSegmentedControl
 import app.shift.player.ui.components.languageDisplayNameRes
 import app.shift.player.ui.components.MessageState
@@ -197,6 +202,7 @@ import app.shift.player.playback.audio.bitperfect.DacVolume
 import app.shift.player.playback.audio.bitperfect.UsbVolumeMode
 import app.shift.player.playback.audio.bitperfect.VolumeScaling
 import app.shift.player.playback.audio.bitperfect.usb.ConnectedDac
+import app.shift.player.playback.audio.bitperfect.usb.DacInfo
 import app.shift.player.playback.audio.bitperfect.usb.DacVolumeInfo
 import app.shift.player.playback.audio.bitperfect.usb.UsbHearingGuard
 import app.shift.player.data.settings.AutomixPerformanceMode
@@ -263,6 +269,8 @@ fun SettingsScreen(
     onOpenSection: (SettingsCategory) -> Unit = {},
     /** Opens a choice with more options than its row can show, as a page. */
     onOpenChoice: (SettingsChoiceKind) -> Unit = {},
+    /** Handed the main page's search while that page is up, for the top bar's button, and null once it is gone. */
+    onSearchBox: (SettingsSearchBox?) -> Unit = {},
 ) {
     val context = LocalContext.current
     val prefs = rememberSettingsPrefs()
@@ -286,8 +294,7 @@ fun SettingsScreen(
 
     // Filters the rows below — see [SettingsSearch]. Blank shows everything,
     // exactly as if the field weren't there.
-    // Saveable so a search survives a trip into one of the pages it found.
-    var searchQuery by rememberSaveable { mutableStateOf("") }
+    val searchBox = rememberSettingsSearchBox(onSearchBox.takeIf { section == null })
     // What the last export or import did, shown on the row that did it rather
     // than as a toast: a backup is the one action here whose outcome nobody can
     // check by looking at the app afterwards. Held per direction, or an import's
@@ -366,8 +373,8 @@ fun SettingsScreen(
     // A category page shows all of its rows, so it searches for nothing. The
     // main page searches every category at once: typed into, it lays out the
     // rows that answer from all of them, as the single page Settings once was.
-    val search = SettingsSearch(if (section == null) searchQuery else "", inPage = section != null)
-    val searching = section == null && searchQuery.isNotBlank()
+    val search = SettingsSearch(if (section == null) searchBox.query else "", inPage = section != null)
+    val searching = section == null && searchBox.query.isNotBlank()
     fun shows(category: SettingsCategory) = section == category || searching
     val watchAvailable = remember { WatchInstaller.available(context) }
 
@@ -375,7 +382,7 @@ fun SettingsScreen(
     // last one was scrolled to means nothing in it.
     val scrollState = rememberSaveable(saver = ScrollState.Saver) { ScrollState(0) }
     var isFirstSearchComposition by remember { mutableStateOf(true) }
-    LaunchedEffect(searchQuery) {
+    LaunchedEffect(searchBox.query) {
         if (isFirstSearchComposition) {
             // Skip the initial composition — on Activity recreation, and on
             // coming back from a page opened here: rememberSaveable already
@@ -396,7 +403,7 @@ fun SettingsScreen(
         if (section != null) {
             SettingsPageTitle(stringResource(section.title))
         } else {
-            SettingsMainHeading(query = searchQuery, onQueryChange = { searchQuery = it })
+            SettingsMainHeading(searchBox, scrollState)
 
             // Nameless while searching: a header answers for all its rows, and
             // "music" would turn up the account.
@@ -445,7 +452,7 @@ fun SettingsScreen(
                 // What the row opens is the scrobbling screen, so the services it
                 // signs into are worth typing at this field even though none of
                 // them is named on the row itself.
-                row(accountTitle, "discord", "scrobbling", "last.fm", "listenbrainz") {
+                row(accountTitle, "discord", "scrobbling", "last.fm", "listenbrainz", "cider") {
                     SettingsRow(
                         icon = SfIcons.Person,
                         title = accountTitle,
@@ -911,40 +918,17 @@ fun SettingsScreen(
         }
 
         if (confirmClearLocalLibrary) {
-            val scheme = MaterialTheme.colorScheme
-            AlertDialog(
-                onDismissRequest = { confirmClearLocalLibrary = false },
-                containerColor = scheme.surface,
-                titleContentColor = scheme.onSurface,
-                textContentColor = scheme.onSurfaceVariant,
-                tonalElevation = 0.dp,
-                title = { Text(stringResource(R.string.local_clear_library_confirm_title)) },
-                text = { Text(stringResource(R.string.local_clear_library_confirm_message)) },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            confirmClearLocalLibrary = false
-                            backupScope.launch {
-                                app.shift.player.data.LocalLibraryIndex.clearLibrary(context)
-                            }
-                        },
-                        colors = androidx.compose.material3.ButtonDefaults.textButtonColors(
-                            contentColor = app.shift.player.ui.theme.AccentRed,
-                        ),
-                    ) {
-                        Text(stringResource(R.string.local_clear_library))
-                    }
+            ConfirmationAlert(
+                title = stringResource(R.string.local_clear_library_confirm_title),
+                description = stringResource(R.string.local_clear_library_confirm_message),
+                confirmLabel = stringResource(R.string.local_clear_library),
+                onConfirm = {
+                    confirmClearLocalLibrary = false
+                    backupScope.launch { app.shift.player.data.LocalLibraryIndex.clearLibrary(context) }
                 },
-                dismissButton = {
-                    TextButton(
-                        onClick = { confirmClearLocalLibrary = false },
-                        colors = androidx.compose.material3.ButtonDefaults.textButtonColors(
-                            contentColor = scheme.onSurface,
-                        ),
-                    ) {
-                        Text(stringResource(R.string.cancel))
-                    }
-                },
+                onDismiss = { confirmClearLocalLibrary = false },
+                destructive = true,
+                inOwnWindow = true,
             )
         }
 
@@ -1184,12 +1168,12 @@ fun SettingsScreen(
         // Read after every group above has had its turn at the query, which is
         // what makes this an accurate "nothing here" rather than a guess.
         if (searching && !search.anyMatch) {
-            MessageState(stringResource(R.string.settings_search_empty, searchQuery))
+            MessageState(stringResource(R.string.settings_search_empty, searchBox.query))
         }
 
         // The version line is the page's colophon, not a setting: it belongs to
         // the whole list, so it goes when the list is narrowed to a few rows.
-        if (section == null && searchQuery.isBlank()) {
+        if (section == null && searchBox.query.isBlank()) {
             SettingsColophon(
                 version = version,
                 onOpenCredits = { onOpenSection(SettingsCategory.CREDITS) },
@@ -1199,46 +1183,32 @@ fun SettingsScreen(
 
     // Everything in the Cached songs folder goes with it, so say so first.
     if (confirmClearSongCache) {
-        AlertDialog(
-            onDismissRequest = { confirmClearSongCache = false },
-            title = { Text(stringResource(R.string.clear_song_cache_title)) },
-            text = { Text(stringResource(R.string.clear_song_cache_warning)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmClearSongCache = false
-                    AudioCache.clear {
-                        Toast.makeText(context, context.getString(R.string.song_cache_cleared), Toast.LENGTH_SHORT).show()
-                    }
-                }) {
-                    Text(stringResource(R.string.clear))
+        ConfirmationAlert(
+            title = stringResource(R.string.clear_song_cache_title),
+            description = stringResource(R.string.clear_song_cache_warning),
+            confirmLabel = stringResource(R.string.clear),
+            onConfirm = {
+                confirmClearSongCache = false
+                AudioCache.clear {
+                    Toast.makeText(context, context.getString(R.string.song_cache_cleared), Toast.LENGTH_SHORT).show()
                 }
             },
-            dismissButton = {
-                TextButton(onClick = { confirmClearSongCache = false }) {
-                    Text(stringResource(R.string.cancel))
-                }
-            },
+            onDismiss = { confirmClearSongCache = false },
+            inOwnWindow = true,
         )
     }
 
     if (confirmResetDacSettings && dacAttached) {
-        AlertDialog(
-            onDismissRequest = { confirmResetDacSettings = false },
-            title = { Text(stringResource(R.string.reset_dac_settings)) },
-            text = { Text(stringResource(R.string.reset_dac_settings_warning)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmResetDacSettings = false
-                    BitPerfectOutput.resetSavedDacSettings(context)
-                }) {
-                    Text(stringResource(R.string.reset_dac_settings_confirm))
-                }
+        ConfirmationAlert(
+            title = stringResource(R.string.reset_dac_settings),
+            description = stringResource(R.string.reset_dac_settings_warning),
+            confirmLabel = stringResource(R.string.reset_dac_settings_confirm),
+            onConfirm = {
+                confirmResetDacSettings = false
+                BitPerfectOutput.resetSavedDacSettings(context)
             },
-            dismissButton = {
-                TextButton(onClick = { confirmResetDacSettings = false }) {
-                    Text(stringResource(R.string.cancel))
-                }
-            },
+            onDismiss = { confirmResetDacSettings = false },
+            inOwnWindow = true,
         )
     }
 
@@ -1248,138 +1218,100 @@ fun SettingsScreen(
     // thing being confirmed is that this device's own history is about to be
     // thrown away, and that is true whichever file gets picked.
     if (confirmImport) {
-        AlertDialog(
-            onDismissRequest = { confirmImport = false },
-            title = { Text(stringResource(R.string.import_backup_title)) },
-            text = {
-                Text(stringResource(R.string.import_backup_warning))
+        ConfirmationAlert(
+            title = stringResource(R.string.import_backup_title),
+            description = stringResource(R.string.import_backup_warning),
+            confirmLabel = stringResource(R.string.choose_file),
+            onConfirm = {
+                confirmImport = false
+                importPicker.launch(arrayOf("application/json", "text/plain", "*/*"))
             },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmImport = false
-                    importPicker.launch(arrayOf("application/json", "text/plain", "*/*"))
-                }) {
-                    Text(stringResource(R.string.choose_file))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmImport = false }) {
-                    Text(stringResource(R.string.cancel))
-                }
-            },
+            onDismiss = { confirmImport = false },
+            inOwnWindow = true,
         )
     }
 
     if (confirmResetStats) {
         val resetDoneMessage = stringResource(R.string.reset_listening_stats_done)
-        AlertDialog(
-            onDismissRequest = { confirmResetStats = false },
-            title = { Text(stringResource(R.string.reset_listening_stats_title)) },
-            text = {
-                Column(
-                    modifier = Modifier.verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Text(stringResource(R.string.reset_listening_stats_warning))
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable { resetLocalHistoryChecked = !resetLocalHistoryChecked }
-                            .padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Checkbox(
-                            checked = resetLocalHistoryChecked,
-                            onCheckedChange = { resetLocalHistoryChecked = it },
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(R.string.reset_listening_stats_include_local),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    val includeLocal = resetLocalHistoryChecked
-                    confirmResetStats = false
-                    backupScope.launch {
-                        app.shift.player.data.stats.ListeningRecorder.resetSession()
-                        app.shift.player.data.stats.ListeningStats.clearAll()
-                        withContext(Dispatchers.IO) {
-                            app.shift.player.data.backup.ReplaySync.clearSynced(context)
+        AlertWindow(onDismiss = { confirmResetStats = false }) {
+            AlertHeader(
+                title = stringResource(R.string.reset_listening_stats_title),
+                message = stringResource(R.string.reset_listening_stats_warning),
+            )
+            AlertBody {
+                AlertSwitchRow(
+                    label = stringResource(R.string.reset_listening_stats_include_local),
+                    detail = null,
+                    checked = resetLocalHistoryChecked,
+                    onCheckedChange = { resetLocalHistoryChecked = it },
+                    first = true,
+                    last = true,
+                )
+            }
+            AlertButtons {
+                AlertAction(
+                    label = stringResource(R.string.cancel),
+                    emphasised = false,
+                    onClick = { confirmResetStats = false },
+                    closes = true,
+                )
+                AlertAction(
+                    label = stringResource(R.string.reset_listening_stats_confirm),
+                    emphasised = false,
+                    destructive = true,
+                    closes = true,
+                    onClick = {
+                        val includeLocal = resetLocalHistoryChecked
+                        confirmResetStats = false
+                        backupScope.launch {
+                            app.shift.player.data.stats.ListeningRecorder.resetSession()
+                            app.shift.player.data.stats.ListeningStats.clearAll()
+                            withContext(Dispatchers.IO) {
+                                app.shift.player.data.backup.ReplaySync.clearSynced(context)
+                            }
+                            if (includeLocal) {
+                                app.shift.player.data.LocalPlayHistory.clear()
+                            }
+                            resetStatsStatus = resetDoneMessage
                         }
-                        if (includeLocal) {
-                            app.shift.player.data.LocalPlayHistory.clear()
-                        }
-                        resetStatsStatus = resetDoneMessage
-                    }
-                }) {
-                    Text(
-                        text = stringResource(R.string.reset_listening_stats_confirm),
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmResetStats = false }) {
-                    Text(stringResource(R.string.cancel))
-                }
-            },
-        )
+                    },
+                )
+            }
+        }
     }
 
     if (showPerformanceWarning) {
-        AlertDialog(
-            onDismissRequest = { showPerformanceWarning = false },
-            title = { Text(stringResource(R.string.high_performance_before_enabling)) },
-            text = { Text(stringResource(R.string.high_performance_battery_warning)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showPerformanceWarning = false
-                        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                            data = Uri.fromParts("package", context.packageName, null)
-                        }
-                        val settingsIntent = intent.takeIf {
-                            it.resolveActivity(context.packageManager) != null
-                        } ?: Intent(Settings.ACTION_SETTINGS)
-                        batterySettingsLauncher.launch(settingsIntent)
-                    },
-                ) {
-                    Text(stringResource(R.string.open_battery_settings))
+        ConfirmationAlert(
+            title = stringResource(R.string.high_performance_before_enabling),
+            description = stringResource(R.string.high_performance_battery_warning),
+            confirmLabel = stringResource(R.string.open_battery_settings),
+            onConfirm = {
+                showPerformanceWarning = false
+                val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                    data = Uri.fromParts("package", context.packageName, null)
                 }
+                val settingsIntent = intent.takeIf {
+                    it.resolveActivity(context.packageManager) != null
+                } ?: Intent(Settings.ACTION_SETTINGS)
+                batterySettingsLauncher.launch(settingsIntent)
             },
-            dismissButton = {
-                TextButton(onClick = { showPerformanceWarning = false }) {
-                    Text(stringResource(R.string.cancel))
-                }
-            },
+            onDismiss = { showPerformanceWarning = false },
+            inOwnWindow = true,
         )
     }
 
     if (showPerformanceConfirmation) {
-        AlertDialog(
-            onDismissRequest = { showPerformanceConfirmation = false },
-            title = { Text(stringResource(R.string.enable_high_performance_title)) },
-            text = { Text(stringResource(R.string.enable_high_performance_confirmation)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showPerformanceConfirmation = false
-                        AppSettings.setHighPerformanceMode(true)
-                    },
-                ) {
-                    Text(stringResource(R.string.enable))
-                }
+        ConfirmationAlert(
+            title = stringResource(R.string.enable_high_performance_title),
+            description = stringResource(R.string.enable_high_performance_confirmation),
+            confirmLabel = stringResource(R.string.enable),
+            onConfirm = {
+                showPerformanceConfirmation = false
+                AppSettings.setHighPerformanceMode(true)
             },
-            dismissButton = {
-                TextButton(onClick = { showPerformanceConfirmation = false }) {
-                    Text(stringResource(R.string.not_yet))
-                }
-            },
+            onDismiss = { showPerformanceConfirmation = false },
+            dismissLabel = stringResource(R.string.not_yet),
+            inOwnWindow = true,
         )
     }
     }
@@ -1622,7 +1554,7 @@ internal fun Context.countOfMonths(months: Int): String = if (months == 0) {
 }
 
 @Composable
-private fun AudioQuality.localizedLabel(): String = stringResource(
+internal fun AudioQuality.localizedLabel(): String = stringResource(
     when (this) {
         AudioQuality.LOW -> R.string.low
         AudioQuality.MEDIUM -> R.string.medium
@@ -1632,7 +1564,7 @@ private fun AudioQuality.localizedLabel(): String = stringResource(
 )
 
 @Composable
-private fun DownloadQuality.localizedLabel(): String = stringResource(
+internal fun DownloadQuality.localizedLabel(): String = stringResource(
     when (this) {
         DownloadQuality.STANDARD -> R.string.standard
         DownloadQuality.HIGH -> R.string.high
@@ -2599,7 +2531,7 @@ private fun PlayerTheme.description(): String = stringResource(
 )
 
 @Composable
-private fun AppFont.localizedLabel(): String = stringResource(
+internal fun AppFont.localizedLabel(): String = stringResource(
     when (this) {
         AppFont.DEFAULT -> R.string.font_default
         AppFont.LEGACY -> R.string.font_legacy
@@ -2608,7 +2540,7 @@ private fun AppFont.localizedLabel(): String = stringResource(
 
 /** The typeface each [AppFont] sets, named under its label. */
 @Composable
-private fun AppFont.description(): String = stringResource(
+internal fun AppFont.description(): String = stringResource(
     when (this) {
         AppFont.DEFAULT -> R.string.font_default_subtitle
         AppFont.LEGACY -> R.string.font_legacy_subtitle
@@ -2616,7 +2548,7 @@ private fun AppFont.description(): String = stringResource(
 )
 
 @Composable
-private fun AutomixPerformanceMode.localizedLabel(): String = stringResource(
+internal fun AutomixPerformanceMode.localizedLabel(): String = stringResource(
     when (this) {
         AutomixPerformanceMode.EFFICIENT -> R.string.automix_mode_efficient
         AutomixPerformanceMode.BALANCED -> R.string.automix_mode_balanced
@@ -2809,7 +2741,7 @@ private fun SettingsGroupScope.appleMusicRows(onOpenChoice: (SettingsChoiceKind)
 }
 
 @Composable
-private fun MotionArtQuality.localizedLabel(): String = stringResource(
+internal fun MotionArtQuality.localizedLabel(): String = stringResource(
     when (this) {
         MotionArtQuality.OFF -> R.string.motion_art_quality_off
         MotionArtQuality.DATA_SAVER -> R.string.motion_art_quality_data_saver
@@ -2820,30 +2752,12 @@ private fun MotionArtQuality.localizedLabel(): String = stringResource(
 )
 
 @Composable
-private fun MotionArtQuality.detail(): String = when (this) {
+internal fun MotionArtQuality.detail(): String = when (this) {
     MotionArtQuality.OFF -> stringResource(R.string.motion_art_quality_off_detail)
     MotionArtQuality.DATA_SAVER -> stringResource(R.string.motion_art_quality_data_saver_detail, megabytesPerMinute)
     MotionArtQuality.AUTO -> stringResource(R.string.motion_art_quality_auto_detail, megabytesPerMinute)
     MotionArtQuality.HIGH -> stringResource(R.string.motion_art_quality_high_detail, megabytesPerMinute)
     MotionArtQuality.MAXIMUM -> stringResource(R.string.motion_art_quality_maximum_detail, megabytesPerMinute)
-}
-
-/** The animated-cover quality page, for Wi-Fi or for mobile data. */
-@Composable
-private fun MotionArtQualityChoice(wifi: Boolean, onChosen: () -> Unit) {
-    val wifiQuality by AppSettings.motionArtQualityWifi.collectAsStateWithLifecycle()
-    val cellularQuality by AppSettings.motionArtQualityCellular.collectAsStateWithLifecycle()
-    ChoiceGroup(
-        // Best first, as the audio quality pages list theirs.
-        options = MotionArtQuality.entries.reversed(),
-        selected = if (wifi) wifiQuality else cellularQuality,
-        label = { it.localizedLabel() },
-        detail = { it.detail() },
-        footer = stringResource(R.string.motion_art_quality_footer),
-    ) { quality ->
-        if (wifi) AppSettings.setMotionArtQualityWifi(quality) else AppSettings.setMotionArtQualityCellular(quality)
-        onChosen()
-    }
 }
 
 /** Collects the rows of one group that survived the search. */
@@ -2929,16 +2843,22 @@ private inline fun SearchableSettingsGroup(
 }
 
 /**
- * The large heading a Settings page leads with, under the bar's own small one —
- * the main page's "Settings", and every page opened from it.
+ * The large heading a Settings page leads with — the main page's "Settings",
+ * and every page opened from it — written as Home writes its greeting and in
+ * its place under the top bar. A phone on its side gets a smaller one, as
+ * Library's lists do, so the page keeps most of the little height there is.
  */
 @Composable
 internal fun SettingsPageTitle(text: String) {
+    val window = LocalConfiguration.current
+    val compact = window.screenWidthDp > window.screenHeightDp && window.screenHeightDp < 480
     Text(
         text = text,
-        style = MaterialTheme.typography.headlineMedium,
+        style = if (compact) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.displayLarge,
         color = MaterialTheme.colorScheme.onBackground,
-        modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 14.dp),
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, top = 8.dp, bottom = 14.dp),
     )
 }
 
@@ -3404,15 +3324,19 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
 }
 
 /** The settings whose options are a page of their own — see [SettingsChoicePage]. */
-enum class SettingsChoiceKind(@param:StringRes val title: Int) {
-    AUDIO_QUALITY_WIFI(R.string.on_wifi),
-    AUDIO_QUALITY_CELLULAR(R.string.on_mobile_data),
-    DOWNLOAD_QUALITY(R.string.download_quality),
+enum class SettingsChoiceKind(
+    @param:StringRes val title: Int,
+    /** A handful of options and nothing to preview: asked in a pop-up over the page, not on one of its own. */
+    val inPopUp: Boolean = false,
+) {
+    AUDIO_QUALITY_WIFI(R.string.on_wifi, inPopUp = true),
+    AUDIO_QUALITY_CELLULAR(R.string.on_mobile_data, inPopUp = true),
+    DOWNLOAD_QUALITY(R.string.download_quality, inPopUp = true),
     DOWNLOAD_SAVE_TO(R.string.download_save_to),
     DOWNLOAD_TEMPLATE(R.string.download_template_title),
     DOWNLOAD_PLAYLIST_TEMPLATE(R.string.download_playlist_template_title),
-    AUTOMIX_PERFORMANCE(R.string.automix_performance),
-    FONT(R.string.font),
+    AUTOMIX_PERFORMANCE(R.string.automix_performance, inPopUp = true),
+    FONT(R.string.font, inPopUp = true),
     NOW_PLAYING_LAYOUT(R.string.now_playing_layout),
     DEFAULT_LAYOUT_SETTINGS(R.string.now_playing_layout),
     VINYL_LAYOUT_SETTINGS(R.string.now_playing_layout),
@@ -3421,8 +3345,8 @@ enum class SettingsChoiceKind(@param:StringRes val title: Int) {
     VINYL_APPEARANCE(R.string.vinyl_appearance),
     LYRICS_STYLE(R.string.lyrics_style),
     LYRICS_APPEARANCE(R.string.wd_lyrics_appearance),
-    MOTION_ART_WIFI(R.string.motion_art_wifi),
-    MOTION_ART_CELLULAR(R.string.motion_art_cellular),
+    MOTION_ART_WIFI(R.string.motion_art_wifi, inPopUp = true),
+    MOTION_ART_CELLULAR(R.string.motion_art_cellular, inPopUp = true),
 }
 
 /** Every category with what it is set to now, and the watch where this build carries its app. */
@@ -3568,59 +3492,28 @@ private fun localFoldersSummary(
 }
 
 /**
- * The main page's heading, with the search at its end. The field opens under it
- * on a tap and goes with Back or once it is closed, taking its query along.
+ * The main page's heading. The search field opens under it from the top bar's
+ * button — see [SettingsSearchBox] — and goes with Back or that same button.
  */
 @Composable
-private fun SettingsMainHeading(query: String, onQueryChange: (String) -> Unit) {
-    var opened by rememberSaveable { mutableStateOf(false) }
-    // Only a tap brings the keyboard up: not coming back to a search that was left open.
-    var focusWanted by remember { mutableStateOf(false) }
-    val open = opened || query.isNotEmpty()
+private fun SettingsMainHeading(search: SettingsSearchBox, scrollState: ScrollState) {
     val focusRequester = remember { FocusRequester() }
-    val close = {
-        opened = false
-        onQueryChange("")
-    }
-    BackHandler(enabled = open, onBack = close)
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(end = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.weight(1f)) { SettingsPageTitle(stringResource(R.string.settings)) }
-        IconButton(
-            onClick = {
-                if (open) {
-                    close()
-                } else {
-                    focusWanted = true
-                    opened = true
-                }
-            },
-        ) {
-            Icon(
-                imageVector = if (open) Icons.Rounded.Close else ShiftIcons.Search,
-                contentDescription = stringResource(if (open) R.string.close_search else R.string.settings_search_hint),
-                tint = MaterialTheme.colorScheme.onSurface,
-            )
-        }
-    }
-    if (open) {
+    BackHandler(enabled = search.open, onBack = search::close)
+    SettingsPageTitle(stringResource(R.string.settings))
+    if (search.open) {
         SearchField(
-            query = query,
-            onQueryChange = {
-                // Emptied by hand, it stays to be typed into again.
-                opened = true
-                onQueryChange(it)
-            },
+            query = search.query,
+            onQueryChange = search::type,
             onSubmit = {},
             focusRequester = focusRequester,
             placeholder = stringResource(R.string.settings_search_hint),
             modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp),
         )
         LaunchedEffect(Unit) {
-            if (focusWanted) {
-                focusWanted = false
+            if (search.focusWanted) {
+                search.focusWanted = false
+                // The bar's button is there however far down the page is, the field only at its head.
+                scrollState.scrollTo(0)
                 focusRequester.requestFocus()
             }
         }
@@ -3809,45 +3702,6 @@ fun SettingsChoicePage(
         // A short fixed page gives its title's room to the preview.
         if (!fixedPage || windowHeight >= 480.dp) SettingsPageTitle(stringResource(choice.title))
         when (choice) {
-            SettingsChoiceKind.AUDIO_QUALITY_WIFI, SettingsChoiceKind.AUDIO_QUALITY_CELLULAR -> {
-                val wifi = choice == SettingsChoiceKind.AUDIO_QUALITY_WIFI
-                val wifiQuality by AppSettings.audioQualityWifi.collectAsStateWithLifecycle()
-                val cellularQuality by AppSettings.audioQualityCellular.collectAsStateWithLifecycle()
-                ChoiceGroup(
-                    // Best first — the option most people want shouldn't be last.
-                    options = AudioQuality.entries.reversed(),
-                    selected = if (wifi) wifiQuality else cellularQuality,
-                    label = { it.localizedLabel() },
-                    detail = { stringResource(R.string.quality_hourly, it.detail, it.hourly) },
-                    footer = stringResource(
-                        R.string.audio_quality_connection,
-                        stringResource(if (wifi) R.string.wifi else R.string.mobile_data).lowercase(Locale.getDefault()),
-                    ),
-                ) { quality ->
-                    // Writes the one ceiling being edited and nothing else: the
-                    // ceiling in force is read per stream off the connection.
-                    if (wifi) AppSettings.setAudioQualityWifi(quality) else AppSettings.setAudioQualityCellular(quality)
-                    onChosen()
-                }
-            }
-
-            // Priced per track rather than per hour, unlike the streaming
-            // ceilings: a stream is paid for again on every replay, a download
-            // once. Same list, different question.
-            SettingsChoiceKind.DOWNLOAD_QUALITY -> {
-                val selected by AppSettings.downloadQuality.collectAsStateWithLifecycle()
-                ChoiceGroup(
-                    options = DownloadQuality.entries.reversed(),
-                    selected = selected,
-                    label = { it.localizedLabel() },
-                    detail = { stringResource(R.string.quality_per_track, it.detail, it.perTrack) },
-                    footer = stringResource(R.string.download_quality_dialog_subtitle),
-                ) { quality ->
-                    AppSettings.setDownloadQuality(quality)
-                    onChosen()
-                }
-            }
-
             SettingsChoiceKind.DOWNLOAD_SAVE_TO -> {
                 DownloadSaveToChoicePage(onChosen = onChosen)
             }
@@ -3858,28 +3712,6 @@ fun SettingsChoicePage(
 
             SettingsChoiceKind.DOWNLOAD_PLAYLIST_TEMPLATE -> {
                 DownloadTemplateEditorPage(isPlaylist = true, onSaved = onChosen)
-            }
-
-            SettingsChoiceKind.AUTOMIX_PERFORMANCE -> {
-                val selected by AppSettings.automixPerformanceMode.collectAsStateWithLifecycle()
-                ChoiceGroup(
-                    options = AutomixPerformanceMode.entries,
-                    selected = selected,
-                    label = { it.localizedLabel() },
-                    detail = {
-                        stringResource(
-                            when (it) {
-                                AutomixPerformanceMode.EFFICIENT -> R.string.automix_mode_efficient_subtitle
-                                AutomixPerformanceMode.BALANCED -> R.string.automix_mode_balanced_subtitle
-                                AutomixPerformanceMode.PERFORMANCE -> R.string.automix_mode_performance_subtitle
-                            },
-                        )
-                    },
-                    footer = stringResource(R.string.automix_performance_warning),
-                ) { mode ->
-                    AppSettings.setAutomixPerformanceMode(mode)
-                    onChosen()
-                }
             }
 
             SettingsChoiceKind.NOW_PLAYING_LAYOUT,
@@ -4102,21 +3934,11 @@ fun SettingsChoicePage(
             SettingsChoiceKind.LYRICS_APPEARANCE -> {
                 LyricsAppearanceSettings()
             }
-            SettingsChoiceKind.MOTION_ART_WIFI, SettingsChoiceKind.MOTION_ART_CELLULAR ->
-                MotionArtQualityChoice(wifi = choice == SettingsChoiceKind.MOTION_ART_WIFI, onChosen = onChosen)
-            SettingsChoiceKind.FONT -> {
-                val selected by AppSettings.appFont.collectAsStateWithLifecycle()
-                ChoiceGroup(
-                    options = AppFont.entries,
-                    selected = selected,
-                    label = { it.localizedLabel() },
-                    detail = { it.description() },
-                    footer = stringResource(R.string.font_footer),
-                ) { font ->
-                    AppSettings.setAppFont(font)
-                    onChosen()
-                }
-            }
+            // Few enough options for a pop-up: see [SettingsChoiceAlert].
+            SettingsChoiceKind.AUDIO_QUALITY_WIFI, SettingsChoiceKind.AUDIO_QUALITY_CELLULAR,
+            SettingsChoiceKind.DOWNLOAD_QUALITY, SettingsChoiceKind.AUTOMIX_PERFORMANCE, SettingsChoiceKind.FONT,
+            SettingsChoiceKind.MOTION_ART_WIFI, SettingsChoiceKind.MOTION_ART_CELLULAR,
+            -> Unit
         }
         if (!fixedPage) Spacer(Modifier.height(32.dp))
     }
@@ -4329,30 +4151,30 @@ internal fun dacPressDb(stepDb: Double): Double =
 internal fun snapDb(db: Double, minDb: Double, stepDb: Double): Double =
     if (stepDb <= 0.0) db else minDb + kotlin.math.round((db - minDb) / stepDb) * stepDb
 
-/** What the plugged-in USB DAC says it is; not on screen without one. It only tells, so nothing here is tapped. */
+/** The plugged-in USB DAC, once it has said what it is. */
+@Composable
+private fun rememberConnectedDac(): DacInfo? {
+    val attached = rememberUsbDacAttached()
+    val known by ConnectedDac.info.collectAsStateWithLifecycle()
+    return known?.takeIf { attached }
+}
+
+/** What the plugged-in USB DAC says it is and is doing, and whether Shift plays straight to it; not on screen without one. */
 @Composable
 @NonRestartableComposable
 private fun ConnectedDacSection(search: SettingsSearch) {
-    val attached = rememberUsbDacAttached()
-    val known by ConnectedDac.info.collectAsStateWithLifecycle()
-    val dac = known?.takeIf { attached } ?: return
+    val dac = rememberConnectedDac() ?: return
     val title = stringResource(R.string.connected_dac)
-    val rates = stringResource(R.string.dac_sample_rates) to dacRates(dac.sampleRatesHz)
-    val depth = stringResource(R.string.dac_bit_depth) to dacDepths(dac.bitDepths)
-    val volume = stringResource(R.string.dac_volume_control) to when (val own = dac.volume) {
-        is DacVolumeInfo.Own -> if (own.minDb != null && own.maxDb != null) {
-            stringResource(R.string.dac_volume_own_range, dacNumber(own.minDb), dacNumber(own.maxDb))
-        } else {
-            stringResource(R.string.dac_volume_own)
-        }
-        DacVolumeInfo.None -> stringResource(R.string.dac_volume_none)
-        null -> null
-    }
-    val audioClass = stringResource(R.string.dac_audio_class) to dac.audioClass
-    val usbId = stringResource(R.string.dac_usb_id) to dac.usbId
+    val rates = stringResource(R.string.dac_sample_rates)
+    val depth = stringResource(R.string.dac_bit_depth)
+    val volume = stringResource(R.string.dac_volume_control)
+    val latency = stringResource(R.string.dac_latency)
+    val audioClass = stringResource(R.string.dac_audio_class)
+    val usbId = stringResource(R.string.dac_usb_id)
+    val direct = stringResource(R.string.usb_dac_driver_direct)
     SearchableSettingsGroup(search, header = title, keepHeader = true) {
         row(
-            dac.name, dac.maker, rates.first, depth.first, volume.first, audioClass.first, usbId.first,
+            dac.name, dac.maker, rates, depth, volume, latency, audioClass, usbId,
             "usb", "dac", "uac", "khz", "vendor", "hardware",
         ) {
             Column(Modifier.padding(bottom = 10.dp)) {
@@ -4362,14 +4184,106 @@ private fun ConnectedDacSection(search: SettingsSearch) {
                     subtitle = dac.maker?.takeUnless { dac.name.contains(it, ignoreCase = true) },
                     titleMaxLines = 2,
                 )
-                for ((label, value) in listOf(rates, depth, volume, audioClass, usbId)) {
-                    if (value != null) DacFactRow(label, value)
-                }
+                dacRates(dac.sampleRatesHz)?.let { DacFactRow(rates, it) }
+                dacDepths(dac.bitDepths)?.let { DacFactRow(depth, it) }
+                dac.volume?.let { DacVolumeFact(volume, it) }
+                DacLatencyFact(latency)
+                dac.audioClass?.let { DacFactRow(audioClass, it) }
+                DacFactRow(usbId, dac.usbId)
             }
         }
+        row(direct, "usb", "dac", "driver", "android", "exclusive", "bit-perfect") { DirectUsbSwitchRow(direct) }
     }
     // The page's next card has no header of its own to stand off by.
     if (search.inPage) Spacer(Modifier.height(26.dp))
+}
+
+/** Who sets the volume and where it is now. Its state is read here: it moves with every press of a key. */
+@Composable
+private fun DacVolumeFact(label: String, volume: DacVolumeInfo) {
+    val read by DacVolume.readDb.collectAsStateWithLifecycle()
+    val open by BitPerfectOutput.hardwareVolume.collectAsStateWithLifecycle()
+    val software by DacVolume.softwareLevel.collectAsStateWithLifecycle()
+    val own = when (volume) {
+        is DacVolumeInfo.Own -> if (volume.minDb != null && volume.maxDb != null) {
+            stringResource(R.string.dac_volume_own_range, dacNumber(volume.minDb), dacNumber(volume.maxDb))
+        } else {
+            stringResource(R.string.dac_volume_own)
+        }
+        DacVolumeInfo.None -> null
+    }
+    DacFactRow(
+        label,
+        dacVolumeText(
+            own = own,
+            none = stringResource(R.string.dac_volume_none),
+            readDb = read,
+            stepDb = open?.stepDb ?: 0.0,
+            softwareName = stringResource(R.string.dac_volume_software),
+            softwareLevel = software,
+        ),
+    )
+}
+
+/**
+ * The level first, then who sets it: `\u221230.0 dB · On the DAC, -50 to 0 dB`. While Shift scales the
+ * samples the DAC's own level stands still, so Shift's is the one given. [own] is null for a DAC without
+ * a volume, which is said with [none].
+ */
+internal fun dacVolumeText(
+    own: String?,
+    none: String,
+    readDb: Double?,
+    stepDb: Double,
+    softwareName: String,
+    softwareLevel: Float?,
+): String = when {
+    softwareLevel != null -> listOfNotNull("$softwareName ${(softwareLevel * 100).roundToInt()}%", own).joinToString(" · ")
+    own == null -> none
+    readDb != null -> "${signedDb(readDb, stepDb)} · $own"
+    else -> own
+}
+
+/** What waits on the USB bus, which is what the queue profile changes. Only Direct USB has one. */
+@Composable
+private fun DacLatencyFact(label: String) {
+    val mode by AppSettings.bitPerfectMode.collectAsStateWithLifecycle()
+    if (mode != BitPerfectMode.USB_DIRECT) return
+    val profile by AppSettings.usbQueueProfile.collectAsStateWithLifecycle()
+    val now by UsbBusQueue.ms.collectAsStateWithLifecycle()
+    DacFactRow(label, "${usbQueueProfileLabel(profile)} · ${now ?: chosenBusQueueMs()} ms")
+}
+
+/** What the saved queue settings ask for, in milliseconds. They count from the next time the DAC is opened. */
+@Composable
+private fun chosenBusQueueMs(): Int {
+    val profile by AppSettings.usbQueueProfile.collectAsStateWithLifecycle()
+    val adaptive by AppSettings.usbAdaptiveQueue.collectAsStateWithLifecycle()
+    return remember(profile, adaptive) { UsbDirectTransport.busQueueMs(profile, adaptive) }
+}
+
+@Composable
+private fun usbQueueProfileLabel(profile: String): String = stringResource(
+    when (profile) {
+        "LOW_LATENCY" -> R.string.usb_queue_low_latency
+        "LOW_CPU" -> R.string.usb_queue_low_cpu
+        else -> R.string.usb_queue_balanced
+    },
+)
+
+@Composable
+private fun DirectUsbSwitchRow(title: String) {
+    val context = LocalContext.current
+    val mode by AppSettings.bitPerfectMode.collectAsStateWithLifecycle()
+    val on = mode == BitPerfectMode.USB_DIRECT
+    val choose: (Boolean) -> Unit = { BitPerfectOutput.setDirectUsb(context, it) }
+    SettingsRow(
+        icon = SfIcons.Usb,
+        title = title,
+        subtitle = stringResource(R.string.usb_dac_driver_subtitle),
+        trailing = { ExpressiveSwitch(checked = on, onCheckedChange = choose) },
+        onClick = { choose(!on) },
+    )
 }
 
 /** The value stands under its label: a DAC may name ten sample rates, and labels are long in some languages. */
@@ -4511,7 +4425,10 @@ private fun UsbDacSettingsSection(
                 VolumeScalingSettingsRow(title)
             }
         }
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        // For the DACs to come: one that is plugged in has this switch on its own card.
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+            rememberConnectedDac() == null
+        ) {
             // One switch: Direct USB on, or the Android Audio Engine.
             val directUsbTitle = stringResource(R.string.usb_dac_driver_direct)
             row(
@@ -4749,7 +4666,7 @@ private fun UsbDacSettingsSection(
             SettingsRow(
                 icon = SfIcons.Tune,
                 title = queueTitle,
-                subtitle = stringResource(R.string.usb_queue_profile_subtitle),
+                subtitle = "${stringResource(R.string.usb_queue_profile_subtitle)} · ${chosenBusQueueMs()} ms",
             )
             val profiles = listOf("LOW_LATENCY", "BALANCED", "LOW_CPU")
             SegmentedControl(

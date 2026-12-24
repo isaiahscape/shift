@@ -205,4 +205,5 @@
     <string name="back">חזרה</string>
     <string name="close">סגירה</string>
     <string name="audio_pipeline_subtitle">נתיב האות בזמן אמת, מהמפענח ועד הפלט</string>
+    <string name="remote_output_subtitle">שליטה במוזיקה במחשב</string>
 </resources>

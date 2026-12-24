@@ -281,7 +281,11 @@ fun MediaController.setQueueDragActive(active: Boolean) {
 
 /** Independent field reads keep buffering changes out of pages that only read the song. */
 @Stable
-class PlayerReads internal constructor(private val snapshot: State<PlayerState>) {
+class PlayerReads internal constructor(
+    private val snapshot: State<PlayerState>,
+    /** Shift's own player, where [snapshot] can be another one: see [rememberShownPlayer]. */
+    private val own: PlayerReads? = null,
+) {
     val song by derivedStateOf { snapshot.value.song }
     val isPlaying by derivedStateOf { snapshot.value.isPlaying }
     val position by derivedStateOf { snapshot.value.position }
@@ -291,6 +295,9 @@ class PlayerReads internal constructor(private val snapshot: State<PlayerState>)
     val repeatMode by derivedStateOf { snapshot.value.repeatMode }
     val queue by derivedStateOf { snapshot.value.queue }
     val queueIndex by derivedStateOf { snapshot.value.queueIndex }
+
+    /** The queue Shift itself plays, for whatever adds to it. [queue] is the one on screen. */
+    val ownQueue: List<Song> get() = own?.queue ?: queue
     val hasPrevious by derivedStateOf { snapshot.value.hasPrevious }
     val hasNext by derivedStateOf { snapshot.value.hasNext }
     internal val value: PlayerState get() = snapshot.value

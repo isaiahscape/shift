@@ -1,5 +1,12 @@
 package app.shift.player.ui.screens
 
+import app.shift.player.ui.components.rememberCoverSource
+import app.shift.player.ui.components.coverSource
+import app.shift.player.ui.components.AlertWindow
+import app.shift.player.ui.components.AlertSwitchRow
+import app.shift.player.ui.components.AlertHeader
+import app.shift.player.ui.components.AlertButtons
+import app.shift.player.ui.components.AlertAction
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -43,12 +50,9 @@ import androidx.compose.material.icons.rounded.RecentActors
 import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -144,12 +148,16 @@ internal fun computeLocalHubSearch(
  * What Library's grid shows, or nothing while it is not [active]. Grouped off
  * the main thread, as it sorts the whole library into albums to find the newest
  * of them, and one snapshot at a time: a scan hands over many, and only the
- * latest is worth the work. The cards on screen stay until the next are ready.
+ * latest is worth the work. The cards on screen stay until the next are ready,
+ * and so do the last ones shown for a Library that is come back to: without
+ * them its list would be too short, for a moment, to stand where it was left.
  */
 @Composable
 internal fun rememberHubRecentlyAdded(active: Boolean, songs: List<Song>): RecentlyAdded {
     val latest by rememberUpdatedState(if (active) songs else emptyList())
-    var recent by remember { mutableStateOf(RecentlyAdded.EMPTY) }
+    var recent by remember {
+        mutableStateOf(if (active && songs.isNotEmpty()) lastHubRecent else RecentlyAdded.EMPTY)
+    }
     LaunchedEffect(Unit) {
         snapshotFlow { latest }.conflate().collect { pending ->
             recent = if (pending.isEmpty()) {
@@ -157,10 +165,15 @@ internal fun rememberHubRecentlyAdded(active: Boolean, songs: List<Song>): Recen
             } else {
                 withContext(Dispatchers.Default) { recentlyAdded(pending) }
             }
+            // Not the nothing of a library still being read.
+            if (pending.isNotEmpty()) lastHubRecent = recent
         }
     }
     return recent
 }
+
+/** What Library's grid last showed. On the main thread. */
+private var lastHubRecent = RecentlyAdded.EMPTY
 
 /**
  * Library's front page (`local:all`): its categories as one joined list, in two
@@ -531,15 +544,20 @@ private fun LocalGroupSearchRow(
         collage.firstOrNull() ?: group.thumbnailUrl?.takeIf(String::isNotBlank) ?: LocalGroups.bestCover(group.songs)
     }
     val thumbShape = if (isArtistGroup) CircleShape else RoundedCornerShape(8.dp)
+    val cover = rememberCoverSource(group.browseId, if (isArtistGroup) Dp.Infinity else 8.dp)
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable {
+                cover.tapped()
+                onClick()
+            }
             .padding(start = PAGE_GUTTER, end = 6.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier = Modifier
+                .coverSource(cover)
                 .size(44.dp)
                 .clip(thumbShape)
                 .background(palette.onBackground.copy(alpha = 0.08f))
@@ -656,74 +674,45 @@ fun LocalHubCustomizeDialog(
     onDismiss: () -> Unit,
 ) {
     val visibleCount = ALL_LOCAL_HUB_CATEGORIES.count { it.tab.name !in hiddenCategories }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text(text = stringResource(R.string.local_customize_categories))
-        },
-        text = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 360.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.local_customize_categories_subtitle),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 8.dp),
-                )
-                ALL_LOCAL_HUB_CATEGORIES.forEach { entry ->
-                    val visible = entry.tab.name !in hiddenCategories
-                    val canDisable = !visible || visibleCount > 1
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .clickable(enabled = canDisable) {
-                                onToggle(entry.tab.name, !visible)
-                            }
-                            .padding(horizontal = 4.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
+    AlertWindow(onDismiss = onDismiss, scrollable = false) {
+        AlertHeader(
+            title = stringResource(R.string.local_customize_categories),
+            message = stringResource(R.string.local_customize_categories_subtitle),
+        )
+        // The list scrolls between the heading and the buttons, which stay in reach on a short screen.
+        Column(
+            modifier = Modifier
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp),
+        ) {
+            ALL_LOCAL_HUB_CATEGORIES.forEachIndexed { index, entry ->
+                val visible = entry.tab.name !in hiddenCategories
+                AlertSwitchRow(
+                    label = entry.tab.label(),
+                    detail = null,
+                    checked = visible,
+                    onCheckedChange = { onToggle(entry.tab.name, it) },
+                    first = index == 0,
+                    last = index == ALL_LOCAL_HUB_CATEGORIES.lastIndex,
+                    enabled = !visible || visibleCount > 1,
+                    leading = {
                         Icon(
                             imageVector = entry.icon,
                             contentDescription = null,
                             tint = if (visible) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp),
                         )
-                        Spacer(Modifier.width(12.dp))
-                        Text(
-                            text = entry.tab.label(),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Switch(
-                            checked = visible,
-                            enabled = canDisable,
-                            onCheckedChange = { onToggle(entry.tab.name, it) },
-                        )
-                    }
-                }
+                    },
+                )
             }
-        },
-        dismissButton = {
+        }
+        AlertButtons {
             // Only once the list is no longer the one Library starts with.
             if (hiddenCategories != HubCategories.DEFAULT_HIDDEN) {
-                TextButton(onClick = onReset) {
-                    Text(stringResource(R.string.reset_order))
-                }
+                AlertAction(label = stringResource(R.string.reset_order), emphasised = false, onClick = onReset)
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.done))
-            }
-        },
-    )
+            AlertAction(label = stringResource(R.string.done), emphasised = true, onClick = onDismiss, closes = true)
+        }
+    }
 }

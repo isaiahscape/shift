@@ -1,5 +1,10 @@
 package app.shift.player
 
+import app.shift.player.ui.navigation.pageMotion
+import app.shift.player.ui.navigation.LocalPageStage
+import app.shift.player.ui.components.LocalCoverTaps
+import app.shift.player.ui.screens.SettingsChoiceKind
+import app.shift.player.ui.screens.SettingsChoiceAlert
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -76,6 +81,7 @@ import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material.icons.outlined.SystemUpdate
 import app.shift.player.data.listentogether.ServerConnectionState
 import app.shift.player.ui.expressive.ExpressiveBars
+import app.shift.player.ui.expressive.orCider
 import app.shift.player.ui.expressive.MiniPlayerControls
 import app.shift.player.ui.expressive.MiniQueueSheet
 import app.shift.player.ui.expressive.PlayerQueueSheet
@@ -164,6 +170,7 @@ import app.shift.player.ui.components.VolumeHud
 import app.shift.player.ui.navigation.AppDestination
 import app.shift.player.ui.navigation.AppRoute
 import app.shift.player.ui.navigation.rememberPageBack
+import app.shift.player.ui.player.CiderNowPlaying
 import app.shift.player.ui.player.PlayerBackGesture
 import app.shift.player.ui.screens.EqualizerPresetPage
 import app.shift.player.ui.screens.SettingsChoicePage
@@ -175,6 +182,10 @@ import app.shift.player.ui.screens.DriveDevicesScreen
 import app.shift.player.ui.screens.AccountAndScrobblingScreen
 import app.shift.player.ui.screens.DiscordDialog
 import app.shift.player.ui.screens.DiscordDialogHost
+import app.shift.player.ui.screens.CiderLinkAlert
+import app.shift.player.ui.screens.CiderPairingAlert
+import app.shift.player.ui.screens.CiderPlaylistScreen
+import app.shift.player.ui.screens.CiderScreen
 import app.shift.player.ui.screens.DiscordScreen
 import app.shift.player.ui.screens.EqualizerScreen
 import app.shift.player.ui.screens.HistoryScreen
@@ -187,6 +198,7 @@ import app.shift.player.ui.screens.ListenTogetherScreen
 import app.shift.player.ui.screens.PartyServerEditor
 import app.shift.player.ui.screens.SignatureApiEditor
 import app.shift.player.ui.screens.SettingsScreen
+import app.shift.player.ui.screens.SettingsSearchBox
 import app.shift.player.ui.screens.SourceEditorAlert
 import app.shift.player.ui.screens.SourcesScreen
 import app.shift.player.playback.AudioCache
@@ -232,7 +244,8 @@ import app.shift.player.ui.expressive.rememberCoverColors
 import app.shift.player.ui.components.HeldContextMenu
 import app.shift.player.ui.components.HeldItem
 import app.shift.player.playback.rememberMediaController
-import app.shift.player.playback.rememberPlayerReads
+import app.shift.player.playback.fromCider
+import app.shift.player.playback.rememberShownPlayer
 import app.shift.player.playback.setQueueDragActive
 import app.shift.player.ui.LocalPages
 import app.shift.player.ui.MainViewModel
@@ -252,6 +265,7 @@ import app.shift.player.ui.components.LibrarySortMenu
 import app.shift.player.ui.components.SongSortMenu
 import app.shift.player.data.sources.SourceConfig
 import app.shift.player.data.sources.SourceRegistry
+import app.shift.player.ui.components.CiderSongMenu
 import app.shift.player.ui.components.ListenBrainzTokenAlert
 import app.shift.player.ui.components.QueueActionNotice
 import app.shift.player.ui.components.QueueActionNoticeHost
@@ -817,7 +831,8 @@ private fun ShiftApp(
         viewModel = viewModel,
     )
     val controller = rememberMediaController()
-    val player = rememberPlayerReads(controller)
+    // Cider's while it is the output picked, so everything that shows a player shows the same one.
+    val player = rememberShownPlayer(controller)
     PlayerWindowEffects(
         showNowPlaying = showNowPlaying,
         hasCurrentSong = player.song != null,
@@ -1054,7 +1069,7 @@ private fun ShiftApp(
         scope.launch {
             if (refusedByHost()) return@launch
             val c = controller ?: return@launch
-            val currentTimeline = player.queue.takeIf { it.size == c.mediaItemCount }
+            val currentTimeline = player.ownQueue.takeIf { it.size == c.mediaItemCount }
                 ?: (0 until c.mediaItemCount).map { c.getMediaItemAt(it).toSong() }
             val currentIndex = c.currentMediaItemIndex
 
@@ -1127,7 +1142,7 @@ private fun ShiftApp(
                 return@launch
             }
             val c = controller ?: return@launch
-            val currentTimeline = player.queue.takeIf { it.size == c.mediaItemCount }
+            val currentTimeline = player.ownQueue.takeIf { it.size == c.mediaItemCount }
                 ?: (0 until c.mediaItemCount).map { c.getMediaItemAt(it).toSong() }
             val currentIndex = c.currentMediaItemIndex
             val oneOffQueue = QueueCoordinator.buildOneOffQueue(
@@ -1159,7 +1174,7 @@ private fun ShiftApp(
                     }
                 }
                 val current = it.currentMediaItem?.toSong()
-                val timeline = player.queue.takeIf { q -> q.size == it.mediaItemCount }
+                val timeline = player.ownQueue.takeIf { q -> q.size == it.mediaItemCount }
                     ?: (0 until it.mediaItemCount).map { idx -> it.getMediaItemAt(idx).toSong() }
                 val at = QueueCoordinator.findUserQueueInsertionIndex(
                     timeline = timeline,
@@ -1193,7 +1208,7 @@ private fun ShiftApp(
                     }
                 }
                 val current = it.currentMediaItem?.toSong()
-                val timeline = player.queue.takeIf { q -> q.size == it.mediaItemCount }
+                val timeline = player.ownQueue.takeIf { q -> q.size == it.mediaItemCount }
                     ?: (0 until it.mediaItemCount).map { idx -> it.getMediaItemAt(idx).toSong() }
                 val at = QueueCoordinator.findUserQueueInsertionIndex(
                     timeline = timeline,
@@ -1270,7 +1285,7 @@ private fun ShiftApp(
                     } else {
                         songs
                     }
-                    val timeline = player.queue.takeIf { q -> q.size == c.mediaItemCount }
+                    val timeline = player.ownQueue.takeIf { q -> q.size == c.mediaItemCount }
                         ?: (0 until c.mediaItemCount).map { idx -> c.getMediaItemAt(idx).toSong() }
                     val at = QueueCoordinator.findUserQueueInsertionIndex(
                         timeline = timeline,
@@ -1664,7 +1679,38 @@ private fun ShiftApp(
                         it.memberId == playback.startedBy
                     }?.displayName?.takeIf(String::isNotBlank)
             }
-        NowPlayingScreen(
+        if (song.fromCider) {
+            CiderNowPlaying(
+                song = song,
+                player = player,
+                viewModel = viewModel,
+                layout = nowPlayingLayout,
+                windowWidth = windowWidth,
+                windowHeight = windowHeight,
+                accountName = profileName.ifBlank { null },
+                lyricsOffsetOpen = showLyricsOffset,
+                onDismissLyricsOffset = { showLyricsOffset = false },
+                onOpenLayoutPicker = { showPlayerLayouts = true },
+                onToggleRotate = if (hostActivity != null) {
+                    { playerOrientationOverride = if (windowWidth > windowHeight) -1 else 1 }
+                } else null,
+                onOpenMenu = {
+                    menuFromQueue = false
+                    menuFromPlayer = true
+                    songMenuOrigin = null
+                    songMenuAnchor = MenuAnchor.consume()
+                    songActions = song
+                },
+                onOpenCider = {
+                    dismissPlayer()
+                    if (navigator.visibleRoute() != AppRoute.Cider) navigator.push(AppRoute.Cider)
+                },
+                onListenTogether = {
+                    listenTogetherAfterPlayer = true
+                    dismissPlayer()
+                },
+            )
+        } else NowPlayingScreen(
             song = song,
             wantsPlayback = controller?.playWhenReady ?: player.isPlaying,
             layout = nowPlayingLayout,
@@ -1945,7 +1991,7 @@ private fun ShiftApp(
                     // change, which is not a different page.
                     contentKey = { it.key },
                     transitionSpec = {
-                        with(pages) { gestureSpec() } ?: pageTransitionSpec(reducePlayerMotion)
+                        with(pages) { ownSpec() } ?: pageTransitionSpec(reducePlayerMotion, pages::layerOf)
                     },
                     modifier = Modifier.clipToBounds().nestedScroll(artworkScroll),
                 ) { destination ->
@@ -2103,6 +2149,7 @@ private fun ShiftApp(
                                     collections = downloadCollections,
                                     selectable = isDownloads || isCache || isDevice,
                                     onOpenGroup = viewModel::openLocalGroup,
+                                    onOpenCider = { navigator.push(AppRoute.CiderPlaylistPage(it)) },
                                     onOpenCategory = if (isDeviceHub) ({ tab, title ->
                                         if (tab != null) viewModel.openLocalCategory(tab, title)
                                         else onLibraryItemClick(downloadsItem(context))
@@ -2390,7 +2437,9 @@ private fun ShiftApp(
                     // the background, or this page on its way out: each frame of
                     // them redraws the page, for nobody.
                     PageDestinationSlot(
-                        barsMotion = artworkMotion && transition.targetState == EnterExitState.Visible,
+                        pages = pages,
+                        shown = transition,
+                        artworkMotion = artworkMotion,
                         destination = destination,
                         pageRoute = pageRoute,
                         key = key,
@@ -2447,6 +2496,8 @@ private fun ShiftApp(
                     title = when (route) {
                         AppRoute.Downloads -> stringResource(R.string.downloads)
                         AppRoute.Discord -> "Discord"
+                        AppRoute.Cider -> "Cider"
+                        is AppRoute.CiderPlaylistPage -> route.playlist.name
                         AppRoute.History -> stringResource(R.string.history)
                         is AppRoute.LibraryShowAll -> route.shelf.title
                         is AppRoute.ArtistShelf -> route.shelf.title
@@ -2599,8 +2650,9 @@ private fun ShiftApp(
                                 }
                             }
                         }
-                        // None on Settings or the pages opened from it, which the
-                        // button would only reopen.
+                        if (route == AppRoute.Settings) SettingsBarActions(chromeModals)
+                        // None on the pages opened from Settings, which are read
+                        // and left again by the back button.
                         if (!(route != null && AppRoute.Settings in navigator)) {
                             // Only on Home itself: a history is a record of what
                             // was played, which reads as that tab's business rather
@@ -2811,7 +2863,7 @@ private fun ShiftApp(
                         // under the bars, and across the whole window from here.
                         // Called in this scope, which already holds all it is
                         // given, so the app's root is no larger for it.
-                        MiniQueueSheet(player = player, controller = controller, controlsLocked = controlsLocked)
+                        MiniQueueSheet(player = player, controller = controller.takeUnless { player.song.fromCider }, controlsLocked = controlsLocked)
                         QueueActionNoticeHost(queueNotice)
                         ExpressiveBars(
                             tabs = tabs.tabs,
@@ -2846,7 +2898,7 @@ private fun ShiftApp(
                                             Unit
                                         }
                                     },
-                            ),
+                            ).orCider(),
                             sideBySide = sideBySideChrome,
                             // Settings and what it opens are left by going back.
                             showTabs = !(route != null && AppRoute.Settings in navigator),
@@ -3258,7 +3310,7 @@ private fun ShiftApp(
                         nowPlaying(playerSong)
                     }
                     Isolated {
-                        PlayerQueueSheet(player = player, controller = controller, controlsLocked = controlsLocked)
+                        PlayerQueueSheet(player = player, controller = controller.takeUnless { player.song.fromCider }, controlsLocked = controlsLocked)
                     }
                     ExpressiveMenuPopover(
                         item = songActions?.takeIf { songMenuOrigin == null && menuFromPlayer },
@@ -3266,7 +3318,8 @@ private fun ShiftApp(
                         onDismiss = { songActions = null },
                         colors = { song -> rememberCoverColors(song) },
                     ) { song ->
-                        songMenuBody(song)
+                        if (song.fromCider) CiderMenu(song, viewModel, chromeModals, showPlayerLayoutsState, dismissPlayer)
+                        else songMenuBody(song)
                     }
                     HeldContextMenu(
                         item = songActions?.takeIf { menuFromPlayer },
@@ -3828,6 +3881,8 @@ private fun ShiftApp(
             )
         }
 
+        PageAlerts(chromeModals)
+
         if (showWebDavEditor) {
             BackHandler { showWebDavEditor = false }
             ServerEditorHost(
@@ -4131,10 +4186,18 @@ private class AppChromeModals {
 
     /** How each device folder is sorted and laid out: the page and the top bar's menu both read it. */
     val folderViews = FolderViews()
+
+    /** The search on Settings' main page while that page is up: the page draws its field, the top bar its button. */
+    var settingsSearch by mutableStateOf<SettingsSearchBox?>(null)
+
+    /** The setting being picked in a pop-up. */
+    var settingsChoice by mutableStateOf<SettingsChoiceKind?>(null)
     var showLyricsSources by mutableStateOf(false)
     var showAppLanguage by mutableStateOf(false)
     var showTranslationLanguage by mutableStateOf(false)
     var showListenBrainzLogin by mutableStateOf(false)
+    var showCiderLink by mutableStateOf(false)
+    var showCiderPairing by mutableStateOf(false)
     var showWebDavEditor by mutableStateOf(false)
     var showSmbEditor by mutableStateOf(false)
     var showDiscordLogin by mutableStateOf(false)
@@ -4287,8 +4350,65 @@ private fun TopBarMenus(
     )
 }
 
+/** The top bar's pill on Settings: its search, and the listener's picture as on Home. */
+@Composable
+private fun SettingsBarActions(modals: AppChromeModals) {
+    val search = modals.settingsSearch
+    val open = search?.open == true
+    IconButton(onClick = { search?.toggle() }) {
+        Icon(
+            imageVector = if (open) Icons.Rounded.Close else ShiftIcons.Search,
+            contentDescription = stringResource(if (open) R.string.close_search else R.string.settings_search_hint),
+            tint = MaterialTheme.colorScheme.onSurface,
+        )
+    }
+    TopBarProfileButton(onClick = { modals.profileOpen = true })
+}
+
+/** The player's ⋯ menu while it is Cider's. */
+@Composable
+private fun CiderMenu(
+    song: Song,
+    viewModel: MainViewModel,
+    modals: AppChromeModals,
+    showPlayerLayouts: androidx.compose.runtime.MutableState<Boolean>,
+    dismissPlayer: () -> Unit,
+) {
+    val source by viewModel.lyricsSource.collectAsStateWithLifecycle()
+    val states by viewModel.lyricsProviderStates.collectAsStateWithLifecycle()
+    val navigator = viewModel.navigator
+    CiderSongMenu(
+        song = song,
+        lyricsProvider = LyricsProviderMenuState(source, states, viewModel::selectLyricsProvider),
+        onLyricsOffset = {
+            modals.songActions = null
+            modals.showLyricsOffset = true
+        },
+        onNowPlayingLayout = {
+            modals.songActions = null
+            showPlayerLayouts.value = true
+        },
+        onOpenCider = {
+            modals.songActions = null
+            dismissPlayer()
+            if (navigator.visibleRoute() != AppRoute.Cider) navigator.push(AppRoute.Cider)
+        },
+        onDismiss = { modals.songActions = null },
+    )
+}
+
+/** Apart from [ShiftApp], which has no register to spare for them. */
+@Composable
+private fun PageAlerts(modals: AppChromeModals) {
+    modals.settingsChoice?.let { SettingsChoiceAlert(it, onDismiss = { modals.settingsChoice = null }) }
+    if (modals.showCiderLink) CiderLinkAlert(onDismiss = { modals.showCiderLink = false })
+    if (modals.showCiderPairing) CiderPairingAlert(onDismiss = { modals.showCiderPairing = false })
+}
+
 private fun isSettingsOrIntegrationRoute(route: AppRoute?): Boolean = when (route) {
     AppRoute.Discord,
+    AppRoute.Cider,
+    is AppRoute.CiderPlaylistPage,
     AppRoute.AccountScrobbling,
     AppRoute.Sources,
     AppRoute.Downloads,
@@ -4320,10 +4440,13 @@ private fun SettingsAndIntegrationRoute(
     contentPadding: PaddingValues,
 ) {
     val navigator = viewModel.navigator
+    val openChoice: (SettingsChoiceKind) -> Unit = {
+        if (it.inPopUp) chromeModals.settingsChoice = it else navigator.push(AppRoute.SettingsChoice(it))
+    }
     with(chromeModals) {
         when (pageRoute) {
             AppRoute.Discord -> DiscordScreen(
-                song = player.song,
+                song = player.song?.takeUnless { it.fromCider },
                 positionMs = player.position.positionMs,
                 durationMs = player.durationMs,
                 onOpenLogin = { showDiscordLogin = true },
@@ -4333,6 +4456,18 @@ private fun SettingsAndIntegrationRoute(
             AppRoute.AccountScrobbling -> AccountAndScrobblingScreen(
                 onOpenListenBrainzLogin = { showListenBrainzLogin = true },
                 onOpenDiscord = { navigator.push(AppRoute.Discord) },
+                onOpenCider = { navigator.push(AppRoute.Cider) },
+                contentPadding = contentPadding,
+            )
+            AppRoute.Cider -> CiderScreen(
+                onEditLink = { showCiderLink = true },
+                onPair = { showCiderPairing = true },
+                contentPadding = contentPadding,
+            )
+            is AppRoute.CiderPlaylistPage -> CiderPlaylistScreen(
+                playlist = pageRoute.playlist,
+                currentSong = player.song,
+                isPlaying = player.isPlaying,
                 contentPadding = contentPadding,
             )
             AppRoute.Sources -> SourcesScreen(
@@ -4380,12 +4515,12 @@ private fun SettingsAndIntegrationRoute(
                 onChosen = { navigator.pop() },
                 contentPadding = contentPadding,
                 currentArtwork = app.shift.player.ui.components.rememberRemoteArtworkUrl(player.song),
-                onOpenChoice = { navigator.push(AppRoute.SettingsChoice(it)) },
+                onOpenChoice = openChoice,
             )
             AppRoute.Settings, is AppRoute.SettingsSection -> SettingsScreen(
                 section = (pageRoute as? AppRoute.SettingsSection)?.category,
                 onOpenSection = { navigator.push(AppRoute.SettingsSection(it)) },
-                onOpenChoice = { navigator.push(AppRoute.SettingsChoice(it)) },
+                onOpenChoice = openChoice,
                 windowWidth = windowWidth,
                 onAccountScrobbling = { navigator.push(AppRoute.AccountScrobbling) },
                 onEqualizer = { navigator.push(AppRoute.Equalizer) },
@@ -4399,6 +4534,7 @@ private fun SettingsAndIntegrationRoute(
                 onAppLanguage = { showAppLanguage = true },
                 onEditSignatureApi = { editingSignatureApi = true },
                 contentPadding = contentPadding,
+                onSearchBox = { settingsSearch = it },
             )
             else -> Unit
         }
@@ -4957,7 +5093,9 @@ private fun rememberDownloadStarter(
 
 @Composable
 private fun PageDestinationSlot(
-    barsMotion: Boolean,
+    pages: app.shift.player.ui.navigation.PageBack,
+    shown: androidx.compose.animation.core.Transition<EnterExitState>,
+    artworkMotion: Boolean,
     destination: AppDestination,
     pageRoute: AppRoute?,
     key: String,
@@ -4965,6 +5103,8 @@ private fun PageDestinationSlot(
     pageStates: androidx.compose.runtime.saveable.SaveableStateHolder,
     pageContent: @Composable () -> Unit,
 ) {
+    val barsMotion = artworkMotion && shown.targetState == EnterExitState.Visible
+    val stage = pages.stageOf(destination, shown)
     // Album, Artist, Playlist, and Local Detail pages paint their own colored
     // backdrops/hero art edge-to-edge and keep their foreground content safely
     // inside `horizontalSafeInsets`. All other pages share `windowBackground`
@@ -4976,11 +5116,16 @@ private fun PageDestinationSlot(
     // [FloatingBarAutoHide]. Up again too whenever this page becomes the one on
     // show: uncovered by the page or the player over it, or the app coming back.
     LaunchedEffect(key, barsMotion) { if (barsMotion) FloatingBarAutoHide.show() }
-    CompositionLocalProvider(LocalPlayingBarsMotion provides barsMotion) {
+    CompositionLocalProvider(
+        LocalPlayingBarsMotion provides barsMotion,
+        LocalCoverTaps provides pages.taps,
+        LocalPageStage provides stage,
+    ) {
         if (destination is AppDestination.Tab) {
             Box(
                 Modifier
                     .fillMaxSize()
+                    .pageMotion(stage)
                     .drivesFloatingBar()
                     .background(MaterialTheme.colorScheme.background)
                     .then(
@@ -4995,6 +5140,7 @@ private fun PageDestinationSlot(
             Box(
                 Modifier
                     .fillMaxSize()
+                    .pageMotion(stage)
                     .drivesFloatingBar()
                     .background(MaterialTheme.colorScheme.background)
                     .windowInsetsPadding(app.shift.player.ui.components.horizontalSafeInsets),
@@ -5006,6 +5152,7 @@ private fun PageDestinationSlot(
             Box(
                 Modifier
                     .fillMaxSize()
+                    .pageMotion(stage)
                     .drivesFloatingBar()
                     .background(MaterialTheme.colorScheme.background)
                     .then(
@@ -5037,20 +5184,22 @@ private const val PAGE_GIVE = 30
  */
 private fun AnimatedContentTransitionScope<AppDestination>.pageTransitionSpec(
     reduceAnimation: Boolean,
+    layerOf: (AppDestination) -> Float,
 ): ContentTransform {
-    if (reduceAnimation) {
-        return ContentTransform(EnterTransition.None, ExitTransition.None)
-    }
     val initial = initialState
     val target = targetState
-    val tabs = initial is AppDestination.Tab && target is AppDestination.Tab
+    val layer = layerOf(target)
+    if (reduceAnimation) {
+        return ContentTransform(EnterTransition.None, ExitTransition.None, targetContentZIndex = layer)
+    }
     val slide = PageMotion.defaultSpatialSpec<IntOffset>()
     val fade = PageMotion.defaultEffectsSpec<Float>()
-    if (!tabs && target.depth < initial.depth) {
+    // Down to a page that lies lower, the first tab from another one included: the one on top goes.
+    if (layer < layerOf(initial)) {
         return ContentTransform(
             targetContentEnter = slideInHorizontally(slide) { -it / PAGE_GIVE },
             initialContentExit = slideOutHorizontally(slide) { it / PAGE_TRAVEL } + fadeOut(fade),
-            targetContentZIndex = target.depth.toFloat(),
+            targetContentZIndex = layer,
         )
     }
     val backwards = initial is AppDestination.Tab && target is AppDestination.Tab &&
@@ -5061,7 +5210,7 @@ private fun AnimatedContentTransitionScope<AppDestination>.pageTransitionSpec(
         initialContentExit = slideOutHorizontally(slide) { -from * it / PAGE_GIVE } +
             ExitTransition.KeepUntilTransitionsFinished,
         // As deep as it lies: a page under two others stays under both while they leave.
-        targetContentZIndex = target.depth.toFloat(),
+        targetContentZIndex = layer,
     )
 }
 

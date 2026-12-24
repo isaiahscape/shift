@@ -1,5 +1,11 @@
 package app.shift.player.ui
 
+import app.shift.player.playback.isCiderSong
+import app.shift.player.data.cider.CiderRemote
+import app.shift.player.data.cider.CiderAnswer
+import app.shift.player.data.cider.CiderProblem
+import app.shift.player.playback.message
+import app.shift.player.ui.player.PlayerPlatform
 import app.shift.player.data.LocalArtwork
 import app.shift.player.data.LocalLibraryIndex
 import app.shift.player.data.LocalStorageVolumes
@@ -145,7 +151,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val manualLyricsJobs = mutableMapOf<LyricsSource, Job>()
 
     private val _lyricsProviderStates = MutableStateFlow(
-        LyricsSource.entries.associateWith { LyricsProviderState.NOT_FETCHED },
+        LyricsSource.offered.associateWith { LyricsProviderState.NOT_FETCHED },
     )
     val lyricsProviderStates: StateFlow<Map<LyricsSource, LyricsProviderState>> =
         _lyricsProviderStates.asStateFlow()
@@ -221,9 +227,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         manualLyricsJobs.values.forEach(Job::cancel)
         manualLyricsJobs.clear()
         lyricsProviderResults.clear()
-        _lyricsProviderStates.value = LyricsSource.entries.associateWith { source ->
-            LyricsProviderState.NOT_FETCHED
-        }
+        // Cider can be asked about its own song alone, and so is only listed for one.
+        val cider = isCiderSong(videoId) && AppSettings.ciderPc.value != null
+        _lyricsProviderStates.value = LyricsSource.entries
+            .filter { !it.hidden || (cider && it == LyricsSource.CIDER) }
+            .associateWith { LyricsProviderState.NOT_FETCHED }
         _lyrics.value = null
         _lyricsSource.value = null
         lyricsJob?.cancel()
@@ -242,6 +250,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 // can always match and update provider states cleanly.
                 lyricsFor = null
                 return@launch
+            }
+            // Cider's own first, which is the song's very recording. It mostly has them at
+            // hand, but may take most of a minute to find any, which is not waited for.
+            val asked = if (cider) async { ciderLyrics(generation, title, artist) } else null
+            val own = asked?.let { withTimeoutOrNull(CIDER_LYRICS_WAIT_MS) { it.await() } }
+            if (own != null && selectedLyricsSource == null) {
+                showLyricsResult(own)
+                if (own.lines.any { it.isWordSynced }) return@launch
             }
             // Always query online providers first so word-to-word synced lyrics
             // beat embedded tags and the provider menu stays up to date.
@@ -266,6 +282,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }
             when {
                 picked != null -> showLyricsResult(picked)
+                // Only better timing takes the place of the lyrics already up.
+                own != null && !onlineIsWordSynced && (EmbeddedLyrics.isSynced(own.lines) || !onlineIsSynced) ->
+                    showLyricsResult(own)
                 online != null && (onlineIsWordSynced || embeddedFallback == null || !EmbeddedLyrics.isSynced(embeddedFallback)) ->
                     showLyricsResult(online)
                 embeddedFallback != null -> {
@@ -310,6 +329,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         source: LyricsSource,
     ) {
         if (manualLyricsJobs[source]?.isActive == true) return
+        if (source == LyricsSource.CIDER) {
+            manualLyricsJobs[source] = viewModelScope.launch {
+                // Picked by hand, so it is answered: "unavailable" alone does not say what would help.
+                ciderLyrics(generation, request.title, request.artist) { problem ->
+                    PlayerPlatform.host.showMessage(text(problem.message))
+                }
+            }
+            return
+        }
         manualLyricsJobs[source] = viewModelScope.launch {
             LyricsRepository.lyrics(
                 videoId = request.videoId,
@@ -327,6 +355,26 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 onSourceCancelled = { provider -> providerCancelled(generation, provider) },
                 onSourceError = { provider -> providerErrored(generation, provider) },
             )
+        }
+    }
+
+    /** Asks the paired Cider, with the same reports the repository's sources give. */
+    private suspend fun ciderLyrics(
+        generation: Long,
+        title: String,
+        artist: String,
+        onFailed: (CiderProblem) -> Unit = {},
+    ): LyricsRepository.Result? {
+        providerStarted(generation, LyricsSource.CIDER)
+        return when (val answer = CiderRemote.lyrics(title, artist)) {
+            is CiderAnswer.Failed -> {
+                providerErrored(generation, LyricsSource.CIDER)
+                onFailed(answer.problem)
+                null
+            }
+            is CiderAnswer.Ok -> answer.value.takeIf { it.isNotEmpty() }
+                ?.let { LyricsRepository.Result(LyricsSource.CIDER, it) }
+                .also { providerFinished(generation, LyricsSource.CIDER, it) }
         }
     }
 
@@ -1230,6 +1278,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun text(id: Int): String = getApplication<Application>().getString(id)
 }
+
+/** How long Cider's own lyrics are waited for before the others are asked as well. */
+private const val CIDER_LYRICS_WAIT_MS = 6_000L
 
 /**
  * What one lyrics lookup for the playing track was made under. The order picks

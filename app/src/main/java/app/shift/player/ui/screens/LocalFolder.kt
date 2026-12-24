@@ -1,5 +1,9 @@
 package app.shift.player.ui.screens
 
+import androidx.compose.ui.unit.Dp
+import app.shift.player.ui.components.rememberCoverSource
+import app.shift.player.ui.components.coverSource
+import app.shift.player.ui.components.CoverSource
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
@@ -58,6 +62,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.shift.player.data.cider.CiderPlaylist
 import app.shift.player.data.LocalLibraryIndex
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -159,6 +164,8 @@ class LocalFolder(
      * register ceiling.
      */
     val onOpenCategory: ((LocalFolderTab?, String) -> Unit)? = null,
+    /** Opens a playlist of the paired Cider's, listed under those of this device. */
+    val onOpenCider: (CiderPlaylist) -> Unit = {},
     /** An album or artist held — its menu, with the rows it covers in hand. */
     val onGroupLongPress: (LocalGroup) -> Unit,
     val onDelete: ((List<Song>) -> Unit)? = null,
@@ -712,6 +719,13 @@ internal fun LazyListScope.localFolderItems(
         }
     }
 
+    // Only the list a playlist is made in: the Downloads folder's is of downloads.
+    val ciderPlaylists: () -> Unit = {
+        if (state.tab == LocalFolderTab.PLAYLISTS && folder.onCreatePlaylist != null && !state.selecting) {
+            ciderPlaylistItems(grid, columns, query, palette, folder.onOpenCider)
+        }
+    }
+
     val empty = when {
         state.tab.isTrackList -> songs.isEmpty()
         else -> groups.isEmpty()
@@ -744,6 +758,7 @@ internal fun LazyListScope.localFolderItems(
                 )
             }
         }
+        ciderPlaylists()
         return
     }
 
@@ -893,6 +908,7 @@ internal fun LazyListScope.localFolderItems(
             }
         }
     }
+    ciderPlaylists()
 }
 
 @Composable
@@ -1474,7 +1490,7 @@ internal fun <T> LazyListScope.gridRows(
 
 /** Library's own card colour, or one that goes with the page where that is tinted from its artwork. */
 @Composable
-private fun folderCardFill(palette: ArtworkPalette): Color =
+internal fun folderCardFill(palette: ArtworkPalette): Color =
     if (palette.background == MaterialTheme.colorScheme.background) MaterialTheme.colorScheme.surfaceContainerHigh else palette.cardFill()
 
 /** Tinted behind a card that is part of the Downloads selection. */
@@ -1557,9 +1573,9 @@ internal fun SongGridCard(
 
 /** An artist's avatar: real artwork from the artist's tracks, in a circle. */
 @Composable
-private fun ArtistAvatar(group: LocalGroup, modifier: Modifier) {
+private fun ArtistAvatar(group: LocalGroup, modifier: Modifier, cover: CoverSource) {
     val art = group.coverArt()
-    Box(modifier.clip(CircleShape).thumbnailBorder(CircleShape)) {
+    Box(modifier.coverSource(cover).clip(CircleShape).thumbnailBorder(CircleShape)) {
         CoverPlaceholder(Icons.Rounded.Person, Modifier.fillMaxSize(), iconFraction = 0.5f)
         if (art != null) {
             AsyncImage(
@@ -1583,19 +1599,23 @@ private fun ArtistRow(
     onLongPress: () -> Unit,
     onMore: () -> Unit,
 ) {
+    val cover = rememberCoverSource(group.browseId, Dp.Infinity)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(selectionFill(selected))
             .longPressMenuClickable(
-                onClick = onClick,
+                onClick = {
+                    if (!selecting) cover.tapped()
+                    onClick()
+                },
                 onLongClick = onLongPress,
                 liftPadding = PaddingValues(horizontal = PAGE_GUTTER),
             )
             .padding(start = PAGE_GUTTER, end = if (selecting) PAGE_GUTTER else 6.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ArtistAvatar(group, Modifier.size(52.dp))
+        ArtistAvatar(group, Modifier.size(52.dp), cover)
         Spacer(Modifier.width(16.dp))
         GroupLabels(
             title = group.title,
@@ -1619,16 +1639,23 @@ private fun ArtistGridCard(
     onMore: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val cover = rememberCoverSource(group.browseId, Dp.Infinity)
     Column(
         modifier = modifier
             .clip(CARD_SHAPE)
             .background(selectionFill(selected))
-            .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
+            .longPressMenuClickable(
+                onClick = {
+                    if (!selecting) cover.tapped()
+                    onClick()
+                },
+                onLongClick = onLongPress,
+            )
             .padding(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            ArtistAvatar(group, Modifier.fillMaxWidth(0.88f).aspectRatio(1f))
+            ArtistAvatar(group, Modifier.fillMaxWidth(0.88f).aspectRatio(1f), cover)
             GridCardCornerAction(
                 selected = selected,
                 selecting = selecting,
@@ -1718,10 +1745,14 @@ internal fun AlbumGridCard(
     selecting: Boolean,
     /** Handed the group with the cover this card found, so its page opens on the same one. */
     onClick: (LocalGroup) -> Unit,
-    onLongPress: () -> Unit,
-    onMore: () -> Unit,
+    /** Null for a card with no menu. */
+    onLongPress: (() -> Unit)?,
+    onMore: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    /** Where [group] holds no songs to count. */
+    subtitle: String? = null,
 ) {
+    val cover = rememberCoverSource(group.browseId, 12.dp)
     val collage = remember(group.browseId, group.songs) {
         if (group.usesFourTileCollage()) {
             LocalGroups.getOrComputeCollageCovers(
@@ -1737,11 +1768,18 @@ internal fun AlbumGridCard(
         modifier = modifier
             .clip(CARD_SHAPE)
             .background(selectionFill(selected))
-            .longPressMenuClickable(onClick = { onClick(group.copy(thumbnailUrl = art)) }, onLongClick = onLongPress)
+            .longPressMenuClickable(
+                onClick = {
+                    if (!selecting) cover.tapped()
+                    onClick(group.copy(thumbnailUrl = art))
+                },
+                onLongClick = onLongPress,
+            )
             .padding(4.dp),
     ) {
         Box(
             Modifier
+                .coverSource(cover)
                 .fillMaxWidth()
                 .aspectRatio(1f)
                 .clip(CARD_SHAPE)
@@ -1778,7 +1816,7 @@ internal fun AlbumGridCard(
                     }
                 }
             }
-            GridCardCornerAction(
+            if (onMore != null) GridCardCornerAction(
                 selected = selected,
                 selecting = selecting,
                 onMore = onMore,
@@ -1794,7 +1832,7 @@ internal fun AlbumGridCard(
             overflow = TextOverflow.Ellipsis,
         )
         Text(
-            text = group.albumSubtitle(),
+            text = subtitle ?: group.albumSubtitle(),
             style = MaterialTheme.typography.bodySmall,
             color = palette.onBackgroundVariant,
             maxLines = 1,
@@ -1805,15 +1843,19 @@ internal fun AlbumGridCard(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun AlbumRow(
+internal fun AlbumRow(
     group: LocalGroup,
     palette: ArtworkPalette,
     selected: Boolean,
     selecting: Boolean,
     onClick: (LocalGroup) -> Unit,
-    onLongPress: () -> Unit,
-    onMore: () -> Unit,
+    /** Null for a row with no menu. */
+    onLongPress: (() -> Unit)?,
+    onMore: (() -> Unit)?,
+    /** Where [group] holds no songs to count. */
+    subtitle: String? = null,
 ) {
+    val cover = rememberCoverSource(group.browseId, 8.dp)
     val collage = remember(group.browseId, group.songs) {
         if (group.usesFourTileCollage()) {
             LocalGroups.getOrComputeCollageCovers(
@@ -1831,14 +1873,17 @@ private fun AlbumRow(
             .fillMaxWidth()
             .background(selectionFill(selected))
             .longPressMenuClickable(
-                onClick = { onClick(group.copy(thumbnailUrl = art)) },
+                onClick = {
+                    if (!selecting) cover.tapped()
+                    onClick(group.copy(thumbnailUrl = art))
+                },
                 onLongClick = onLongPress,
                 liftPadding = PaddingValues(horizontal = PAGE_GUTTER),
             )
             .padding(start = PAGE_GUTTER, end = if (selecting) PAGE_GUTTER else 6.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(52.dp).clip(shape).thumbnailBorder(shape)) {
+        Box(Modifier.coverSource(cover).size(52.dp).clip(shape).thumbnailBorder(shape)) {
             when {
                 isLikedOffline -> Box(
                     modifier = Modifier
@@ -1874,11 +1919,11 @@ private fun AlbumRow(
         Spacer(Modifier.width(16.dp))
         GroupLabels(
             title = group.title,
-            subtitle = group.albumSubtitle(),
+            subtitle = subtitle ?: group.albumSubtitle(),
             palette = palette,
             modifier = Modifier.weight(1f),
         )
-        RowTrailingAction(selected = selected, selecting = selecting, palette = palette, onMore = onMore)
+        if (onMore != null) RowTrailingAction(selected = selected, selecting = selecting, palette = palette, onMore = onMore)
     }
 }
 
@@ -2112,7 +2157,8 @@ internal fun LocalFolderSelectionBar(
                 androidx.compose.material3.DropdownMenu(
                     expanded = overflowOpen,
                     onDismissRequest = { overflowOpen = false },
-                    containerColor = scheme.surface,
+                    shape = RoundedCornerShape(20.dp),
+                    containerColor = scheme.surfaceContainerHigh,
                 ) {
                     if (canInvert) {
                         androidx.compose.material3.DropdownMenuItem(

@@ -1,5 +1,11 @@
 package app.shift.player.ui.components
 
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.runtime.SideEffect
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -174,6 +180,31 @@ internal fun AlertScaffold(
                 .then(if (closing) Modifier.swallowAlertTouches() else Modifier),
         ) {
             CompositionLocalProvider(LocalAlertExit provides exit) { content() }
+        }
+    }
+}
+
+/**
+ * [AlertScaffold] in a window of its own: for a page that asks something
+ * itself, whose place on screen ends under the top bar and the mini player.
+ * Back plays its way out as a tap on the dim does.
+ */
+@Composable
+internal fun AlertWindow(
+    onDismiss: () -> Unit,
+    scrollable: Boolean = true,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
+        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+        // The scaffold draws its own flat scrim; the platform's would double it.
+        SideEffect { window?.setDimAmount(0f) }
+        AlertScaffold(onDismiss = onDismiss, scrollable = scrollable) {
+            BackHandler(onBack = rememberAlertClose(onDismiss))
+            content()
         }
     }
 }
@@ -361,7 +392,7 @@ internal fun AlertChoiceRow(
                     text = detail,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
+                    maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -395,6 +426,7 @@ internal fun AlertSwitchRow(
     last: Boolean,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    leading: (@Composable () -> Unit)? = null,
 ) {
     val top: Dp = if (first) ROW_OUTER else ROW_INNER
     val bottom: Dp = if (last) ROW_OUTER else ROW_INNER
@@ -415,6 +447,10 @@ internal fun AlertSwitchRow(
             .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (leading != null) {
+            leading()
+            Spacer(Modifier.width(14.dp))
+        }
         Column(Modifier.weight(1f)) {
             Text(
                 text = label,

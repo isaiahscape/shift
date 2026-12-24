@@ -2,6 +2,7 @@ package app.shift.player.ui.navigation
 
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateListOf
+import app.shift.player.data.cider.CiderPlaylist
 import app.shift.player.data.model.HomeShelf
 import app.shift.player.ui.screens.SettingsCategory
 import app.shift.player.ui.screens.SettingsChoiceKind
@@ -25,6 +26,12 @@ sealed interface AppRoute {
     data object Replay : AppRoute
     data object History : AppRoute
     data object Discord : AppRoute
+
+    /** Account & scrobbling → what the Cider desktop player is playing. */
+    data object Cider : AppRoute
+
+    /** Playlists → one of the paired computer's Cider. */
+    data class CiderPlaylistPage(val playlist: CiderPlaylist) : AppRoute
     data object Downloads : AppRoute
 
     /** Settings → Backup and Restore → Google Drive backup. */

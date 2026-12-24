@@ -1,5 +1,7 @@
 package app.shift.player.ui.screens
 
+import app.shift.player.ui.components.rememberCoverSource
+import app.shift.player.ui.components.coverSource
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -147,6 +149,8 @@ private class PickCard(
     @DrawableRes val picture: Int? = null,
     /** The part of the artwork that stays when it is cut to the card. */
     val focus: Alignment = Alignment.Center,
+    /** The page it opens, where that has a picture for the card to become. */
+    val opens: String? = null,
     val onClick: () -> Unit,
 )
 
@@ -182,7 +186,7 @@ private fun pickCards(picks: TopPicks?, viewModel: MainViewModel): List<PickCard
             picks.onRepeat.firstOrNull()?.let { song ->
                 val cover = LocalGroups.bestCover(picks.onRepeat)
                 add(
-                    PickCard("repeat", Icons.Rounded.Repeat, onRepeat, song.credit(), cover) {
+                    PickCard("repeat", Icons.Rounded.Repeat, onRepeat, song.credit(), cover, opens = TopPicks.REPEAT_ID) {
                         viewModel.openDetail(TopPicks.REPEAT_ID, onRepeat, thumbnailUrl = cover, type = BrowseType.PLAYLIST)
                     },
                 )
@@ -206,6 +210,7 @@ private fun pickCards(picks: TopPicks?, viewModel: MainViewModel): List<PickCard
                         coverUrl = artist.artworkUrl,
                         // A portrait: the face is above the middle of it.
                         focus = if (artistPhoto != null) PORTRAIT else Alignment.Center,
+                        opens = artist.browseId,
                     ) {
                         viewModel.openDetail(
                             artist.browseId, artist.name, context.getString(R.string.artist), type = BrowseType.ARTIST,
@@ -276,8 +281,10 @@ internal fun pickCardSize(rowWidth: Dp, windowHeight: Dp): DpSize {
 private fun PickCardView(card: PickCard, size: DpSize) {
     val interaction = remember { MutableInteractionSource() }
     val scheme = MaterialTheme.colorScheme
+    val cover = rememberCoverSource(card.opens, GroupOuter)
     Box(
         modifier = Modifier
+            .coverSource(cover)
             .size(size)
             .clip(pressShape(interaction, resting = GroupOuter, pressed = 18.dp))
             .background(scheme.primaryContainer)
@@ -285,7 +292,10 @@ private fun PickCardView(card: PickCard, size: DpSize) {
                 interactionSource = interaction,
                 indication = ripple(),
                 role = Role.Button,
-                onClick = card.onClick,
+                onClick = {
+                    cover.tapped()
+                    card.onClick()
+                },
             )
             .semantics { contentDescription = "${card.title}, ${card.label}" },
     ) {

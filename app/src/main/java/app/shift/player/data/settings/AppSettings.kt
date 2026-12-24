@@ -1,5 +1,7 @@
 package app.shift.player.data.settings
 
+import app.shift.player.data.cider.CiderPc
+import app.shift.player.data.cider.ciderPcUrl
 import app.shift.player.data.metadata.applemusic.AppleMusicRepository
 import app.shift.player.data.LegacyNames
 import app.shift.player.data.webdav.update
@@ -77,7 +79,7 @@ enum class BitPerfectMode {
     OFF,
 
     /**
-     * Shift's own USB Audio Class driver on libusb: any Android version,
+     * Shift plays to the DAC itself, through the usbdac library: any Android version,
      * volume set on the DAC itself. Requires USB permission.
      */
     USB_DIRECT,
@@ -935,6 +937,14 @@ object AppSettings {
     val listenBrainzToken = MutableStateFlow("")
     val listenBrainzPrimaryArtistOnly = MutableStateFlow(false)
 
+    // ── Cider ───────────────────────────────────────────────────────────
+
+    /** The user's Cider public link, or empty. A secret: whoever holds it sees what they play. */
+    val ciderLink = MutableStateFlow("")
+
+    /** The computer whose Cider lets Shift control it, or null. */
+    val ciderPc = MutableStateFlow<CiderPc?>(null)
+
     // ── Discord Rich Presence ───────────────────────────────────────────
 
     /**
@@ -1424,6 +1434,10 @@ object AppSettings {
         showCacheFolder.value = prefs.getBoolean(KEY_SHOW_CACHE_FOLDER, false)
         listenBrainzEnabled.value = prefs.getBoolean(KEY_LISTENBRAINZ_ENABLED, false)
         listenBrainzToken.value = secret(KEY_LISTENBRAINZ_TOKEN)
+        ciderLink.value = secret(KEY_CIDER_LINK)
+        ciderPc.value = secret(KEY_CIDER_PC).takeIf { it.isNotEmpty() }
+            ?.let { runCatching { Json.decodeFromString(CiderPc.serializer(), it) }.getOrNull() }
+            ?.takeIf { ciderPcUrl(it.address) != null }
         listenBrainzPrimaryArtistOnly.value = prefs.getBoolean(KEY_LISTENBRAINZ_PRIMARY_ARTIST_ONLY, false)
         filterNonMusicAudio.value = prefs.getBoolean(KEY_FILTER_NON_MUSIC_AUDIO, true)
         localMusicSort.value = readLocalMusicSort(KEY_LOCAL_MUSIC_SORT)
@@ -2633,6 +2647,17 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_LISTENBRAINZ_ENABLED, value).apply()
     }
 
+    fun setCiderLink(value: String) {
+        ciderLink.value = value
+        putSecret(KEY_CIDER_LINK, value)
+    }
+
+    /** One value, so that a token is never kept beside an address it was not given for. */
+    fun setCiderPc(value: CiderPc?) {
+        ciderPc.value = value
+        putSecret(KEY_CIDER_PC, value?.let { Json.encodeToString(CiderPc.serializer(), it) }.orEmpty())
+    }
+
     fun setListenBrainzToken(value: String) {
         val previous = listenBrainzToken.value
         val trimmed = value.trim()
@@ -3288,6 +3313,8 @@ object AppSettings {
         "lastfm_api_key",
         "lastfm_secret",
         KEY_LISTENBRAINZ_TOKEN,
+        KEY_CIDER_LINK,
+        KEY_CIDER_PC,
     )
 
     /**
@@ -3513,6 +3540,8 @@ object AppSettings {
 
     private const val KEY_LISTENBRAINZ_ENABLED = "listenbrainz_enabled"
     private const val KEY_LISTENBRAINZ_TOKEN = "listenbrainz_token"
+    private const val KEY_CIDER_LINK = "cider_link"
+    private const val KEY_CIDER_PC = "cider_pc"
     private const val KEY_LISTENBRAINZ_PRIMARY_ARTIST_ONLY = "listenbrainz_primary_artist_only"
 
     private const val KEY_DISCORD_USERNAME = "discord_username"

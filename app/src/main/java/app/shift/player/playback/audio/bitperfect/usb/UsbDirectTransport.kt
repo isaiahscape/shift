@@ -376,6 +376,7 @@ internal class UsbDirectTransport private constructor(
         if (!force && lastStatsPollNs != 0L && nowNs - lastStatsPollNs < STATS_POLL_INTERVAL_NS) return
         lastStatsPollNs = nowNs
         val stats = runCatching { active.stats() }.getOrNull() ?: return
+        UsbBusQueue.onDepth(stats.adaptiveQueueUs)
         val line = health.next(stats, nowNs, force) { usbLost -> feed.cause(stats.bufferTargetMs, usbLost) }
         feed.roll()
         if (ownsLease) UsbThreadHint.onLateness(maxOf(stats.maxWorkerLoopGapUs, LATE_US) + stats.workerGapOver10ms)
@@ -395,6 +396,7 @@ internal class UsbDirectTransport private constructor(
             active.output.close()
             if (ownsLease) UsbThreadHint.stop()
             stream = null
+            UsbBusQueue.onClosed()
             parked = true
             playing = false
             quiesced = true
@@ -467,6 +469,7 @@ internal class UsbDirectTransport private constructor(
         if (closed) return
         closed = true
         eventScope.cancel()
+        UsbBusQueue.onClosed()
         val closingStream = stream
         stream = null
         closingStream?.let { maybeRecordStats(it, clockNs(), force = true) }
@@ -624,7 +627,15 @@ internal class UsbDirectTransport private constructor(
             return started
         }
 
-        internal fun buildDacConfig(requireHardwareVolume: Boolean): DacConfig {
+        /** How much music waits on the USB bus with these settings, in milliseconds: what the listener's choice changes. */
+        internal fun busQueueMs(profile: String, adaptive: Boolean): Int =
+            buildDacConfig(requireHardwareVolume = false, queueProfile = profile, adaptiveQueue = adaptive).busQueueMs
+
+        internal fun buildDacConfig(
+            requireHardwareVolume: Boolean,
+            queueProfile: String = AppSettings.usbQueueProfile.value,
+            adaptiveQueue: Boolean = AppSettings.usbAdaptiveQueue.value,
+        ): DacConfig {
             val base = DacConfig(
                 requireHardwareVolume = requireHardwareVolume,
                 startupVolume = StartupVolume.Attenuate(),
@@ -635,7 +646,7 @@ internal class UsbDirectTransport private constructor(
                 processingBufferTargetMs = RESERVE_MS,
                 cancelInFlightOnFlush = AppSettings.usbCancelInFlightOnFlush.value,
                 padded24Bit = if (AppSettings.usbPadded24Bit.value) true else null,
-                adaptiveQueue = AppSettings.usbAdaptiveQueue.value,
+                adaptiveQueue = adaptiveQueue,
                 quirkPolicy = if (AppSettings.usbExtendedQuirks.value) {
                     QuirkPolicy.SOURCE_BACKED
                 } else {
@@ -648,12 +659,12 @@ internal class UsbDirectTransport private constructor(
                 },
                 requireVerifiedRate = !AppSettings.usbAllowUnverifiedClock.value,
             )
-            val profile = when (AppSettings.usbQueueProfile.value) {
+            val profile = when (queueProfile) {
                 "LOW_LATENCY" -> UsbQueueProfile.LOW_LATENCY
                 "LOW_CPU" -> UsbQueueProfile.LOW_CPU
                 else -> UsbQueueProfile.BALANCED
             }
-            return deepQueue(base.withUsbQueueProfile(profile))
+            return deepQueue(base.withUsbQueueProfile(profile), profile)
         }
 
         /**
@@ -663,14 +674,14 @@ internal class UsbDirectTransport private constructor(
          * back later than the queue lasts leaves the bus empty, the DAC mutes itself for a moment, and
          * nothing is counted as lost.
          */
-        private fun deepQueue(config: DacConfig): DacConfig =
-            if (!config.adaptiveQueue || AppSettings.usbQueueProfile.value == "LOW_LATENCY") {
+        private fun deepQueue(config: DacConfig, profile: UsbQueueProfile): DacConfig =
+            if (!config.adaptiveQueue || profile == UsbQueueProfile.LOW_LATENCY) {
                 config
             } else {
                 config.copy(
                     busQueueMs = DEEP_BUS_QUEUE_MS,
                     // Low CPU keeps its fewer, larger transfers.
-                    transfersInFlight = if (AppSettings.usbQueueProfile.value == "LOW_CPU") 8 else 16,
+                    transfersInFlight = if (profile == UsbQueueProfile.LOW_CPU) 8 else 16,
                 )
             }
 

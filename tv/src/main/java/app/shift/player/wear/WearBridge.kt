@@ -46,7 +46,8 @@ object WearBridge {
 
     fun selectWatchOutput() = Unit
 
-    fun leaveWatchOutput() = Unit
+    @Suppress("UNUSED_PARAMETER")
+    fun leaveWatchOutput(resumeHere: Boolean = true) = Unit
 
     @Suppress("UNUSED_PARAMETER")
     fun setWatchVolume(fraction: Float) = Unit

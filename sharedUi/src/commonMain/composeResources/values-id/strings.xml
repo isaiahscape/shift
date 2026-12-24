@@ -204,4 +204,5 @@
     <string name="back">Kembali</string>
     <string name="close">Tutup</string>
     <string name="audio_pipeline_subtitle">Jalur sinyal langsung, dari dekoder ke output</string>
+    <string name="remote_output_subtitle">Kontrol musik di komputer Anda</string>
 </resources>

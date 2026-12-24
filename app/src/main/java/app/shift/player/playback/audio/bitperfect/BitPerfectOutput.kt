@@ -2609,6 +2609,22 @@ internal object BitPerfectOutput {
         AppSettings.setUsbBitPerfectDriver(driver)
     }
 
+    /**
+     * The Direct USB switch on a DAC's card. On, bit-perfect output comes on with it, which it is
+     * a part of. Off, the DAC goes to Android's own USB output, or to normal sound where Android has none.
+     */
+    fun setDirectUsb(context: Context, on: Boolean) {
+        when {
+            on -> {
+                chooseUsbDriver(context, BitPerfectMode.USB_DIRECT)
+                AppSettings.setBitPerfectEnabled(true)
+            }
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE ->
+                chooseUsbDriver(context, BitPerfectMode.USB_ANDROID)
+            else -> AppSettings.setBitPerfectEnabled(false)
+        }
+    }
+
     /** Forgets every DAC. A connected one goes to the starting level at once. */
     fun resetSavedDacSettings(context: Context) {
         var clearedParked: Parked? = null

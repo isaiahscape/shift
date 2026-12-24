@@ -1,5 +1,6 @@
 package app.shift.player.playback.audio.bitperfect
 
+import app.shift.player.ui.screens.dacVolumeText
 import app.shift.player.playback.audio.bitperfect.usb.UsbVolume
 import app.shift.player.ui.screens.dacPressDb
 import app.shift.player.ui.screens.signedDb
@@ -45,6 +46,17 @@ class DacDecibelsTest {
         DacVolume.onSnapshot(null)
         assertNull(DacVolume.readDb.value)
         assertNull(DacVolume.level.value)
+    }
+
+    @Test
+    fun theCardGivesTheLevelBeforeWhoSetsIt() {
+        fun text(own: String?, read: Double? = null, software: Float? = null) =
+            dacVolumeText(own, "Not on the DAC", read, 0.5, "Software volume", software)
+        assertEquals("\u221230.0 dB · On the DAC", text("On the DAC", read = -30.0))
+        assertEquals("On the DAC", text("On the DAC"))
+        assertEquals("Not on the DAC", text(null))
+        assertEquals("Software volume 40%", text(null, software = 0.4f))
+        assertEquals("Software volume 40% · On the DAC", text("On the DAC", read = -30.0, software = 0.4f))
     }
 
     @Test

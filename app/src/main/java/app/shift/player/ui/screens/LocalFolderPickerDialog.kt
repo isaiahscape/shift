@@ -1,5 +1,6 @@
 package app.shift.player.ui.screens
 
+import app.shift.player.ui.components.ConfirmationAlert
 import android.content.Intent
 import kotlinx.coroutines.launch
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -41,7 +42,6 @@ import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.SdStorage
 import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.WarningAmber
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -1020,33 +1020,17 @@ internal fun LocalMusicEffectsAndDialogs(
         )
     }
     if (showClearConfirm) {
-        AlertDialog(
-            onDismissRequest = onDismissClearConfirm,
-            containerColor = scheme.surfaceContainerHigh,
-            titleContentColor = scheme.onSurface,
-            textContentColor = scheme.onSurfaceVariant,
-            tonalElevation = 0.dp,
-            title = { Text(stringResource(R.string.local_clear_library_confirm_title)) },
-            text = { Text(stringResource(R.string.local_clear_library_confirm_message)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        onDismissClearConfirm()
-                        viewModel.clearLocalLibrary()
-                    },
-                    colors = ButtonDefaults.textButtonColors(contentColor = AccentRed),
-                ) {
-                    Text(stringResource(R.string.local_clear_library), fontWeight = FontWeight.SemiBold)
-                }
+        ConfirmationAlert(
+            title = stringResource(R.string.local_clear_library_confirm_title),
+            description = stringResource(R.string.local_clear_library_confirm_message),
+            confirmLabel = stringResource(R.string.local_clear_library),
+            onConfirm = {
+                onDismissClearConfirm()
+                viewModel.clearLocalLibrary()
             },
-            dismissButton = {
-                TextButton(
-                    onClick = onDismissClearConfirm,
-                    colors = ButtonDefaults.textButtonColors(contentColor = scheme.onSurface),
-                ) {
-                    Text(stringResource(R.string.cancel))
-                }
-            },
+            onDismiss = onDismissClearConfirm,
+            destructive = true,
+            inOwnWindow = true,
         )
     }
     editTagsTarget?.let { target ->

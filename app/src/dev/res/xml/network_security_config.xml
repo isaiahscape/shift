@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Preview builds may use plain HTTP. Where a config like this exists, Android ignores
+     usesCleartextTraffic in the manifest, so it has to be said here as well. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

@@ -1,5 +1,7 @@
 package app.shift.player.ui.screens
 
+import app.shift.player.ui.components.rememberCoverSource
+import app.shift.player.ui.components.coverSource
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -234,9 +236,16 @@ internal fun ShelfCard(
     isCurrent: Boolean = false,
     isPlaying: Boolean = false,
 ) {
+    val cover = rememberCoverSource(item.browseId, 12.dp)
     Column(
         modifier = modifier
-            .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
+            .longPressMenuClickable(
+                onClick = {
+                    cover.tapped()
+                    onClick()
+                },
+                onLongClick = onLongPress,
+            )
             .contextClick(onLongPress),
     ) {
         when (item.browseId) {
@@ -286,6 +295,7 @@ internal fun ShelfCard(
             else -> {
                 Box(
                     modifier = Modifier
+                        .coverSource(cover)
                         .fillMaxWidth()
                         .aspectRatio(1f)
                         .clip(RoundedCornerShape(12.dp))

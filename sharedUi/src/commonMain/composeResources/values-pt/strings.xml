@@ -205,4 +205,5 @@
     <string name="back">Voltar</string>
     <string name="close">Fechar</string>
     <string name="audio_pipeline_subtitle">Caminho do sinal ao vivo, do decodificador à saída</string>
+    <string name="remote_output_subtitle">Controle a música do seu computador</string>
 </resources>

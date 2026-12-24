@@ -308,6 +308,8 @@ fun SongRow(
     trailing: (@Composable () -> Unit)? = null,
     showDuration: Boolean = true,
     showHiRes: Boolean = true,
+    /** Another player's song, played there: that this device has no copy of it is no reason to dim it. */
+    playsElsewhere: Boolean = false,
 ) {
     SwipeToQueueBox(
         onSwipeToQueue = onSwipeToQueue,
@@ -332,6 +334,7 @@ fun SongRow(
             trailing = trailing,
             showDuration = showDuration,
             showHiRes = showHiRes,
+            playsElsewhere = playsElsewhere,
         )
     }
 }
@@ -473,13 +476,14 @@ private fun SongRowContent(
     trailing: (@Composable () -> Unit)? = null,
     showDuration: Boolean = true,
     showHiRes: Boolean = true,
+    playsElsewhere: Boolean = false,
 ) {
     // Plain color reads instead of per-row animateColorAsState keep fast list flings allocation-free on low-spec DAPs.
     val resolvedTitleColor = if (isCurrent && !searchPlayingStyle) activeTint else titleColor
     val activeBackground = if ((isCurrent && !searchPlayingStyle) || selected) activeTint.copy(alpha = 0.14f) else Color.Transparent
     // Kept from a catalogue the app no longer has, with no copy on this device:
     // shown, so nothing vanishes from a playlist, but there is nothing to play.
-    val unavailable = song.isFromRemovedCatalogue() && song.videoId !in AppUi.host.downloadedIds()
+    val unavailable = !playsElsewhere && song.isFromRemovedCatalogue() && song.videoId !in AppUi.host.downloadedIds()
     Row(
         modifier = modifier
             .fillMaxWidth()

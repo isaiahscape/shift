@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material.icons.rounded.CastConnected
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Computer
 import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.Earbuds
 import androidx.compose.material.icons.rounded.GraphicEq
@@ -106,6 +107,7 @@ internal fun AudioOutputSheet(
     val outputs = rememberAudioOutputs()
     val cast by PlayerPlatform.host.castState.collectAsStateWithLifecycle()
     val watch by PlayerPlatform.host.watchOutput.collectAsStateWithLifecycle()
+    val remote by PlayerPlatform.host.remoteOutput.collectAsStateWithLifecycle()
     val party by PlayerPlatform.host.party.collectAsStateWithLifecycle()
     // A watch comes and goes; ask again each time the drawer opens.
     LaunchedEffect(Unit) { PlayerPlatform.host.refreshWatchOutput() }
@@ -174,10 +176,19 @@ internal fun AudioOutputSheet(
                         if (watch.available || watch.active) {
                             WatchRow(watch = watch, onClick = { PlayerPlatform.host.selectWatchOutput() })
                         }
+                        if (remote.available || remote.active) {
+                            ElsewhereRow(
+                                icon = Icons.Rounded.Computer,
+                                name = remote.name,
+                                subtitle = stringResource(Res.string.remote_output_subtitle),
+                                active = remote.active,
+                                onClick = { PlayerPlatform.host.selectRemoteOutput() },
+                            )
+                        }
                         if (cast.supported) {
                             CastRow(
                                 cast = cast,
-                                enabled = castAllowed || cast.connectedName != null,
+                                enabled = (castAllowed && !remote.active) || cast.connectedName != null,
                                 onClick = onOpenCast,
                             )
                         }
@@ -189,14 +200,16 @@ internal fun AudioOutputSheet(
                             } ?: stringResource(Res.string.listen_together_subtitle),
                             onClick = onListenTogether,
                         )
-                        PlayerPlatform.host.SpatialAudioControl()
+                        if (!remote.active) PlayerPlatform.host.SpatialAudioControl()
                     }
 
                     Spacer(Modifier.height(10.dp))
                     VolumeRow(routeKey = outputs)
 
-                    Spacer(Modifier.height(6.dp))
-                    AudioPipelineRow(onClick = { page = OutputPage.Pipeline })
+                    if (!remote.active) {
+                        Spacer(Modifier.height(6.dp))
+                        AudioPipelineRow(onClick = { page = OutputPage.Pipeline })
+                    }
                 }
             }
         }
@@ -422,9 +435,18 @@ private fun CastRow(cast: CastUi, enabled: Boolean = true, onClick: () -> Unit) 
  * is what it is.
  */
 @Composable
-private fun WatchRow(watch: WatchOutputUi, onClick: () -> Unit) {
+private fun WatchRow(watch: WatchOutputUi, onClick: () -> Unit) = ElsewhereRow(
+    icon = Icons.Rounded.Watch,
+    name = watch.name?.takeIf(String::isNotBlank) ?: stringResource(Res.string.watch_output),
+    subtitle = stringResource(Res.string.watch_output_subtitle),
+    active = watch.active,
+    onClick = onClick,
+)
+
+/** A place other than this phone's outputs, picked directly. [subtitle] says what it is while it is not the one playing. */
+@Composable
+private fun ElsewhereRow(icon: ImageVector, name: String, subtitle: String, active: Boolean, onClick: () -> Unit) {
     val haptics = rememberHaptics()
-    val active = watch.active
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -449,7 +471,7 @@ private fun WatchRow(watch: WatchOutputUi, onClick: () -> Unit) {
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                imageVector = Icons.Rounded.Watch,
+                imageVector = icon,
                 contentDescription = null,
                 tint = Color.White.copy(alpha = if (active) 1f else 0.7f),
                 modifier = Modifier.size(21.dp),
@@ -458,7 +480,7 @@ private fun WatchRow(watch: WatchOutputUi, onClick: () -> Unit) {
         Spacer(Modifier.width(13.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                text = watch.name?.takeIf(String::isNotBlank) ?: stringResource(Res.string.watch_output),
+                text = name,
                 style = MaterialTheme.typography.bodyLarge.copy(
                     fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
                 ),
@@ -468,7 +490,7 @@ private fun WatchRow(watch: WatchOutputUi, onClick: () -> Unit) {
             )
             Spacer(Modifier.height(2.dp))
             Text(
-                text = stringResource(if (active) Res.string.audio_output_playing else Res.string.watch_output_subtitle),
+                text = if (active) stringResource(Res.string.audio_output_playing) else subtitle,
                 style = MaterialTheme.typography.labelMedium,
                 color = Color.White.copy(alpha = 0.55f),
                 maxLines = 1,

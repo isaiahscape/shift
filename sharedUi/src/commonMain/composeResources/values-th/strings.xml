@@ -204,4 +204,5 @@
     <string name="back">กลับ</string>
     <string name="close">ปิด</string>
     <string name="audio_pipeline_subtitle">เส้นทางสัญญาณแบบเรียลไทม์ จากตัวถอดรหัสถึงเอาต์พุต</string>
+    <string name="remote_output_subtitle">ควบคุมเพลงบนคอมพิวเตอร์ของคุณ</string>
 </resources>

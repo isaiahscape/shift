@@ -212,4 +212,5 @@
     <string name="back">뒤로</string>
     <string name="close">닫기</string>
     <string name="audio_pipeline_subtitle">디코더부터 출력까지의 실시간 신호 경로</string>
+    <string name="remote_output_subtitle">컴퓨터의 음악 제어</string>
 </resources>
