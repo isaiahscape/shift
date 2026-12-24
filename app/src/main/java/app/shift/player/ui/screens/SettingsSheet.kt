@@ -1,5 +1,12 @@
 package app.shift.player.ui.screens
 
+import app.shift.player.ui.components.ConfirmationAlert
+import app.shift.player.ui.components.AlertWindow
+import app.shift.player.ui.components.AlertSwitchRow
+import app.shift.player.ui.components.AlertHeader
+import app.shift.player.ui.components.AlertButtons
+import app.shift.player.ui.components.AlertBody
+import app.shift.player.ui.components.AlertAction
 import app.shift.player.ui.applemusic.MotionArtPlayers
 import app.shift.player.playback.smart.AutomixPack
 import app.shift.player.ui.expressive.ExpressiveChoice
@@ -104,8 +111,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
 import app.shift.player.data.lyrics.translationLanguageName
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -120,7 +125,6 @@ import app.shift.player.ui.expressive.JoinedCards
 import app.shift.player.ui.expressive.LocalJoinedCards
 import app.shift.player.ui.expressive.joinedCards
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -911,40 +915,17 @@ fun SettingsScreen(
         }
 
         if (confirmClearLocalLibrary) {
-            val scheme = MaterialTheme.colorScheme
-            AlertDialog(
-                onDismissRequest = { confirmClearLocalLibrary = false },
-                containerColor = scheme.surface,
-                titleContentColor = scheme.onSurface,
-                textContentColor = scheme.onSurfaceVariant,
-                tonalElevation = 0.dp,
-                title = { Text(stringResource(R.string.local_clear_library_confirm_title)) },
-                text = { Text(stringResource(R.string.local_clear_library_confirm_message)) },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            confirmClearLocalLibrary = false
-                            backupScope.launch {
-                                app.shift.player.data.LocalLibraryIndex.clearLibrary(context)
-                            }
-                        },
-                        colors = androidx.compose.material3.ButtonDefaults.textButtonColors(
-                            contentColor = app.shift.player.ui.theme.AccentRed,
-                        ),
-                    ) {
-                        Text(stringResource(R.string.local_clear_library))
-                    }
+            ConfirmationAlert(
+                title = stringResource(R.string.local_clear_library_confirm_title),
+                description = stringResource(R.string.local_clear_library_confirm_message),
+                confirmLabel = stringResource(R.string.local_clear_library),
+                onConfirm = {
+                    confirmClearLocalLibrary = false
+                    backupScope.launch { app.shift.player.data.LocalLibraryIndex.clearLibrary(context) }
                 },
-                dismissButton = {
-                    TextButton(
-                        onClick = { confirmClearLocalLibrary = false },
-                        colors = androidx.compose.material3.ButtonDefaults.textButtonColors(
-                            contentColor = scheme.onSurface,
-                        ),
-                    ) {
-                        Text(stringResource(R.string.cancel))
-                    }
-                },
+                onDismiss = { confirmClearLocalLibrary = false },
+                destructive = true,
+                inOwnWindow = true,
             )
         }
 
@@ -1199,46 +1180,32 @@ fun SettingsScreen(
 
     // Everything in the Cached songs folder goes with it, so say so first.
     if (confirmClearSongCache) {
-        AlertDialog(
-            onDismissRequest = { confirmClearSongCache = false },
-            title = { Text(stringResource(R.string.clear_song_cache_title)) },
-            text = { Text(stringResource(R.string.clear_song_cache_warning)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmClearSongCache = false
-                    AudioCache.clear {
-                        Toast.makeText(context, context.getString(R.string.song_cache_cleared), Toast.LENGTH_SHORT).show()
-                    }
-                }) {
-                    Text(stringResource(R.string.clear))
+        ConfirmationAlert(
+            title = stringResource(R.string.clear_song_cache_title),
+            description = stringResource(R.string.clear_song_cache_warning),
+            confirmLabel = stringResource(R.string.clear),
+            onConfirm = {
+                confirmClearSongCache = false
+                AudioCache.clear {
+                    Toast.makeText(context, context.getString(R.string.song_cache_cleared), Toast.LENGTH_SHORT).show()
                 }
             },
-            dismissButton = {
-                TextButton(onClick = { confirmClearSongCache = false }) {
-                    Text(stringResource(R.string.cancel))
-                }
-            },
+            onDismiss = { confirmClearSongCache = false },
+            inOwnWindow = true,
         )
     }
 
     if (confirmResetDacSettings && dacAttached) {
-        AlertDialog(
-            onDismissRequest = { confirmResetDacSettings = false },
-            title = { Text(stringResource(R.string.reset_dac_settings)) },
-            text = { Text(stringResource(R.string.reset_dac_settings_warning)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmResetDacSettings = false
-                    BitPerfectOutput.resetSavedDacSettings(context)
-                }) {
-                    Text(stringResource(R.string.reset_dac_settings_confirm))
-                }
+        ConfirmationAlert(
+            title = stringResource(R.string.reset_dac_settings),
+            description = stringResource(R.string.reset_dac_settings_warning),
+            confirmLabel = stringResource(R.string.reset_dac_settings_confirm),
+            onConfirm = {
+                confirmResetDacSettings = false
+                BitPerfectOutput.resetSavedDacSettings(context)
             },
-            dismissButton = {
-                TextButton(onClick = { confirmResetDacSettings = false }) {
-                    Text(stringResource(R.string.cancel))
-                }
-            },
+            onDismiss = { confirmResetDacSettings = false },
+            inOwnWindow = true,
         )
     }
 
@@ -1248,138 +1215,100 @@ fun SettingsScreen(
     // thing being confirmed is that this device's own history is about to be
     // thrown away, and that is true whichever file gets picked.
     if (confirmImport) {
-        AlertDialog(
-            onDismissRequest = { confirmImport = false },
-            title = { Text(stringResource(R.string.import_backup_title)) },
-            text = {
-                Text(stringResource(R.string.import_backup_warning))
+        ConfirmationAlert(
+            title = stringResource(R.string.import_backup_title),
+            description = stringResource(R.string.import_backup_warning),
+            confirmLabel = stringResource(R.string.choose_file),
+            onConfirm = {
+                confirmImport = false
+                importPicker.launch(arrayOf("application/json", "text/plain", "*/*"))
             },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmImport = false
-                    importPicker.launch(arrayOf("application/json", "text/plain", "*/*"))
-                }) {
-                    Text(stringResource(R.string.choose_file))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmImport = false }) {
-                    Text(stringResource(R.string.cancel))
-                }
-            },
+            onDismiss = { confirmImport = false },
+            inOwnWindow = true,
         )
     }
 
     if (confirmResetStats) {
         val resetDoneMessage = stringResource(R.string.reset_listening_stats_done)
-        AlertDialog(
-            onDismissRequest = { confirmResetStats = false },
-            title = { Text(stringResource(R.string.reset_listening_stats_title)) },
-            text = {
-                Column(
-                    modifier = Modifier.verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Text(stringResource(R.string.reset_listening_stats_warning))
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable { resetLocalHistoryChecked = !resetLocalHistoryChecked }
-                            .padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Checkbox(
-                            checked = resetLocalHistoryChecked,
-                            onCheckedChange = { resetLocalHistoryChecked = it },
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(R.string.reset_listening_stats_include_local),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    val includeLocal = resetLocalHistoryChecked
-                    confirmResetStats = false
-                    backupScope.launch {
-                        app.shift.player.data.stats.ListeningRecorder.resetSession()
-                        app.shift.player.data.stats.ListeningStats.clearAll()
-                        withContext(Dispatchers.IO) {
-                            app.shift.player.data.backup.ReplaySync.clearSynced(context)
+        AlertWindow(onDismiss = { confirmResetStats = false }) {
+            AlertHeader(
+                title = stringResource(R.string.reset_listening_stats_title),
+                message = stringResource(R.string.reset_listening_stats_warning),
+            )
+            AlertBody {
+                AlertSwitchRow(
+                    label = stringResource(R.string.reset_listening_stats_include_local),
+                    detail = null,
+                    checked = resetLocalHistoryChecked,
+                    onCheckedChange = { resetLocalHistoryChecked = it },
+                    first = true,
+                    last = true,
+                )
+            }
+            AlertButtons {
+                AlertAction(
+                    label = stringResource(R.string.cancel),
+                    emphasised = false,
+                    onClick = { confirmResetStats = false },
+                    closes = true,
+                )
+                AlertAction(
+                    label = stringResource(R.string.reset_listening_stats_confirm),
+                    emphasised = false,
+                    destructive = true,
+                    closes = true,
+                    onClick = {
+                        val includeLocal = resetLocalHistoryChecked
+                        confirmResetStats = false
+                        backupScope.launch {
+                            app.shift.player.data.stats.ListeningRecorder.resetSession()
+                            app.shift.player.data.stats.ListeningStats.clearAll()
+                            withContext(Dispatchers.IO) {
+                                app.shift.player.data.backup.ReplaySync.clearSynced(context)
+                            }
+                            if (includeLocal) {
+                                app.shift.player.data.LocalPlayHistory.clear()
+                            }
+                            resetStatsStatus = resetDoneMessage
                         }
-                        if (includeLocal) {
-                            app.shift.player.data.LocalPlayHistory.clear()
-                        }
-                        resetStatsStatus = resetDoneMessage
-                    }
-                }) {
-                    Text(
-                        text = stringResource(R.string.reset_listening_stats_confirm),
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmResetStats = false }) {
-                    Text(stringResource(R.string.cancel))
-                }
-            },
-        )
+                    },
+                )
+            }
+        }
     }
 
     if (showPerformanceWarning) {
-        AlertDialog(
-            onDismissRequest = { showPerformanceWarning = false },
-            title = { Text(stringResource(R.string.high_performance_before_enabling)) },
-            text = { Text(stringResource(R.string.high_performance_battery_warning)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showPerformanceWarning = false
-                        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                            data = Uri.fromParts("package", context.packageName, null)
-                        }
-                        val settingsIntent = intent.takeIf {
-                            it.resolveActivity(context.packageManager) != null
-                        } ?: Intent(Settings.ACTION_SETTINGS)
-                        batterySettingsLauncher.launch(settingsIntent)
-                    },
-                ) {
-                    Text(stringResource(R.string.open_battery_settings))
+        ConfirmationAlert(
+            title = stringResource(R.string.high_performance_before_enabling),
+            description = stringResource(R.string.high_performance_battery_warning),
+            confirmLabel = stringResource(R.string.open_battery_settings),
+            onConfirm = {
+                showPerformanceWarning = false
+                val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                    data = Uri.fromParts("package", context.packageName, null)
                 }
+                val settingsIntent = intent.takeIf {
+                    it.resolveActivity(context.packageManager) != null
+                } ?: Intent(Settings.ACTION_SETTINGS)
+                batterySettingsLauncher.launch(settingsIntent)
             },
-            dismissButton = {
-                TextButton(onClick = { showPerformanceWarning = false }) {
-                    Text(stringResource(R.string.cancel))
-                }
-            },
+            onDismiss = { showPerformanceWarning = false },
+            inOwnWindow = true,
         )
     }
 
     if (showPerformanceConfirmation) {
-        AlertDialog(
-            onDismissRequest = { showPerformanceConfirmation = false },
-            title = { Text(stringResource(R.string.enable_high_performance_title)) },
-            text = { Text(stringResource(R.string.enable_high_performance_confirmation)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showPerformanceConfirmation = false
-                        AppSettings.setHighPerformanceMode(true)
-                    },
-                ) {
-                    Text(stringResource(R.string.enable))
-                }
+        ConfirmationAlert(
+            title = stringResource(R.string.enable_high_performance_title),
+            description = stringResource(R.string.enable_high_performance_confirmation),
+            confirmLabel = stringResource(R.string.enable),
+            onConfirm = {
+                showPerformanceConfirmation = false
+                AppSettings.setHighPerformanceMode(true)
             },
-            dismissButton = {
-                TextButton(onClick = { showPerformanceConfirmation = false }) {
-                    Text(stringResource(R.string.not_yet))
-                }
-            },
+            onDismiss = { showPerformanceConfirmation = false },
+            dismissLabel = stringResource(R.string.not_yet),
+            inOwnWindow = true,
         )
     }
     }
@@ -1622,7 +1551,7 @@ internal fun Context.countOfMonths(months: Int): String = if (months == 0) {
 }
 
 @Composable
-private fun AudioQuality.localizedLabel(): String = stringResource(
+internal fun AudioQuality.localizedLabel(): String = stringResource(
     when (this) {
         AudioQuality.LOW -> R.string.low
         AudioQuality.MEDIUM -> R.string.medium
@@ -1632,7 +1561,7 @@ private fun AudioQuality.localizedLabel(): String = stringResource(
 )
 
 @Composable
-private fun DownloadQuality.localizedLabel(): String = stringResource(
+internal fun DownloadQuality.localizedLabel(): String = stringResource(
     when (this) {
         DownloadQuality.STANDARD -> R.string.standard
         DownloadQuality.HIGH -> R.string.high
@@ -2599,7 +2528,7 @@ private fun PlayerTheme.description(): String = stringResource(
 )
 
 @Composable
-private fun AppFont.localizedLabel(): String = stringResource(
+internal fun AppFont.localizedLabel(): String = stringResource(
     when (this) {
         AppFont.DEFAULT -> R.string.font_default
         AppFont.LEGACY -> R.string.font_legacy
@@ -2608,7 +2537,7 @@ private fun AppFont.localizedLabel(): String = stringResource(
 
 /** The typeface each [AppFont] sets, named under its label. */
 @Composable
-private fun AppFont.description(): String = stringResource(
+internal fun AppFont.description(): String = stringResource(
     when (this) {
         AppFont.DEFAULT -> R.string.font_default_subtitle
         AppFont.LEGACY -> R.string.font_legacy_subtitle
@@ -2616,7 +2545,7 @@ private fun AppFont.description(): String = stringResource(
 )
 
 @Composable
-private fun AutomixPerformanceMode.localizedLabel(): String = stringResource(
+internal fun AutomixPerformanceMode.localizedLabel(): String = stringResource(
     when (this) {
         AutomixPerformanceMode.EFFICIENT -> R.string.automix_mode_efficient
         AutomixPerformanceMode.BALANCED -> R.string.automix_mode_balanced
@@ -2809,7 +2738,7 @@ private fun SettingsGroupScope.appleMusicRows(onOpenChoice: (SettingsChoiceKind)
 }
 
 @Composable
-private fun MotionArtQuality.localizedLabel(): String = stringResource(
+internal fun MotionArtQuality.localizedLabel(): String = stringResource(
     when (this) {
         MotionArtQuality.OFF -> R.string.motion_art_quality_off
         MotionArtQuality.DATA_SAVER -> R.string.motion_art_quality_data_saver
@@ -2820,30 +2749,12 @@ private fun MotionArtQuality.localizedLabel(): String = stringResource(
 )
 
 @Composable
-private fun MotionArtQuality.detail(): String = when (this) {
+internal fun MotionArtQuality.detail(): String = when (this) {
     MotionArtQuality.OFF -> stringResource(R.string.motion_art_quality_off_detail)
     MotionArtQuality.DATA_SAVER -> stringResource(R.string.motion_art_quality_data_saver_detail, megabytesPerMinute)
     MotionArtQuality.AUTO -> stringResource(R.string.motion_art_quality_auto_detail, megabytesPerMinute)
     MotionArtQuality.HIGH -> stringResource(R.string.motion_art_quality_high_detail, megabytesPerMinute)
     MotionArtQuality.MAXIMUM -> stringResource(R.string.motion_art_quality_maximum_detail, megabytesPerMinute)
-}
-
-/** The animated-cover quality page, for Wi-Fi or for mobile data. */
-@Composable
-private fun MotionArtQualityChoice(wifi: Boolean, onChosen: () -> Unit) {
-    val wifiQuality by AppSettings.motionArtQualityWifi.collectAsStateWithLifecycle()
-    val cellularQuality by AppSettings.motionArtQualityCellular.collectAsStateWithLifecycle()
-    ChoiceGroup(
-        // Best first, as the audio quality pages list theirs.
-        options = MotionArtQuality.entries.reversed(),
-        selected = if (wifi) wifiQuality else cellularQuality,
-        label = { it.localizedLabel() },
-        detail = { it.detail() },
-        footer = stringResource(R.string.motion_art_quality_footer),
-    ) { quality ->
-        if (wifi) AppSettings.setMotionArtQualityWifi(quality) else AppSettings.setMotionArtQualityCellular(quality)
-        onChosen()
-    }
 }
 
 /** Collects the rows of one group that survived the search. */
@@ -3410,15 +3321,19 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
 }
 
 /** The settings whose options are a page of their own — see [SettingsChoicePage]. */
-enum class SettingsChoiceKind(@param:StringRes val title: Int) {
-    AUDIO_QUALITY_WIFI(R.string.on_wifi),
-    AUDIO_QUALITY_CELLULAR(R.string.on_mobile_data),
-    DOWNLOAD_QUALITY(R.string.download_quality),
+enum class SettingsChoiceKind(
+    @param:StringRes val title: Int,
+    /** A handful of options and nothing to preview: asked in a pop-up over the page, not on one of its own. */
+    val inPopUp: Boolean = false,
+) {
+    AUDIO_QUALITY_WIFI(R.string.on_wifi, inPopUp = true),
+    AUDIO_QUALITY_CELLULAR(R.string.on_mobile_data, inPopUp = true),
+    DOWNLOAD_QUALITY(R.string.download_quality, inPopUp = true),
     DOWNLOAD_SAVE_TO(R.string.download_save_to),
     DOWNLOAD_TEMPLATE(R.string.download_template_title),
     DOWNLOAD_PLAYLIST_TEMPLATE(R.string.download_playlist_template_title),
-    AUTOMIX_PERFORMANCE(R.string.automix_performance),
-    FONT(R.string.font),
+    AUTOMIX_PERFORMANCE(R.string.automix_performance, inPopUp = true),
+    FONT(R.string.font, inPopUp = true),
     NOW_PLAYING_LAYOUT(R.string.now_playing_layout),
     DEFAULT_LAYOUT_SETTINGS(R.string.now_playing_layout),
     VINYL_LAYOUT_SETTINGS(R.string.now_playing_layout),
@@ -3427,8 +3342,8 @@ enum class SettingsChoiceKind(@param:StringRes val title: Int) {
     VINYL_APPEARANCE(R.string.vinyl_appearance),
     LYRICS_STYLE(R.string.lyrics_style),
     LYRICS_APPEARANCE(R.string.wd_lyrics_appearance),
-    MOTION_ART_WIFI(R.string.motion_art_wifi),
-    MOTION_ART_CELLULAR(R.string.motion_art_cellular),
+    MOTION_ART_WIFI(R.string.motion_art_wifi, inPopUp = true),
+    MOTION_ART_CELLULAR(R.string.motion_art_cellular, inPopUp = true),
 }
 
 /** Every category with what it is set to now, and the watch where this build carries its app. */
@@ -3784,45 +3699,6 @@ fun SettingsChoicePage(
         // A short fixed page gives its title's room to the preview.
         if (!fixedPage || windowHeight >= 480.dp) SettingsPageTitle(stringResource(choice.title))
         when (choice) {
-            SettingsChoiceKind.AUDIO_QUALITY_WIFI, SettingsChoiceKind.AUDIO_QUALITY_CELLULAR -> {
-                val wifi = choice == SettingsChoiceKind.AUDIO_QUALITY_WIFI
-                val wifiQuality by AppSettings.audioQualityWifi.collectAsStateWithLifecycle()
-                val cellularQuality by AppSettings.audioQualityCellular.collectAsStateWithLifecycle()
-                ChoiceGroup(
-                    // Best first — the option most people want shouldn't be last.
-                    options = AudioQuality.entries.reversed(),
-                    selected = if (wifi) wifiQuality else cellularQuality,
-                    label = { it.localizedLabel() },
-                    detail = { stringResource(R.string.quality_hourly, it.detail, it.hourly) },
-                    footer = stringResource(
-                        R.string.audio_quality_connection,
-                        stringResource(if (wifi) R.string.wifi else R.string.mobile_data).lowercase(Locale.getDefault()),
-                    ),
-                ) { quality ->
-                    // Writes the one ceiling being edited and nothing else: the
-                    // ceiling in force is read per stream off the connection.
-                    if (wifi) AppSettings.setAudioQualityWifi(quality) else AppSettings.setAudioQualityCellular(quality)
-                    onChosen()
-                }
-            }
-
-            // Priced per track rather than per hour, unlike the streaming
-            // ceilings: a stream is paid for again on every replay, a download
-            // once. Same list, different question.
-            SettingsChoiceKind.DOWNLOAD_QUALITY -> {
-                val selected by AppSettings.downloadQuality.collectAsStateWithLifecycle()
-                ChoiceGroup(
-                    options = DownloadQuality.entries.reversed(),
-                    selected = selected,
-                    label = { it.localizedLabel() },
-                    detail = { stringResource(R.string.quality_per_track, it.detail, it.perTrack) },
-                    footer = stringResource(R.string.download_quality_dialog_subtitle),
-                ) { quality ->
-                    AppSettings.setDownloadQuality(quality)
-                    onChosen()
-                }
-            }
-
             SettingsChoiceKind.DOWNLOAD_SAVE_TO -> {
                 DownloadSaveToChoicePage(onChosen = onChosen)
             }
@@ -3833,28 +3709,6 @@ fun SettingsChoicePage(
 
             SettingsChoiceKind.DOWNLOAD_PLAYLIST_TEMPLATE -> {
                 DownloadTemplateEditorPage(isPlaylist = true, onSaved = onChosen)
-            }
-
-            SettingsChoiceKind.AUTOMIX_PERFORMANCE -> {
-                val selected by AppSettings.automixPerformanceMode.collectAsStateWithLifecycle()
-                ChoiceGroup(
-                    options = AutomixPerformanceMode.entries,
-                    selected = selected,
-                    label = { it.localizedLabel() },
-                    detail = {
-                        stringResource(
-                            when (it) {
-                                AutomixPerformanceMode.EFFICIENT -> R.string.automix_mode_efficient_subtitle
-                                AutomixPerformanceMode.BALANCED -> R.string.automix_mode_balanced_subtitle
-                                AutomixPerformanceMode.PERFORMANCE -> R.string.automix_mode_performance_subtitle
-                            },
-                        )
-                    },
-                    footer = stringResource(R.string.automix_performance_warning),
-                ) { mode ->
-                    AppSettings.setAutomixPerformanceMode(mode)
-                    onChosen()
-                }
             }
 
             SettingsChoiceKind.NOW_PLAYING_LAYOUT,
@@ -4077,21 +3931,11 @@ fun SettingsChoicePage(
             SettingsChoiceKind.LYRICS_APPEARANCE -> {
                 LyricsAppearanceSettings()
             }
-            SettingsChoiceKind.MOTION_ART_WIFI, SettingsChoiceKind.MOTION_ART_CELLULAR ->
-                MotionArtQualityChoice(wifi = choice == SettingsChoiceKind.MOTION_ART_WIFI, onChosen = onChosen)
-            SettingsChoiceKind.FONT -> {
-                val selected by AppSettings.appFont.collectAsStateWithLifecycle()
-                ChoiceGroup(
-                    options = AppFont.entries,
-                    selected = selected,
-                    label = { it.localizedLabel() },
-                    detail = { it.description() },
-                    footer = stringResource(R.string.font_footer),
-                ) { font ->
-                    AppSettings.setAppFont(font)
-                    onChosen()
-                }
-            }
+            // Few enough options for a pop-up: see [SettingsChoiceAlert].
+            SettingsChoiceKind.AUDIO_QUALITY_WIFI, SettingsChoiceKind.AUDIO_QUALITY_CELLULAR,
+            SettingsChoiceKind.DOWNLOAD_QUALITY, SettingsChoiceKind.AUTOMIX_PERFORMANCE, SettingsChoiceKind.FONT,
+            SettingsChoiceKind.MOTION_ART_WIFI, SettingsChoiceKind.MOTION_ART_CELLULAR,
+            -> Unit
         }
         if (!fixedPage) Spacer(Modifier.height(32.dp))
     }

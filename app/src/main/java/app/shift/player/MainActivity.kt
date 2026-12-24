@@ -1,5 +1,7 @@
 package app.shift.player
 
+import app.shift.player.ui.screens.SettingsChoiceKind
+import app.shift.player.ui.screens.SettingsChoiceAlert
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -3874,7 +3876,7 @@ private fun ShiftApp(
             )
         }
 
-        CiderAlerts(chromeModals)
+        PageAlerts(chromeModals)
 
         if (showWebDavEditor) {
             BackHandler { showWebDavEditor = false }
@@ -4182,6 +4184,9 @@ private class AppChromeModals {
 
     /** The search on Settings' main page while that page is up: the page draws its field, the top bar its button. */
     var settingsSearch by mutableStateOf<SettingsSearchBox?>(null)
+
+    /** The setting being picked in a pop-up. */
+    var settingsChoice by mutableStateOf<SettingsChoiceKind?>(null)
     var showLyricsSources by mutableStateOf(false)
     var showAppLanguage by mutableStateOf(false)
     var showTranslationLanguage by mutableStateOf(false)
@@ -4389,7 +4394,8 @@ private fun CiderMenu(
 
 /** Apart from [ShiftApp], which has no register to spare for them. */
 @Composable
-private fun CiderAlerts(modals: AppChromeModals) {
+private fun PageAlerts(modals: AppChromeModals) {
+    modals.settingsChoice?.let { SettingsChoiceAlert(it, onDismiss = { modals.settingsChoice = null }) }
     if (modals.showCiderLink) CiderLinkAlert(onDismiss = { modals.showCiderLink = false })
     if (modals.showCiderPairing) CiderPairingAlert(onDismiss = { modals.showCiderPairing = false })
 }
@@ -4429,6 +4435,9 @@ private fun SettingsAndIntegrationRoute(
     contentPadding: PaddingValues,
 ) {
     val navigator = viewModel.navigator
+    val openChoice: (SettingsChoiceKind) -> Unit = {
+        if (it.inPopUp) chromeModals.settingsChoice = it else navigator.push(AppRoute.SettingsChoice(it))
+    }
     with(chromeModals) {
         when (pageRoute) {
             AppRoute.Discord -> DiscordScreen(
@@ -4501,12 +4510,12 @@ private fun SettingsAndIntegrationRoute(
                 onChosen = { navigator.pop() },
                 contentPadding = contentPadding,
                 currentArtwork = app.shift.player.ui.components.rememberRemoteArtworkUrl(player.song),
-                onOpenChoice = { navigator.push(AppRoute.SettingsChoice(it)) },
+                onOpenChoice = openChoice,
             )
             AppRoute.Settings, is AppRoute.SettingsSection -> SettingsScreen(
                 section = (pageRoute as? AppRoute.SettingsSection)?.category,
                 onOpenSection = { navigator.push(AppRoute.SettingsSection(it)) },
-                onOpenChoice = { navigator.push(AppRoute.SettingsChoice(it)) },
+                onOpenChoice = openChoice,
                 windowWidth = windowWidth,
                 onAccountScrobbling = { navigator.push(AppRoute.AccountScrobbling) },
                 onEqualizer = { navigator.push(AppRoute.Equalizer) },

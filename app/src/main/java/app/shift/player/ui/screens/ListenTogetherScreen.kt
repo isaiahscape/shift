@@ -1,5 +1,10 @@
 package app.shift.player.ui.screens
 
+import app.shift.player.ui.components.ConfirmationAlert
+import app.shift.player.ui.components.AlertWindow
+import app.shift.player.ui.components.AlertHeader
+import app.shift.player.ui.components.AlertButtons
+import app.shift.player.ui.components.AlertAction
 import app.shift.player.ui.expressive.CardGap
 import app.shift.player.ui.icons.SfIcons
 import android.content.Intent
@@ -45,7 +50,6 @@ import androidx.compose.material.icons.rounded.Logout
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -75,14 +79,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -326,96 +328,94 @@ fun ListenTogetherScreen(
         }
         var relayError by remember { mutableStateOf<String?>(null) }
         val scrollState = rememberScrollState()
-        val maxContentHeight = (LocalConfiguration.current.screenHeightDp * 0.44f).dp.coerceIn(140.dp, 360.dp)
         LaunchedEffect(selectedOption) {
             if (selectedOption == "custom") {
                 scrollState.animateScrollTo(scrollState.maxValue)
             }
         }
-        AlertDialog(
-            onDismissRequest = { showRelayDialog = false },
-            title = {
-                Text(
-                    stringResource(R.string.listen_together_p2p_relay),
-                    style = MaterialTheme.typography.titleLarge,
+        AlertWindow(onDismiss = { showRelayDialog = false }, scrollable = false) {
+            AlertHeader(
+                title = stringResource(R.string.listen_together_p2p_relay),
+                message = stringResource(R.string.listen_together_p2p_relay_subtitle),
+            )
+            // Scrolls between the heading and the buttons, which stay in reach over the keyboard.
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false)
+                    .verticalScroll(scrollState)
+                    .padding(horizontal = 24.dp)
+                    .selectableGroup(),
+            ) {
+                RelayOptionRow(
+                    label = stringResource(R.string.listen_together_p2p_relay_auto),
+                    subtitle = stringResource(R.string.listen_together_p2p_relay_auto_subtitle),
+                    selected = selectedOption == "auto",
+                    onClick = {
+                        selectedOption = "auto"
+                        relayError = null
+                    },
                 )
-            },
-            text = {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = maxContentHeight)
-                        .verticalScroll(scrollState)
-                        .selectableGroup(),
-                ) {
-                    Text(
-                        stringResource(R.string.listen_together_p2p_relay_subtitle),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                IrohPublicRelays.presets.forEach { preset ->
+                    RelayOptionRow(
+                        label = stringResource(relayPresetLabelRes(preset.id)),
+                        subtitle = preset.host,
+                        selected = selectedOption == preset.id,
+                        onClick = {
+                            selectedOption = preset.id
+                            relayError = null
+                        },
                     )
+                }
+                RelayOptionRow(
+                    label = stringResource(R.string.listen_together_p2p_custom_relay),
+                    subtitle = stringResource(R.string.listen_together_p2p_custom_relay_hint),
+                    selected = selectedOption == "custom",
+                    onClick = {
+                        selectedOption = "custom"
+                        relayError = null
+                    },
+                )
+                if (selectedOption == "custom") {
                     Spacer(Modifier.height(8.dp))
-                    RelayOptionRow(
-                        label = stringResource(R.string.listen_together_p2p_relay_auto),
-                        subtitle = stringResource(R.string.listen_together_p2p_relay_auto_subtitle),
-                        selected = selectedOption == "auto",
-                        onClick = {
-                            selectedOption = "auto"
+                    PillTextField(
+                        value = relayDraft,
+                        onValueChange = {
+                            relayDraft = it
                             relayError = null
                         },
+                        placeholder = stringResource(R.string.listen_together_p2p_custom_relay_hint),
+                        modifier = Modifier.fillMaxWidth(),
+                        container = MaterialTheme.colorScheme.surfaceVariant,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Uri,
+                            autoCorrectEnabled = false,
+                            imeAction = ImeAction.Done,
+                        ),
                     )
-                    IrohPublicRelays.presets.forEach { preset ->
-                        RelayOptionRow(
-                            label = stringResource(relayPresetLabelRes(preset.id)),
-                            subtitle = preset.host,
-                            selected = selectedOption == preset.id,
-                            onClick = {
-                                selectedOption = preset.id
-                                relayError = null
-                            },
-                        )
-                    }
-                    RelayOptionRow(
-                        label = stringResource(R.string.listen_together_p2p_custom_relay),
-                        subtitle = stringResource(R.string.listen_together_p2p_custom_relay_hint),
-                        selected = selectedOption == "custom",
-                        onClick = {
-                            selectedOption = "custom"
-                            relayError = null
-                        },
-                    )
-                    if (selectedOption == "custom") {
+                    relayError?.let { err ->
                         Spacer(Modifier.height(8.dp))
-                        PillTextField(
-                            value = relayDraft,
-                            onValueChange = {
-                                relayDraft = it
-                                relayError = null
-                            },
-                            placeholder = stringResource(R.string.listen_together_p2p_custom_relay_hint),
-                            modifier = Modifier.fillMaxWidth(),
-                            container = MaterialTheme.colorScheme.surfaceVariant,
-                            keyboardOptions = KeyboardOptions(
-                                keyboardType = KeyboardType.Uri,
-                                autoCorrectEnabled = false,
-                                imeAction = ImeAction.Done,
-                            ),
-                        )
-                        relayError?.let { err ->
-                            Spacer(Modifier.height(8.dp))
-                            Text(err, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                        }
+                        Text(err, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(
+            }
+            AlertButtons {
+                AlertAction(
+                    label = stringResource(R.string.cancel),
+                    emphasised = false,
+                    onClick = { showRelayDialog = false },
+                    closes = true,
+                )
+                AlertAction(
+                    label = stringResource(R.string.save),
+                    emphasised = true,
                     onClick = {
                         val valueToSave = when (selectedOption) {
                             "auto" -> ""
                             "custom" -> {
                                 if (relayDraft.isBlank()) {
                                     relayError = context.getString(R.string.listen_together_p2p_custom_relay_invalid)
-                                    return@TextButton
+                                    return@AlertAction
                                 }
                                 relayDraft
                             }
@@ -427,44 +427,38 @@ fun ListenTogetherScreen(
                             relayError = context.getString(R.string.listen_together_p2p_custom_relay_invalid)
                         }
                     },
-                ) {
-                    Text(stringResource(R.string.save), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showRelayDialog = false }) {
-                    Text(stringResource(R.string.cancel))
-                }
-            },
-            containerColor = MaterialTheme.colorScheme.surface,
-            tonalElevation = 0.dp,
-        )
+                )
+            }
+        }
     }
 
     pendingP2pInvite?.let { invite ->
         val packReady = irohPackState == IrohPack.State.Ready
         val packDownloading = irohPackState is IrohPack.State.Downloading
-        AlertDialog(
-            onDismissRequest = { pendingP2pInvite = null },
-            title = {
-                Text(
-                    stringResource(R.string.listen_together_p2p_join_title),
-                    style = MaterialTheme.typography.titleLarge,
+        AlertWindow(onDismiss = { pendingP2pInvite = null }) {
+            AlertHeader(
+                title = stringResource(R.string.listen_together_p2p_join_title),
+                message = if (packReady) {
+                    stringResource(R.string.listen_together_p2p_join_message, invite.code)
+                } else {
+                    stringResource(R.string.listen_together_p2p_download_needed, IrohPack.downloadMb)
+                },
+            )
+            AlertButtons {
+                AlertAction(
+                    label = stringResource(R.string.cancel),
+                    emphasised = false,
+                    onClick = { pendingP2pInvite = null },
+                    closes = true,
                 )
-            },
-            text = {
-                Text(
-                    text = if (packReady) {
-                        stringResource(R.string.listen_together_p2p_join_message, invite.code)
-                    } else {
-                        stringResource(R.string.listen_together_p2p_download_needed, IrohPack.downloadMb)
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            },
-            confirmButton = {
-                TextButton(
+                AlertAction(
+                    label = stringResource(
+                        if (packReady) R.string.listen_together_join_action else R.string.listen_together_p2p_download_action,
+                    ),
+                    emphasised = true,
                     enabled = !busy && !packDownloading && irohPackState != IrohPack.State.Unsupported,
+                    // A download keeps it up until there is a party to join.
+                    closes = packReady,
                     onClick = {
                         if (!packReady) {
                             IrohPack.download {
@@ -479,99 +473,48 @@ fun ListenTogetherScreen(
                         } else {
                             busy = true
                             failure = null
-                            val toJoin = invite
                             pendingP2pInvite = null
                             scope.launch {
-                                failure = ListenTogether.joinP2pParty(toJoin, nickname)
+                                failure = ListenTogether.joinP2pParty(invite, nickname)
                                     .exceptionOrNull()?.message
                                 busy = false
                             }
                         }
                     },
-                ) {
-                    Text(
-                        stringResource(
-                            if (packReady) R.string.listen_together_join_action
-                            else R.string.listen_together_p2p_download_action,
-                        ),
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingP2pInvite = null }) {
-                    Text(stringResource(R.string.cancel))
-                }
-            },
-            containerColor = MaterialTheme.colorScheme.surface,
-        )
+                )
+            }
+        }
     }
 
     pendingServerSwitchInvite?.let { (codeToJoin, serverToSet) ->
         val isSwitchToOfficial = serverToSet.isBlank()
-        AlertDialog(
-            onDismissRequest = {
+        ConfirmationAlert(
+            title = stringResource(
+                if (isSwitchToOfficial) {
+                    R.string.listen_together_official_server_dialog_title
+                } else {
+                    R.string.listen_together_custom_server_dialog_title
+                },
+            ),
+            description = if (isSwitchToOfficial) {
+                stringResource(R.string.listen_together_official_server_dialog_message, codeToJoin)
+            } else {
+                stringResource(R.string.listen_together_custom_server_dialog_message, serverToSet, codeToJoin)
+            },
+            confirmLabel = stringResource(R.string.listen_together_custom_server_switch_and_join),
+            onConfirm = {
+                pendingServerSwitchInvite = null
+                // Same next step as any other invite: the confirm sheet, not an
+                // immediate join. This is only consent to talk to a different
+                // server at all.
+                openPartyPreview(codeToJoin, serverToSet.ifBlank { null })
+                onInviteHandled()
+            },
+            onDismiss = {
                 pendingServerSwitchInvite = null
                 onInviteHandled()
             },
-            title = {
-                Text(
-                    stringResource(
-                        if (isSwitchToOfficial) {
-                            R.string.listen_together_official_server_dialog_title
-                        } else {
-                            R.string.listen_together_custom_server_dialog_title
-                        }
-                    ),
-                    style = MaterialTheme.typography.titleLarge,
-                )
-            },
-            text = {
-                Text(
-                    if (isSwitchToOfficial) {
-                        stringResource(R.string.listen_together_official_server_dialog_message, codeToJoin)
-                    } else {
-                        stringResource(
-                            R.string.listen_together_custom_server_dialog_message,
-                            serverToSet,
-                            codeToJoin,
-                        )
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        val toJoin = codeToJoin
-                        val toSet = serverToSet
-                        pendingServerSwitchInvite = null
-                        // Same next step as any other invite: the confirm
-                        // sheet, not an immediate join. This dialog is only
-                        // consent to talk to a different server at all.
-                        openPartyPreview(toJoin, toSet.ifBlank { null })
-                        onInviteHandled()
-                    },
-                ) {
-                    Text(
-                        stringResource(R.string.listen_together_custom_server_switch_and_join),
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = {
-                        pendingServerSwitchInvite = null
-                        onInviteHandled()
-                    },
-                ) {
-                    Text(stringResource(R.string.cancel))
-                }
-            },
-            containerColor = MaterialTheme.colorScheme.surface,
+            inOwnWindow = true,
         )
     }
 

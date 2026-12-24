@@ -2130,7 +2130,8 @@ internal fun LocalFolderSelectionBar(
                 androidx.compose.material3.DropdownMenu(
                     expanded = overflowOpen,
                     onDismissRequest = { overflowOpen = false },
-                    containerColor = scheme.surface,
+                    shape = RoundedCornerShape(20.dp),
+                    containerColor = scheme.surfaceContainerHigh,
                 ) {
                     if (canInvert) {
                         androidx.compose.material3.DropdownMenuItem(

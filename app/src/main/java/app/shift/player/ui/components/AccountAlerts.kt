@@ -10,7 +10,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -18,10 +17,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -457,13 +452,28 @@ fun ConfirmationAlert(
     confirmLabel: String,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
+    dismissLabel: String = stringResource(R.string.cancel),
+    /** What is confirmed can't be taken back. */
+    destructive: Boolean = false,
+    /** For a page that asks it itself: see [AlertWindow]. */
+    inOwnWindow: Boolean = false,
 ) {
-    AlertScaffold(onDismiss = onDismiss) {
+    AlertFrame(onDismiss, inOwnWindow) {
         AlertHeader(title = title, message = description)
         AlertButtons {
-            AlertAction(label = stringResource(R.string.cancel), emphasised = false, onClick = onDismiss, closes = true)
-            AlertAction(label = confirmLabel, emphasised = true, onClick = onConfirm, closes = true)
+            AlertAction(label = dismissLabel, emphasised = false, onClick = onDismiss, closes = true)
+            AlertAction(label = confirmLabel, emphasised = !destructive, destructive = destructive, onClick = onConfirm, closes = true)
         }
+    }
+}
+
+/** An alert drawn over the page where it is composed, or [inOwnWindow] over everything. */
+@Composable
+private fun AlertFrame(onDismiss: () -> Unit, inOwnWindow: Boolean, content: @Composable ColumnScope.() -> Unit) {
+    if (inOwnWindow) {
+        AlertWindow(onDismiss = onDismiss, content = content)
+    } else {
+        AlertScaffold(onDismiss = onDismiss, content = content)
     }
 }
 
@@ -488,28 +498,7 @@ fun InfoAlert(
      */
     inOwnWindow: Boolean = false,
 ) {
-    if (inOwnWindow) {
-        Dialog(
-            onDismissRequest = onDismiss,
-            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
-        ) {
-            val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-            // The scaffold draws its own flat scrim; the platform's would double it.
-            SideEffect { window?.setDimAmount(0f) }
-            InfoAlertFrame(title, description, onDismiss)
-        }
-    } else {
-        InfoAlertFrame(title, description, onDismiss)
-    }
-}
-
-@Composable
-private fun InfoAlertFrame(
-    title: String,
-    description: String,
-    onDismiss: () -> Unit,
-) {
-    AlertScaffold(onDismiss = onDismiss) {
+    AlertFrame(onDismiss, inOwnWindow) {
         AlertHeader(title = title, message = description)
         AlertButtons {
             AlertAction(label = stringResource(android.R.string.ok), emphasised = true, onClick = onDismiss, closes = true)
@@ -533,8 +522,10 @@ fun <T> ChoiceAlert(
     detail: (T) -> String? = { null },
     onSelect: (T) -> Unit,
     onDismiss: () -> Unit,
+    /** For a page that asks it itself: see [AlertWindow]. */
+    inOwnWindow: Boolean = false,
 ) {
-    AlertScaffold(onDismiss = onDismiss) {
+    AlertFrame(onDismiss, inOwnWindow) {
         AlertHeader(title = title, message = message)
         val exit = LocalAlertExit.current
         AlertBody {
