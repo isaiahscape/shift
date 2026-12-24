@@ -1974,7 +1974,7 @@ internal fun ReleaseHeader(
         ) {
             Box(
                 Modifier
-                    .coverTarget()
+                    .coverTarget(veil = palette.background)
                     .size(sideSleeveSize)
                     .shadow(10.dp, SLEEVE_SHAPE)
                     .background(palette.elevated)
@@ -2102,7 +2102,7 @@ internal fun ReleaseHeader(
                         layout(placeable.width, height) { placeable.place(0, 0) }
                     }
                     .aspectRatio(1f)
-                    .coverTarget(),
+                    .coverTarget(veil = palette.background),
             ) {
                 AsyncImage(
                     model = rememberHighResArtRequest(page.thumbnailUrl, maxPx = sleeveMaxPx),
@@ -2125,7 +2125,7 @@ internal fun ReleaseHeader(
             }
         } else Box(
             Modifier
-                .coverTarget()
+                .coverTarget(veil = palette.background)
                 .size(sleeveSize)
                 .shadow(SLEEVE_SHADOW, SLEEVE_SHAPE)
                 .background(palette.elevated)

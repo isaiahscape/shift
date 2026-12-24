@@ -1,5 +1,6 @@
 package app.shift.player.ui.navigation
 
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
@@ -39,9 +40,12 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * How pages move when they are not just sliding: one opened from a cover grows
- * out of it and goes back into it, and one swiped away follows the finger as a
- * card, the way Android's own apps do.
+ * How pages move when they are not just sliding. One opened from a cover grows
+ * out of it: a block of the page's own colour, with the cover on its way to its
+ * place on it, and the rest of the page coming in once there is room for it. Back
+ * is the same the other way, and a finger swiping back takes it most of that way
+ * itself. Any other page swiped away follows the finger as a card, the way
+ * Android's own apps do.
  *
  * All of it is drawing. A page is laid out once, where it will stand, and its
  * layer is cut and moved; nothing is measured again on the way.
@@ -149,6 +153,8 @@ internal class PageStage(
         return when {
             !change.swiped -> at
             change.to == key -> LEAVE_EASING.transform(at)
+            // On from where the finger has brought it.
+            change.flier == key -> (1f - hand.reach * HAND_SHARE) * (1f - LEAVE_EASING.transform(1f - at))
             else -> 1f - LEAVE_EASING.transform(1f - at)
         }
     }
@@ -189,19 +195,16 @@ internal class PageStage(
         val way = if (hand.fromRight) -1f else 1f
         when {
             change.flier == key -> {
-                if (at >= 1f && reach <= 0f) return
+                if (at >= 1f) return
                 val card = outer?.takeIf { it.isAttached }?.positionInWindow()?.let { change.tap?.bounds?.translate(-it) }
                 if (card == null) {
                     // Nowhere to come from yet: not there, rather than there all at once.
                     alpha = at
                     return
                 }
-                // Held in the hand it sets off from there, and has let go of that by the time it lands.
-                if (change.swiped) hold(reach * at, way, lift)
-                val whole = Rect(Offset.Zero, size)
-                val round = PAGE_CORNER.toPx() *
-                    max(cornerShown(1f - at), if (change.swiped) cornerShown(reach) else 0f)
-                cut(lerp(card, whole, (at * CUT_AHEAD).coerceAtMost(1f)), lerp(change.tap?.corner ?: 0f, round, (at * 2f).coerceIn(0f, 1f)))
+                // Under a finger the page answers at once; on its own it fills the screen a little early.
+                val open = if (change.swiped) at else (at * CUT_AHEAD).coerceAtMost(1f)
+                cut(lerp(card, Rect(Offset.Zero, size), open), (change.tap?.corner ?: 0f) * (1f - open))
                 alpha = (at / LANDING).coerceIn(0f, 1f)
             }
             change.swiped && change.from == key -> {
@@ -211,7 +214,7 @@ internal class PageStage(
                 alpha = (1f - (1f - even) * FADE_PACE).coerceIn(0f, 1f)
                 cut(Rect(Offset.Zero, size), PAGE_CORNER.toPx() * cornerShown(reach))
             }
-            // Under a page that goes back into its cover it stands still, or the cover would miss.
+            // Under a page that goes back into its cover it stands still and as it is, or the cover would miss.
             change.swiped && change.to == key && change.flier == null -> {
                 if (at >= 1f) return
                 val scale = 1f - (1f - HELD_SCALE) * reach * (1f - at)
@@ -226,7 +229,7 @@ internal class PageStage(
     /** How dark the page under a swiped one is. */
     fun dim(): Float {
         val even = progress.value
-        val change = changes.current?.takeIf { it.swiped && it.to == key && even < 1f } ?: return 0f
+        val change = changes.current?.takeIf { it.swiped && it.flier == null && it.to == key && even < 1f } ?: return 0f
         return DIM * (1f - along(change)).coerceIn(0f, 1f)
     }
 
@@ -273,9 +276,13 @@ internal fun Modifier.pageMotion(stage: PageStage): Modifier = this
  * The picture at the head of a page, which the cover it was opened from becomes.
  * First on it, before its size and shadow. Lies over what follows it, as it
  * passes over that on the way.
+ *
+ * Where the rest of the page is in the same list as the picture, [veil] keeps it
+ * out of sight until there is room for it: the page's colour, drawn between the
+ * two. A picture behind its list leaves that to [coverAside].
  */
 @Composable
-internal fun Modifier.coverTarget(): Modifier {
+internal fun Modifier.coverTarget(veil: Color? = null): Modifier {
     val stage = LocalPageStage.current ?: return this
     val mine = remember { arrayOfNulls<LayoutCoordinates>(1) }
     DisposableEffect(stage) {
@@ -286,6 +293,14 @@ internal fun Modifier.coverTarget(): Modifier {
         .onPlaced {
             mine[0] = it
             stage.target = it
+        }
+        .drawBehind {
+            if (veil == null) return@drawBehind
+            stage.flying { _, at ->
+                val page = stage.inner?.takeIf { it.isAttached } ?: return@flying
+                val rest = stage.targetRest() ?: return@flying
+                drawRect(veil, topLeft = -rest.topLeft, size = page.size.toSize(), alpha = 1f - asideShown(at))
+            }
         }
         .graphicsLayer {
             stage.flying { tap, at ->
@@ -321,9 +336,12 @@ internal fun Modifier.coverTarget(): Modifier {
 internal fun Modifier.coverAside(): Modifier {
     val stage = LocalPageStage.current ?: return this
     return graphicsLayer {
-        stage.flying { _, at -> alpha = ((at - ASIDE_FROM) / ASIDE_FADE).coerceIn(0f, 1f) }
+        stage.flying { _, at -> alpha = asideShown(at) }
     }
 }
+
+/** How much there is to see of a page's title, buttons and songs when it is [at] of the way open. */
+internal fun asideShown(at: Float): Float = ((at - ASIDE_FROM) / ASIDE_FADE).coerceIn(0f, 1f)
 
 /** How large [over] has to be drawn to cover [box]. */
 internal fun coverScale(box: Size, over: Size): Float =
@@ -334,6 +352,9 @@ internal val CoverSpec = tween<Float>(durationMillis = 400, easing = CubicBezier
 
 /** The page has filled the screen a little before its picture has come to rest. */
 private const val CUT_AHEAD = 1.06f
+
+/** How much of the way back into its cover a whole swipe takes a page; letting go does the rest. */
+private const val HAND_SHARE = 0.65f
 
 /** Android's own measures for a window in the hand. */
 private const val HELD_SCALE = 0.9f
@@ -352,8 +373,8 @@ private const val DIM = 0.4f
 private const val LANDING = 0.03f
 private const val PICTURE_HELD = 0.35f
 private const val PICTURE_FADE = 0.5f
-private const val ASIDE_FROM = 0.35f
-private const val ASIDE_FADE = 0.5f
+private const val ASIDE_FROM = 0.5f
+private const val ASIDE_FADE = 0.38f
 
 /** How much of the picture has to be on screen for the page to go back into its cover. */
 private const val SIGHT = 0.3f

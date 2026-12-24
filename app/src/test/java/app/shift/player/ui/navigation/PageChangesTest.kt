@@ -96,6 +96,13 @@ class PageChangesTest {
     }
 
     @Test
+    fun theRestOfThePageComesInOnceThereIsRoomForIt() {
+        assertEquals(0f, asideShown(0.5f), 0f)
+        assertTrue(asideShown(0.7f) in 0.4f..0.6f)
+        assertEquals(1f, asideShown(0.9f), 0f)
+    }
+
+    @Test
     fun aPictureCoversItsBoxWhateverTheirShapes() {
         assertEquals(0.5f, coverScale(Size(200f, 200f), Size(400f, 400f)), 0f)
         assertEquals(2f, coverScale(Size(200f, 100f), Size(100f, 100f)), 0f)
