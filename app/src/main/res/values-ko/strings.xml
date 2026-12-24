@@ -1039,6 +1039,7 @@
     <string name="dac_volume_own_range">DAC에 있음, %1$s ~ %2$s dB</string>
     <string name="dac_volume_none">DAC에 없음</string>
     <string name="dac_audio_class">USB Audio Class</string>
+    <string name="dac_latency">지연 시간</string>
     <string name="dac_usb_id">USB ID</string>
     <string name="bit_perfect_standard_output">표준 오디오 출력</string>
     <string name="local_album_artists">앨범 아티스트</string>

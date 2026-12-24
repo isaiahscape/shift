@@ -1228,6 +1228,7 @@
     <string name="dac_volume_own_range">Sur le DAC, de %1$s à %2$s dB</string>
     <string name="dac_volume_none">Pas sur le DAC</string>
     <string name="dac_audio_class">USB Audio Class</string>
+    <string name="dac_latency">Latence</string>
     <string name="dac_usb_id">ID USB</string>
     <string name="bit_perfect_standard_output">Sortie audio standard</string>
     <string name="local_album_artists">Artistes des albums</string>

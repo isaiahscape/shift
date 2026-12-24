@@ -1207,6 +1207,7 @@
     <string name="dac_volume_own_range">Di DAC, %1$s hingga %2$s dB</string>
     <string name="dac_volume_none">Tidak di DAC</string>
     <string name="dac_audio_class">USB Audio Class</string>
+    <string name="dac_latency">Latensi</string>
     <string name="dac_usb_id">USB ID</string>
     <string name="bit_perfect_standard_output">Output audio standar</string>
     <string name="local_album_artists">Artis album</string>

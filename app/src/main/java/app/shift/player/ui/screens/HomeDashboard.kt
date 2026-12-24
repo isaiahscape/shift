@@ -1,5 +1,7 @@
 package app.shift.player.ui.screens
 
+import app.shift.player.ui.expressive.ExpressiveSwitch
+import androidx.compose.foundation.selection.toggleable
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -292,7 +294,7 @@ private fun ShortcutPill(icon: ImageVector, label: String, onClick: () -> Unit) 
     }
 }
 
-/** What the DAC is doing, folded away until it is asked for. It only tells: the settings are a tap further. */
+/** What the DAC is doing and whether Shift plays straight to it, folded away until it is asked for. */
 @Composable
 private fun DacCard(mode: BitPerfectMode, onOpenSettings: () -> Unit, modifier: Modifier) {
     val status by BitPerfectOutput.status.collectAsStateWithLifecycle()
@@ -353,6 +355,7 @@ private fun DacCard(mode: BitPerfectMode, onOpenSettings: () -> Unit, modifier: 
                 color = scheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = CARD_PADDING),
             )
+            DirectUsbSwitch(on = mode == BitPerfectMode.USB_DIRECT)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -375,5 +378,31 @@ private fun DacCard(mode: BitPerfectMode, onOpenSettings: () -> Unit, modifier: 
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun DirectUsbSwitch(on: Boolean) {
+    val context = LocalContext.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .toggleable(
+                value = on,
+                role = Role.Switch,
+                onValueChange = { BitPerfectOutput.setDirectUsb(context, it) },
+            )
+            .padding(horizontal = CARD_PADDING),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.usb_dac_driver_direct),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f),
+        )
+        Spacer(Modifier.width(12.dp))
+        ExpressiveSwitch(checked = on, onCheckedChange = null)
     }
 }

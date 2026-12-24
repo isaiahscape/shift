@@ -79,7 +79,7 @@ enum class BitPerfectMode {
     OFF,
 
     /**
-     * Shift's own USB Audio Class driver on libusb: any Android version,
+     * Shift plays to the DAC itself, through the usbdac library: any Android version,
      * volume set on the DAC itself. Requires USB permission.
      */
     USB_DIRECT,

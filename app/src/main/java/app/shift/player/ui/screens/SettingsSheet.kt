@@ -1,5 +1,7 @@
 package app.shift.player.ui.screens
 
+import app.shift.player.playback.audio.bitperfect.usb.UsbDirectTransport
+import app.shift.player.playback.audio.bitperfect.usb.UsbBusQueue
 import app.shift.player.ui.components.ConfirmationAlert
 import app.shift.player.ui.components.AlertWindow
 import app.shift.player.ui.components.AlertSwitchRow
@@ -200,6 +202,7 @@ import app.shift.player.playback.audio.bitperfect.DacVolume
 import app.shift.player.playback.audio.bitperfect.UsbVolumeMode
 import app.shift.player.playback.audio.bitperfect.VolumeScaling
 import app.shift.player.playback.audio.bitperfect.usb.ConnectedDac
+import app.shift.player.playback.audio.bitperfect.usb.DacInfo
 import app.shift.player.playback.audio.bitperfect.usb.DacVolumeInfo
 import app.shift.player.playback.audio.bitperfect.usb.UsbHearingGuard
 import app.shift.player.data.settings.AutomixPerformanceMode
@@ -4148,30 +4151,30 @@ internal fun dacPressDb(stepDb: Double): Double =
 internal fun snapDb(db: Double, minDb: Double, stepDb: Double): Double =
     if (stepDb <= 0.0) db else minDb + kotlin.math.round((db - minDb) / stepDb) * stepDb
 
-/** What the plugged-in USB DAC says it is; not on screen without one. It only tells, so nothing here is tapped. */
+/** The plugged-in USB DAC, once it has said what it is. */
+@Composable
+private fun rememberConnectedDac(): DacInfo? {
+    val attached = rememberUsbDacAttached()
+    val known by ConnectedDac.info.collectAsStateWithLifecycle()
+    return known?.takeIf { attached }
+}
+
+/** What the plugged-in USB DAC says it is and is doing, and whether Shift plays straight to it; not on screen without one. */
 @Composable
 @NonRestartableComposable
 private fun ConnectedDacSection(search: SettingsSearch) {
-    val attached = rememberUsbDacAttached()
-    val known by ConnectedDac.info.collectAsStateWithLifecycle()
-    val dac = known?.takeIf { attached } ?: return
+    val dac = rememberConnectedDac() ?: return
     val title = stringResource(R.string.connected_dac)
-    val rates = stringResource(R.string.dac_sample_rates) to dacRates(dac.sampleRatesHz)
-    val depth = stringResource(R.string.dac_bit_depth) to dacDepths(dac.bitDepths)
-    val volume = stringResource(R.string.dac_volume_control) to when (val own = dac.volume) {
-        is DacVolumeInfo.Own -> if (own.minDb != null && own.maxDb != null) {
-            stringResource(R.string.dac_volume_own_range, dacNumber(own.minDb), dacNumber(own.maxDb))
-        } else {
-            stringResource(R.string.dac_volume_own)
-        }
-        DacVolumeInfo.None -> stringResource(R.string.dac_volume_none)
-        null -> null
-    }
-    val audioClass = stringResource(R.string.dac_audio_class) to dac.audioClass
-    val usbId = stringResource(R.string.dac_usb_id) to dac.usbId
+    val rates = stringResource(R.string.dac_sample_rates)
+    val depth = stringResource(R.string.dac_bit_depth)
+    val volume = stringResource(R.string.dac_volume_control)
+    val latency = stringResource(R.string.dac_latency)
+    val audioClass = stringResource(R.string.dac_audio_class)
+    val usbId = stringResource(R.string.dac_usb_id)
+    val direct = stringResource(R.string.usb_dac_driver_direct)
     SearchableSettingsGroup(search, header = title, keepHeader = true) {
         row(
-            dac.name, dac.maker, rates.first, depth.first, volume.first, audioClass.first, usbId.first,
+            dac.name, dac.maker, rates, depth, volume, latency, audioClass, usbId,
             "usb", "dac", "uac", "khz", "vendor", "hardware",
         ) {
             Column(Modifier.padding(bottom = 10.dp)) {
@@ -4181,14 +4184,106 @@ private fun ConnectedDacSection(search: SettingsSearch) {
                     subtitle = dac.maker?.takeUnless { dac.name.contains(it, ignoreCase = true) },
                     titleMaxLines = 2,
                 )
-                for ((label, value) in listOf(rates, depth, volume, audioClass, usbId)) {
-                    if (value != null) DacFactRow(label, value)
-                }
+                dacRates(dac.sampleRatesHz)?.let { DacFactRow(rates, it) }
+                dacDepths(dac.bitDepths)?.let { DacFactRow(depth, it) }
+                dac.volume?.let { DacVolumeFact(volume, it) }
+                DacLatencyFact(latency)
+                dac.audioClass?.let { DacFactRow(audioClass, it) }
+                DacFactRow(usbId, dac.usbId)
             }
         }
+        row(direct, "usb", "dac", "driver", "android", "exclusive", "bit-perfect") { DirectUsbSwitchRow(direct) }
     }
     // The page's next card has no header of its own to stand off by.
     if (search.inPage) Spacer(Modifier.height(26.dp))
+}
+
+/** Who sets the volume and where it is now. Its state is read here: it moves with every press of a key. */
+@Composable
+private fun DacVolumeFact(label: String, volume: DacVolumeInfo) {
+    val read by DacVolume.readDb.collectAsStateWithLifecycle()
+    val open by BitPerfectOutput.hardwareVolume.collectAsStateWithLifecycle()
+    val software by DacVolume.softwareLevel.collectAsStateWithLifecycle()
+    val own = when (volume) {
+        is DacVolumeInfo.Own -> if (volume.minDb != null && volume.maxDb != null) {
+            stringResource(R.string.dac_volume_own_range, dacNumber(volume.minDb), dacNumber(volume.maxDb))
+        } else {
+            stringResource(R.string.dac_volume_own)
+        }
+        DacVolumeInfo.None -> null
+    }
+    DacFactRow(
+        label,
+        dacVolumeText(
+            own = own,
+            none = stringResource(R.string.dac_volume_none),
+            readDb = read,
+            stepDb = open?.stepDb ?: 0.0,
+            softwareName = stringResource(R.string.dac_volume_software),
+            softwareLevel = software,
+        ),
+    )
+}
+
+/**
+ * The level first, then who sets it: `\u221230.0 dB · On the DAC, -50 to 0 dB`. While Shift scales the
+ * samples the DAC's own level stands still, so Shift's is the one given. [own] is null for a DAC without
+ * a volume, which is said with [none].
+ */
+internal fun dacVolumeText(
+    own: String?,
+    none: String,
+    readDb: Double?,
+    stepDb: Double,
+    softwareName: String,
+    softwareLevel: Float?,
+): String = when {
+    softwareLevel != null -> listOfNotNull("$softwareName ${(softwareLevel * 100).roundToInt()}%", own).joinToString(" · ")
+    own == null -> none
+    readDb != null -> "${signedDb(readDb, stepDb)} · $own"
+    else -> own
+}
+
+/** What waits on the USB bus, which is what the queue profile changes. Only Direct USB has one. */
+@Composable
+private fun DacLatencyFact(label: String) {
+    val mode by AppSettings.bitPerfectMode.collectAsStateWithLifecycle()
+    if (mode != BitPerfectMode.USB_DIRECT) return
+    val profile by AppSettings.usbQueueProfile.collectAsStateWithLifecycle()
+    val now by UsbBusQueue.ms.collectAsStateWithLifecycle()
+    DacFactRow(label, "${usbQueueProfileLabel(profile)} · ${now ?: chosenBusQueueMs()} ms")
+}
+
+/** What the saved queue settings ask for, in milliseconds. They count from the next time the DAC is opened. */
+@Composable
+private fun chosenBusQueueMs(): Int {
+    val profile by AppSettings.usbQueueProfile.collectAsStateWithLifecycle()
+    val adaptive by AppSettings.usbAdaptiveQueue.collectAsStateWithLifecycle()
+    return remember(profile, adaptive) { UsbDirectTransport.busQueueMs(profile, adaptive) }
+}
+
+@Composable
+private fun usbQueueProfileLabel(profile: String): String = stringResource(
+    when (profile) {
+        "LOW_LATENCY" -> R.string.usb_queue_low_latency
+        "LOW_CPU" -> R.string.usb_queue_low_cpu
+        else -> R.string.usb_queue_balanced
+    },
+)
+
+@Composable
+private fun DirectUsbSwitchRow(title: String) {
+    val context = LocalContext.current
+    val mode by AppSettings.bitPerfectMode.collectAsStateWithLifecycle()
+    val on = mode == BitPerfectMode.USB_DIRECT
+    val choose: (Boolean) -> Unit = { BitPerfectOutput.setDirectUsb(context, it) }
+    SettingsRow(
+        icon = SfIcons.Usb,
+        title = title,
+        subtitle = stringResource(R.string.usb_dac_driver_subtitle),
+        trailing = { ExpressiveSwitch(checked = on, onCheckedChange = choose) },
+        onClick = { choose(!on) },
+    )
 }
 
 /** The value stands under its label: a DAC may name ten sample rates, and labels are long in some languages. */
@@ -4330,7 +4425,10 @@ private fun UsbDacSettingsSection(
                 VolumeScalingSettingsRow(title)
             }
         }
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        // For the DACs to come: one that is plugged in has this switch on its own card.
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+            rememberConnectedDac() == null
+        ) {
             // One switch: Direct USB on, or the Android Audio Engine.
             val directUsbTitle = stringResource(R.string.usb_dac_driver_direct)
             row(
@@ -4568,7 +4666,7 @@ private fun UsbDacSettingsSection(
             SettingsRow(
                 icon = SfIcons.Tune,
                 title = queueTitle,
-                subtitle = stringResource(R.string.usb_queue_profile_subtitle),
+                subtitle = "${stringResource(R.string.usb_queue_profile_subtitle)} · ${chosenBusQueueMs()} ms",
             )
             val profiles = listOf("LOW_LATENCY", "BALANCED", "LOW_CPU")
             SegmentedControl(

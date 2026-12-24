@@ -138,6 +138,25 @@ class UsbFeedWatchTest {
     }
 
     @Test
+    fun theDepthShownIsTheOneAskedFor() {
+        assertEquals(8, UsbDirectTransport.busQueueMs("LOW_LATENCY", adaptive = true))
+        assertEquals(32, UsbDirectTransport.busQueueMs("BALANCED", adaptive = true))
+        assertEquals(32, UsbDirectTransport.busQueueMs("LOW_CPU", adaptive = true))
+        assertEquals(16, UsbDirectTransport.busQueueMs("BALANCED", adaptive = false))
+    }
+
+    @Test
+    fun aDepthIsOnlyThereWhileAStreamGivesOne() {
+        UsbBusQueue.onDepth(30_000)
+        assertEquals(30, UsbBusQueue.ms.value)
+        UsbBusQueue.onDepth(0)
+        assertNull(UsbBusQueue.ms.value)
+        UsbBusQueue.onDepth(8_000)
+        UsbBusQueue.onClosed()
+        assertNull(UsbBusQueue.ms.value)
+    }
+
+    @Test
     fun aReleaseIsWaitedForOnOneClockHoweverLongThePhoneSlept() {
         var now = 900_000_000L
         val releases = UsbReleases { now }

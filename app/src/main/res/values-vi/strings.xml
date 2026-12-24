@@ -1119,6 +1119,7 @@
     <string name="dac_volume_own_range">Trên DAC, từ %1$s đến %2$s dB</string>
     <string name="dac_volume_none">Không có trên DAC</string>
     <string name="dac_audio_class">USB Audio Class</string>
+    <string name="dac_latency">Độ trễ</string>
     <string name="dac_usb_id">USB ID</string>
     <string name="bit_perfect_standard_output">Đầu ra âm thanh tiêu chuẩn</string>
     <string name="local_album_artists">Nghệ sĩ album</string>

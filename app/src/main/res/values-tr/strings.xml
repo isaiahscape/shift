@@ -1156,6 +1156,7 @@
     <string name="dac_volume_own_range">DAC üzerinde, %1$s ile %2$s dB arası</string>
     <string name="dac_volume_none">DAC üzerinde değil</string>
     <string name="dac_audio_class">USB Audio Class</string>
+    <string name="dac_latency">Gecikme</string>
     <string name="dac_usb_id">USB ID</string>
     <string name="bit_perfect_standard_output">Standart ses çıkışı</string>
     <string name="local_album_artists">Albüm sanatçıları</string>

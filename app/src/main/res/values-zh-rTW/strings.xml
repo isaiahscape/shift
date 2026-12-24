@@ -1207,6 +1207,7 @@
     <string name="dac_volume_own_range">在 DAC 上，%1$s 至 %2$s dB</string>
     <string name="dac_volume_none">不在 DAC 上</string>
     <string name="dac_audio_class">USB Audio Class</string>
+    <string name="dac_latency">延遲</string>
     <string name="dac_usb_id">USB ID</string>
     <string name="bit_perfect_standard_output">標準音訊輸出</string>
     <string name="local_album_artists">專輯演出者</string>

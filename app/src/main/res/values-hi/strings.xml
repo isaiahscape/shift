@@ -1227,6 +1227,7 @@
     <string name="dac_volume_own_range">DAC पर, %1$s से %2$s dB</string>
     <string name="dac_volume_none">DAC पर नहीं</string>
     <string name="dac_audio_class">USB Audio Class</string>
+    <string name="dac_latency">लेटेंसी</string>
     <string name="dac_usb_id">USB ID</string>
     <string name="bit_perfect_standard_output">मानक ऑडियो आउटपुट</string>
     <string name="local_album_artists">एल्बम कलाकार</string>

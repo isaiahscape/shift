@@ -1185,6 +1185,7 @@
     <string name="dac_volume_own_range">อยู่ที่ DAC, %1$s ถึง %2$s dB</string>
     <string name="dac_volume_none">ไม่ได้อยู่ที่ DAC</string>
     <string name="dac_audio_class">USB Audio Class</string>
+    <string name="dac_latency">ความหน่วง</string>
     <string name="dac_usb_id">USB ID</string>
     <string name="bit_perfect_standard_output">เอาต์พุตเสียงมาตรฐาน</string>
     <string name="local_album_artists">ศิลปินอัลบั้ม</string>

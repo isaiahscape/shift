@@ -1229,6 +1229,7 @@
     <string name="dac_volume_own_range">ב-DAC, \u2066%1$s\u2069 עד \u2066%2$s\u2069 dB</string>
     <string name="dac_volume_none">לא ב-DAC</string>
     <string name="dac_audio_class">USB Audio Class</string>
+    <string name="dac_latency">השהיה</string>
     <string name="dac_usb_id">USB ID</string>
     <string name="bit_perfect_standard_output">פלט שמע רגיל</string>
     <string name="local_album_artists">אמני אלבומים</string>
